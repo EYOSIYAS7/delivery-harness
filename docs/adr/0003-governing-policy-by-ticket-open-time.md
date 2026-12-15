@@ -1,0 +1,3 @@
+# A ticket is decided under the policy in force when it was opened
+
+Policies are versioned data tagged with the virtual time they took effect (a change order's policy takes effect at that order's `virtual_now`, not when the new version goes live). The desk picks a ticket's governing policy by the ticket's opened time and keeps it for the ticket's whole life, so an approval requested under v1 is settled under v1 even after the switch. This follows the brief ("tickets opened after the change follow it"); the cost is that tickets opened between the change order and the switch are served by a version without the new policy, so the switch must be fast.
