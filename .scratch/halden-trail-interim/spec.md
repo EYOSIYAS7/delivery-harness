@@ -12,7 +12,7 @@ Today the harness repository holds no code. Several contract details (full JSON 
 
 ## Solution
 
-A TypeScript harness (Node 24) whose front door is an MCP server over Streamable HTTP, reachable through a named Cloudflare tunnel, that authenticates every Sim Hours call by its Standard Webhooks signature. Behind it, the **reference desk** (hand-written Halden Trail refund app, ADR 0001) runs as one child process per version and shares a single product store across versions (ADR 0002). On a new-product order the harness runs a fixed discovery round with the four personas, writes a mold, gates the desk (decision tests, practice-services smoke test, health), starts the version and sends the release record. Each delivery is routed exactly once to the live version; the desk reads the ticket with a model (facts only), decides it in code under the ticket's governing policy (ADRs 0003, 0004), acts on the live services with deterministic idempotency keys, and stores one ticket decision per ticket. On a change order a model turns Rosa's text into policy settings, code validates them, the gate re-runs, a new version starts beside the old, traffic switches when it is healthy, the old version drains, and the harness reports the change live. Every stage, delivery and conversation is written to files as it happens.
+A TypeScript harness (Node 24) whose front door is an MCP server over Streamable HTTP, reachable at ngrok's free static domain (a fixed https hostname that survives restarts), that authenticates every Sim Hours call by its Standard Webhooks signature. Behind it, the **reference desk** (hand-written Halden Trail refund app, ADR 0001) runs as one child process per version and shares a single product store across versions (ADR 0002). On a new-product order the harness runs a fixed discovery round with the four personas, writes a mold, gates the desk (decision tests, practice-services smoke test, health), starts the version and sends the release record. Each delivery is routed exactly once to the live version; the desk reads the ticket with a model (facts only), decides it in code under the ticket's governing policy (ADRs 0003, 0004), acts on the live services with deterministic idempotency keys, and stores one ticket decision per ticket. On a change order a model turns Rosa's text into policy settings, code validates them, the gate re-runs, a new version starts beside the old, traffic switches when it is healthy, the old version drains, and the harness reports the change live. Every stage, delivery and conversation is written to files as it happens.
 
 ## User Stories
 
@@ -141,7 +141,7 @@ A TypeScript harness (Node 24) whose front door is an MCP server over Streamable
 - **Release records:** name the harness repository and commit; notes state it is the interim reference desk. The harness repository therefore needs a GitHub remote before Wednesday.
 - **Records on disk:** ledger lines per product, delivery lines per run, conversation lines per order, appended as they happen; committed to the harness repository after the run.
 - **Kill switch:** an environment flag read per delivery that forces "hand to a person" for every ticket.
-- **Hosting:** the developer's machine behind a named Cloudflare tunnel.
+- **Hosting:** the developer's machine behind ngrok's free static domain (`*.ngrok-free.app`). There is no domain of our own, so a named Cloudflare tunnel is not possible; a quick tunnel changes address on every restart. Backup: Tailscale Funnel.
 
 ## Testing Decisions
 
@@ -163,7 +163,7 @@ A TypeScript harness (Node 24) whose front door is an MCP server over Streamable
 ## Further Notes
 
 - Deadline: Wednesday 2026-12-16 20:00 UTC; up to 3 runs, mark the one to submit.
-- Developer setup outside the code: install and log in to `gh` and create the private harness repository; install `cloudflared` and create a named tunnel; register the harness in Sim Hours and store the `whsec_` secret in `.env` (never committed).
+- Developer setup outside the code: install and log in to `gh` and create the private harness repository; install `ngrok`, add its authtoken (kept outside the repository) and claim the free static domain; register the harness in Sim Hours and store the `whsec_` secret in `.env` (never committed).
 - Run the contract-check scenario as the first end-to-end test once Sim Hours announces it.
 - Watch for the published Factory contract; when it lands it becomes one ticket against the world client and front door.
 - The reference desk later serves as the examiner's oracle for checking the harness-built Halden Trail product.

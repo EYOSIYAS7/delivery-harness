@@ -7,7 +7,28 @@
 **Status:** ready-for-human
 
 - [ ] `gh` installed and logged in; a private GitHub repository created for the harness and set as its remote; first commit pushed.
-- [ ] `cloudflared` installed; a named tunnel routes a stable https hostname to the local front door, and survives a restart.
+- [ ] `ngrok` installed with its authtoken (kept in `~/.config/ngrok/`, outside the repository); the free static domain claimed; `ngrok http --url=https://<static-domain> 8787` routes it to the local front door, and the same address answers after ngrok restarts.
 - [ ] Harness registered under My agents as a Harness (Factory contract v1) with that hostname; Sim Hours' `describe` check passes.
 - [ ] The `whsec_` registration secret stored in `.env` only (git-ignored), never committed, logged or pasted into a prompt.
-- [ ] Where the tunnel config and secret live is noted for later tickets (not the secret itself).
+- [ ] Where the ngrok config and secret live is noted for later tickets (not the secret itself).
+
+## Comments
+
+**2026-12-15, ngrok instead of a named Cloudflare tunnel.** The developer has no domain, and a named Cloudflare tunnel needs one on Cloudflare DNS. A quick tunnel (`*.trycloudflare.com`) gets a new address on every restart, and Sim Hours stores the address at registration, so it won't do. ngrok's free plan gives one permanent static domain (`*.ngrok-free.app`). It needs no harness code change, and ngrok passes the raw body through unchanged, so signatures still verify. Backup if ngrok gives trouble: Tailscale Funnel (`<machine>.<tailnet>.ts.net`). The Relay transport would need new code, since its protocol isn't documented.
+
+Steps:
+1. Sign up at ngrok.com (free). Install the agent, e.g. `sudo snap install ngrok`.
+2. `ngrok config add-authtoken <token>`.
+3. In the ngrok dashboard, under **Domains**, claim the free static domain.
+4. `npm run build && npm start` (front door on 8787).
+5. `ngrok http --url=https://<static-domain> 8787`.
+6. Check before registering:
+   - `curl -i -X POST https://<static-domain>/mcp` must answer **401** with `-32001 Unauthorized: invalid webhook signature`. That shows the tunnel reaches the front door and the signature check works.
+   - Restart ngrok and run it again: same address, same answer.
+7. Register `https://<static-domain>/mcp`. Put the `whsec_` secret in `.env` as `SIMHOURS_WEBHOOK_SECRET`, restart the harness, and confirm Sim Hours' `describe` check passes.
+
+Watch:
+- **Usage:** the free plan has a monthly request and bandwidth cap. A run is a few hundred requests; check usage in the dashboard before the real runs.
+- **Browser warning page:** ngrok's free plan shows one to browsers only. Sim Hours calls from a program, so it is not affected.
+- **During a run:** keep the laptop awake with the harness and ngrok running throughout.
+
