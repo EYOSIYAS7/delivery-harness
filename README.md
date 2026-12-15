@@ -15,7 +15,7 @@ npm test        # Seam A tests: signed MCP calls against a running front door
 npm start       # starts the front door, reading .env if present
 ```
 
-Copy `.env.example` to `.env` and set `SIMHOURS_WEBHOOK_SECRET` to the `whsec_` registration secret
+Copy `.env.example` to `.env` and set `SIMHOURS_SIGNING_SECRET` to the `whsec_` registration secret
 Sim Hours showed once. `.env` is git-ignored; the secret is never logged.
 
 The front door serves MCP over Streamable HTTP (stateless, JSON responses) at `/mcp`. Every call must

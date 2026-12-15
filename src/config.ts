@@ -19,8 +19,9 @@ const MODELS = ["claude-haiku-5-5"];
  * handed to the front door's signature verifier; nothing else holds or prints it.
  */
 export function frontDoorOptionsFromEnv(env: Record<string, string | undefined>): FrontDoorOptions {
-  const secret = env.SIMHOURS_WEBHOOK_SECRET;
-  if (!secret) throw new Error("SIMHOURS_WEBHOOK_SECRET is not set (the registration secret Sim Hours showed once)");
+  // Sim Hours' endpoint card names it SIMHOURS_SIGNING_SECRET; the older name still works.
+  const secret = env.SIMHOURS_SIGNING_SECRET || env.SIMHOURS_WEBHOOK_SECRET;
+  if (!secret) throw new Error("SIMHOURS_SIGNING_SECRET is not set (the registration secret Sim Hours showed once)");
 
   const recordsDir = env.HARNESS_RECORDS_DIR ?? "records";
   const commit = env.HARNESS_COMMIT ?? harnessCommit();

@@ -210,8 +210,13 @@ describe("configuration and secrecy", () => {
     await client.close();
   });
 
+  it("reads the secret under the name Sim Hours' endpoint card gives, or the older name", () => {
+    expect(frontDoorOptionsFromEnv({ SIMHOURS_SIGNING_SECRET: TEST_SECRET }).secret).toBe(TEST_SECRET);
+    expect(frontDoorOptionsFromEnv({ SIMHOURS_WEBHOOK_SECRET: TEST_SECRET }).secret).toBe(TEST_SECRET);
+  });
+
   it("refuses to start without a whsec_ secret", async () => {
-    expect(() => frontDoorOptionsFromEnv({})).toThrow(/SIMHOURS_WEBHOOK_SECRET/);
+    expect(() => frontDoorOptionsFromEnv({})).toThrow(/SIMHOURS_SIGNING_SECRET/);
     await expect(startTestFrontDoor({ secret: "not-a-whsec" })).rejects.toThrow(/whsec_/);
   });
 
