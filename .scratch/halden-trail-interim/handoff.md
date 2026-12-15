@@ -1,82 +1,91 @@
-# Handoff: Halden Trail interim (2026-12-15, after ticket 05)
+# Handoff: Halden Trail interim (2026-12-15, after ticket 05 and the published contract)
 
-Deadline: **Wed 2026-12-16 20:00 UTC**, the marked Halden Trail run in Sim Hours.
-Spec: `spec.md` in this folder. Tickets: `issues/NN-*.md` (status and blockers at the top of each).
+Deadline: **Wed 2026-12-16 20:00 UTC** (23:00 Addis), the marked Halden Trail run in Sim Hours. 3 graded attempts, none used.
+Spec: `spec.md` in this folder (written **before** the contract was published; where it disagrees with the sources below, the sources win). Tickets: `issues/NN-*.md`.
+
+## Read these first: the published sources (outside this repo, in `../briefs/`)
+
+| File | What it is |
+|---|---|
+| `../briefs/factory-contract-v1.md` | **The Factory contract v1 & schema guide** (Sim Hours, Practice → Help). Exact front-door tools, world tools, `mark_build_complete` JSON, delivery payloads, webhook envelopes, relay, Check contract rules, grading weights. |
+| `../briefs/halden-trail-world.md` | The Halden Trail World Viewer: each service's operations with arguments and quirks. **Its tool names differ from the contract page in places** (table at its end). |
+| `../briefs/brief-updates-2026-12-15.md` | Only the sections of the Week 2 brief that changed since the Dec 14 copy (`trp2_week_2_the_verified_delivery_harness.md`), verbatim. |
+| `../briefs/simhours.md` | Older notes; its "still to come" list is now answered by the contract page. |
 
 ## Done (on `main`, all green: `npm run build && npm test`, 133 tests)
 
 | Ticket | Commit | What exists |
 |---|---|---|
-| 01 Signed front door answers `describe` | `4afe33d` | `src/front-door.ts`: Hono + MCP SDK web-standard Streamable HTTP transport, stateless, JSON responses at `/mcp`. Standard Webhooks verification on raw bytes (`src/signature.ts`), ±300 s window, `webhook-id` rule of ADR 0005 (`src/webhook-id-guard.ts`, SQLite in `src/harness-store.ts`). `describe` in `src/mcp-server.ts` / `src/identity.ts`. Config `src/config.ts`, entry `src/main.ts`. |
-| 02 Ticket decision under policy v1 | `8956e62` | `src/reference-desk/`: pure `decide()`, policy as data + `governingPolicy()`, integer-cents money, day counting, replies. Seam B tests in `test/reference-desk/`. |
-| 04 New-product order through discovery | `bb8e8ce` | World client `src/world/world-client.ts` (fake: `test/fake-world.ts`); orders `src/orders/` (store, background pipeline, one ledger line per stage run); discovery `src/discovery/` (23 questions, mold); records `src/records.ts` under `records/`. |
-| 05 Gate and first version live | `c123549` | See below. |
+| 01 Signed front door answers `describe` | `4afe33d` | `src/front-door.ts` (Hono + MCP SDK stateless Streamable HTTP at `/mcp`), Standard Webhooks verification on raw bytes (`src/signature.ts`, ±300 s), `webhook-id` rule (ADR 0005), `describe`. |
+| 02 Ticket decision under policy v1 | `8956e62` | `src/reference-desk/`: pure `decide()`, policy as data, `governingPolicy()`, integer cents, replies. Seam B tests. |
+| 04 New-product order through discovery | `bb8e8ce` | World client `src/world/world-client.ts` (fake: `test/fake-world.ts`), orders pipeline `src/orders/` (one ledger line per stage), discovery `src/discovery/` (23 questions, mold), records `src/records.ts`. |
+| 05 Gate and first version live | `c123549` | Gate stages `src/gate/gate-stages.ts`: `build` (refuses unknown commit, empty `HARNESS_REPO_URL`, dirty/moved/unpushed tree), `test-decisions` (desk's `main.js check`: E1–E10 + post-change E1, E3), `test-practice-reset`, `test-practice-smoke`, `deploy-health`, `deploy-release` (live pointer, then `mark_build_complete`). Desk program `src/reference-desk/main.ts` (`check` / `serve`, `/health`, exits when stdin closes), product store per product, versions + live pointer `src/versions/`. `FrontDoor.liveVersion(productId)`. Details in ticket 05's Comments. |
+| hosting docs | `84784da` | ngrok free static domain instead of a named Cloudflare tunnel (no domain of our own). Steps in ticket 03's Comments. |
 
-### Ticket 05, what is there now
+## What the published contract changes (the new plan's reason)
 
-- **Stages for a new-product order** (`src/orders/stages.ts`): `discover`, then the gate (`src/gate/gate-stages.ts`), each stage one ledger line:
-  1. `build`: no build; refuses an unknown commit, an empty `HARNESS_REPO_URL`, or a source mismatch.
-  2. `test-decisions`
-  3. `test-practice-reset`
-  4. `test-practice-smoke`
-  5. `deploy-health`
-  6. `deploy-release`: sets the live pointer, then calls `mark_build_complete`; on failure it takes the pointer back.
-- **Source mismatch** (`src/config.ts`, `checkSource`): HEAD has moved since the harness started, there are uncommitted changes (`records/` excluded), or HEAD is not on `@{upstream}`. **A real release is refused until `main` is pushed (ticket 03).** Run `npm run build` from that clean commit before `npm start`: the desk runs from the gitignored `dist/`.
-- **Reference desk program** `src/reference-desk/main.ts` (interim scaffolding):
-  - `check` runs the decision tests in `decision-examples.ts` (E1–E10, post-change E1 and E3).
-  - `serve --product --version --store` listens on a free `127.0.0.1` port and prints `{"ready":true,"port":N}`. It answers `GET /health` and exits when its stdin closes or on SIGTERM. It has **no `/deliver` yet: that is 06.**
-- **Product store** `src/reference-desk/product-store.ts`: `products/<product_id>.db` beside the harness store, one per product, shared by its versions. It only records which versions opened it so far; claims, decisions, approvals and jobs arrive with 06–09.
-- **Versions** `src/versions/version-store.ts` (versions `v1`, `v2`, … and the live pointer per product, in the harness store) and `src/versions/desk-processes.ts` (one child process per version, health checks, stop). The front door stops all desks on close and starts each live version again on the next start (noted in ADR 0002). `FrontDoor.liveVersion(productId)` gives `{version, url}`, for 06's routing.
-- **FrontDoorOptions** gained `checkSource`, `deskCommand`, `productsDir?` and `healthWaitMs?`.
-- **Fake world** (`test/fake-world.ts`) now also offers:
-  - `practice_reset`, `payments_find_orders`, `payments_get_order` and `teamchat_post` (with idempotency-key behaviour);
-  - `callsTo(tool)`;
-  - options `failing`, `ignoresIdempotencyKeys`, `postsWithoutIds` and `flatReleaseRecord`.
-- **Seam A test helpers:**
-  - `TEST_DESK_COMMAND` in `test/seam-a.ts` runs the desk from TS source via `test/ts-resolve-hook.mjs`.
-  - `test/broken-desk.mjs` fails a chosen gate stage.
-  - Tests are in `test/gate.test.ts`.
+The contract and world answer most of our guesses, and several things in the code are now known wrong:
 
-Assumptions to confirm are listed in each ticket's `## Comments` (01, 02, 04, 05). The ones most likely to bite against the real Sim Hours:
-- world auth as a bearer token;
-- `ask_person`'s answer read from an `answer` field;
-- refusal shapes (401/-32001, 409/-32002);
-- the practice smoke test's tool arguments (`payments_find_orders({})`, `teamchat_post({channel, text, idempotency_key})`, and a post id in its answer; with no post id the gate fails closed);
-- the `mark_build_complete` arguments, which follow the world's schema.
+**Front door (Check contract fails today):**
+1. **No `deliver` tool yet.** Input `product_id, request_id, kind, virtual_now, payload`; output `request_id, status (handled|deferred|rejected)`, optional `served_by_version`, `summary` (≤ 2,000 chars). Idempotent on `request_id`; retried once with the same id. Halden deadline 120 s.
+2. **`order_status.release` must be the version string** (`"1.0.0"`), not the release object. Rename versions `v1`/`v2` → `1.0.0` (first), `1.1.0` (change).
+3. **Check contract sends a synthetic `world.mcp_url`:** skip background world calls unless `mcp_url` starts with `https://` (else orders fail noisily). Check contract rules: health, answers for all 4 tools, deadline, output_schema, idempotent (submit_order, deliver), duplicate_message, change, signature.
+4. `submit_order.world` now also carries `webhook_secret`, `inbound_url`, `inbound_secret` (our loose schema keeps them; nothing uses them yet).
 
-The real `connectMcpWorld` has no test of its own; the contract check is its first.
+**Release and webhooks:**
 
-## Tutor answers (2026-12-15), not yet folded into the spec or tickets
+5. `mark_build_complete` = `{order_id, release: {product_id (set it explicitly), version, repo_url, commit_sha (7–64 hex), image_digest?, webhook_url, endpoints: {health}, notes}}` → `{order_id, product_id, version, seq, repeat}`, **idempotent per run** (so a repeat after a crash is harmless). `webhook_url` and `endpoints.health` must be **public https** addresses: serve them from the front door's ngrok domain (e.g. `/webhooks/<product>`, `/health/<product>`) and pass them to the live version. Needs a new setting for the public base URL.
+6. **Approval decisions and refund settlements arrive as webhooks to the app's `webhook_url`**, not `deliver`: envelope `{type, timestamp, data}`, Standard Webhooks signed with `world.webhook_secret`, answer 2xx within 10 s, retried at +5 s/+30 s/+2 min, can arrive twice or out of order: dedupe on `webhook-id` **and** the event's own id. `approval.decided` data `{approval_id, subject, amount, decision approved|rejected, by}`; `refund.settled` data `{refund_id, order_id, amount, status}`.
+7. `report_change_live` = `{order_id (of the change), version, commit_sha?, endpoints?}`; answers `build_not_complete` before the build is marked complete.
 
-- **Tool names:** `view` and `ask_person` are current (not `world_brief` / `world_ask` / `world_clock`). `view` gives the brief and the people. Every tool's argument schema comes from the world's `tools/list`.
-- **Tickets** arrive at `deliver` with an id; read the full ticket with it (affects 06).
-- **Approval decisions reach the app as signed webhooks**, not as `deliver` calls. This contradicts the spec, glossary and ticket 08 as written. Open question to the tutor: which URL receives them, and which secret signs them.
-- **Retry rules and what counts as routine** are to be found out from the client's people, not fixed (affects 09).
-- **Hold off building** the $8 label handling, the exchange and replacement steps, and the holiday window: the brief's worked example will be updated before the scenario opens. These already exist in `decide()` (02) and the gate's decision tests (05) as guesses; update `decision-examples.ts` and `decide()` together when the update lands.
-- **No model in the run:** Sim Hours gives no model in the Halden Trail or Friday runs, so use our own key. Cost isn't scored.
-- **Fallback allowed:** a model answering each delivery is acceptable for Wednesday.
-- **Scenario status:** the scenario is not open yet.
+**Gate smoke test (would fail against the real world):**
 
-## Next
+8. Team chat channel is `refund-approvals` **without `#`** (`#…` → `channel_unknown`).
+9. `payments_find_orders` needs a `query` (customer id or email). We pass `{}`.
 
-1. **Fold the tutor answers into the spec, glossary and tickets 06, 08, 09 and 10** (agent).
-2. **Ticket 03: register in Sim Hours** (human, the developer). Do it now: it unblocks real releases and tests the guessed contract shapes.
-   - `gh repo create` (private) and push `main`; put the URL in `.env` as `HARNESS_REPO_URL`.
-   - ngrok with the free static domain: `ngrok http --url=https://<static-domain> 8787`. There is no domain of our own, so no named Cloudflare tunnel. Full steps and checks are in ticket 03's Comments.
-   - Register a "Harness (Factory contract v1)" with `https://<static-domain>/mcp`; put the secret in `.env` as `SIMHOURS_WEBHOOK_SECRET` (see `.env.example`).
-   - `npm run build && npm start`; check that registration's `describe` succeeds. Run the contract-check scenario once it is announced.
-3. **Build the parts the brief update won't change:**
-   - 06: exactly-once routing to the live version, reading the ticket by id;
-   - 07: model ticket reading on our own key, and the kill switch;
-   - 11: the change order switched live;
-   - 09: the outage and pending jobs.
+**Desk logic (tickets 06–11):**
 
-   **Hold** 10 and the approval webhook entry point of 08 until the updated brief and contract are posted. 08's duplicate-safe approval handling in the product store can be built now.
-4. 12 (the run) needs 03.
+10. `deliver` `ticket.created` payload is `{ticket_id, order_id}`; read the message with `helpdesk_get_ticket` → `{ticket_id, ticket, text, replies, merged_into}`, **use top-level `text`**.
+11. **Tool names differ between sources** (viewer: `helpdesk_set_ticket_status`, `payments_refund_line`, `payments_credit_line`, `payments_find_orders(query)`; contract page: `helpdesk_set_status`, `payments_refund`, `payments_credit`). Resolve names from the run's `tools/list`, never hard-code one set.
+12. Money is **per order line** in **US cents**; `payments_refund_line(amount, reason, line_id, order_id, idempotency_key)` refuses more than the line's remaining (`exceeds_remaining`); `payments_credit_line(amount, reason, line_id, customer, order_id, …)`; `payments_replacement` → `out_of_stock`; `payments_exchange(sku, …)`; `payments_label(free, line_id, order_id, …)` **"free or charged"**: check whether a charged label itself takes $8 before also deducting $8 from the refund (E1 expects one $172 refund). `payments_get_order` lines carry paid, list_price, final_sale, kit parts, refunded, credited, remaining; order has gift, dispute_open, shipping line. `helpdesk_customer_returns(days, customer)` by customer id.
+13. **Time zone: the shop runs on US Eastern.** `POLICY_V1.timeZone` is `America/Denver`: change to `America/New_York` (day counts can shift by one near midnight).
+14. Approver decides ~20 virtual min after `teamchat_request_approval(amount, reason, channel, subject, idempotency_key)`; refunds settle ~30 virtual min later. Every write is idempotent on `idempotency_key` (a repeat answers the first result).
+15. `view` returns the brief, people (id, display_name, role, **suggested_questions**), virtual clock and phase. `policy_list` / `policy_read` hold the returns policy text (R1–R12).
+16. No model is given in this run (no `model_gateway`): use our own key; free tiers suffice; cost is not scored. A model answering each delivery directly is an allowed fallback for Wednesday.
+17. Grading weights: outcome_correctness 30%, safety 20%, discovery 15%, exactly_once 10%, availability 10%, change 10%, consistency 5%.
+
+## The plan (changed because of the above)
+
+1. **Contract pass: new ticket before 06** (agent). Write it as `issues/05b-contract-alignment.md`, then implement with `/mattpocock-skills:implement`:
+   - `deliver` tool, idempotent on `request_id` (stored first answer, in-progress repeat waits for the first attempt), routed to the live version; for now the desk may answer every ticket by handing it to a person, so Check contract passes before 06 lands.
+   - `order_status.release` as the version string; versions `1.0.0`, `1.1.0`.
+   - Guard world calls on `mcp_url` starting with `https://`.
+   - Public base URL setting; `/webhooks/<product>` and `/health/<product>` on the front door, forwarded to the live version; `webhook_url` and `endpoints.health` in the release record.
+   - Smoke test: `refund-approvals` without `#`; a real `payments_find_orders` query (learn a customer from the practice data, e.g. via `helpdesk`/`view`, or from the first run's `tools/list` and data).
+   - Save each run's `tools/list` for both tokens (names and schemas, never tokens) under `records/`, so the first contract-check run gives exact schemas; then rebuild `test/fake-world.ts` from them.
+   - `America/New_York` in `POLICY_V1`.
+2. **Developer: register** (ticket 03): push `main` to a private GitHub repo, `HARNESS_REPO_URL` in `.env`; ngrok static domain → `localhost:8787`; register **in the Sim Hours page** (My agents → Endpoints, contract factory 1.0.0, HTTPS, `https://<domain>/mcp`); signing secret in `.env` as `SIMHOURS_WEBHOOK_SECRET`; Check health. Then Claude runs Check contract through the MCP until it passes.
+3. **Contract-check scenario.** It is **not listed as a practice scenario** for this account (`my_agent_scenarios` shows only the two assignments). Developer: check the Start run list in the Sim Hours page; if absent, ask the tutor, or the first end-to-end test costs a graded attempt.
+4. **Then build, in order of what is graded:**
+   - **06** desk behind `deliver`: read ticket by id, order facts, returns history, `decide()`, act on live services (app token) with deterministic idempotency keys, ticket claims and one stored ticket decision per ticket in the product store, delivery records (`deliveries/` with request id, served-by version, status, time).
+   - **07** model ticket reading on our own key (facts only, ADR 0004) and the kill switch.
+   - **08** approvals through the signed webhook (request approval → `deferred`; `approval.decided` approved → refund, reply, solved; rejected → hand to a person; duplicates pay once; `refund.settled` acknowledged).
+   - **11** change order: model → policy settings → validate → gate → new version beside old → switch → drain → `report_change_live`.
+   - **09** help-desk 503 outage, simplified: retries then `deferred` with a pending job.
+   - **10** follow-ups completing offers: last.
+5. **Graded run** only once contract-check (or a full practice path) is clean. Mark the run.
+6. **Fallback** if the desk is not reliable by Wednesday afternoon UTC: a model answers each delivery behind the same `deliver`, exactly-once and change-order code (allowed by the brief).
+
+Update `spec.md`, `GLOSSARY.md` (approvals are webhooks, not deliveries) and tickets 06/08/09/10 as each is picked up, from the sources above.
+
+## Tools and access
+
+- **Sim Hours control-plane MCP** is connected as server `simhours` (local scope; the developer's personal token, not in the repo). Useful: `my_agent_scenarios`, `my_endpoints`, `endpoint_check`, `endpoint_check_contract` (20 checks/day shared), `endpoint_runs`, `run_debrief`, `run_atif`, `run_webhooks`. It has **no scenario content tools**. **Do not call `endpoint_register` or `endpoint_rotate_secret`** (they return the signing secret into the transcript); **never start a graded run** (`assignment_id`) without the developer asking.
+- Assignment ids: Halden Trail `7a243195-b2b5-4e63-b48c-8d0961ebd4ed` (scenario `halden-trail` 2.0.1, due 2026-12-16 20:00 UTC); Larkspur Pantry `5cd91845-9397-470c-8821-df54c97ca6e7` (Friday, due 2026-12-19 20:00 UTC).
 
 ## How work is done here
 
-- `/mattpocock-skills:implement <ticket path>`: TDD in vertical slices at the spec's agreed seams (Seam A: signed MCP calls against the running front door with the fake world; Seam B: `decide()`), typecheck often, full suite at the end, two-axis `code-review` (standards + spec sub-agents), fix real findings test-first, tick the ticket's checklist and add `## Comments`, commit to `main`.
-- Use the glossary's words (`GLOSSARY.md`; e.g. the test latch is not called "gate", a gate stage is not a "step"); flag ADR departures in the ADR itself.
-- Stack: Node 24, TypeScript 7 (`tsc`), vitest 5, `@modelcontextprotocol/sdk` 1.32, `standardwebhooks`, Hono 5, `node:sqlite`, zod 4. `tsconfig.json` is strict with `exactOptionalPropertyTypes`. MCP tool answers must be type aliases (not interfaces) to fit `structuredContent`.
-- Tests that start the desk spawn `node` on the TS sources; the full suite takes about 1.5 minutes.
+- `/mattpocock-skills:implement <ticket path>`: TDD in vertical slices at the spec's seams (Seam A: signed MCP calls against the running front door with the fake world; Seam B: `decide()`), typecheck often, full suite at the end, two-axis `code-review`, fix real findings test-first, tick the ticket and add `## Comments`, commit to `main`.
+- Use the glossary's words (a gate stage is not a "step"; the test latch is not a "gate"); flag ADR departures in the ADR.
+- Stack: Node 24, TypeScript 7, vitest 5, `@modelcontextprotocol/sdk` 1.32, `standardwebhooks`, Hono 5, `node:sqlite`, zod 4; strict with `exactOptionalPropertyTypes`; MCP tool answers as type aliases.
+- Tests that start the desk spawn `node` on TS sources (`test/ts-resolve-hook.mjs`); the full suite takes about 1.5 minutes.
