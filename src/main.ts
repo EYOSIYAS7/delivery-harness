@@ -1,0 +1,15 @@
+import { frontDoorOptionsFromEnv } from "./config.js";
+import { startFrontDoor } from "./front-door.js";
+
+const options = frontDoorOptionsFromEnv(process.env);
+if (!options.identity.repo_url) console.warn("warning: HARNESS_REPO_URL is not set; describe will report an empty repo_url");
+
+const frontDoor = await startFrontDoor(options);
+console.log(`front door listening at ${frontDoor.url}`);
+
+const shutdown = async () => {
+  await frontDoor.close();
+  process.exit(0);
+};
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
