@@ -4,7 +4,9 @@ import { serve } from "@hono/node-server";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { Hono } from "hono";
 import type { HarnessIdentity } from "./identity.js";
-import { buildMcpServer } from "./mcp-server.js";
+import { buildMcpServer, FrontDoorTools } from "./mcp-server.js";
+import { RelayConnection } from "./relay/relay.js";
+import { parseRawEnvelope, recordWebhook } from "./webhooks.js";
 import { openHarnessStore } from "./harness-store.js";
 import { WebhookIdGuard, type StoredResponse } from "./webhook-id-guard.js";
 import { createSignatureVerifier } from "./signature.js";
@@ -46,6 +48,12 @@ export interface FrontDoorOptions {
   publicUrl: string;
   /** A practice customer id or email the gate's smoke test looks up orders with; empty skips that read. */
   smokeQuery?: string;
+  /**
+   * The Relay transport: when set, the harness connects out to Sim Hours' relay and takes its calls from
+   * the inbox; release records then carry no webhook URL or health endpoint. The HTTPS front door still
+   * listens locally.
+   */
+  relay?: { url: string; key: string; connect: ConnectWorld; waitS?: number };
 }
 
 export interface FrontDoor {
@@ -77,6 +85,7 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
     checkSource: options.checkSource,
     healthWaitMs: options.healthWaitMs ?? 10_000,
     publicUrl: options.publicUrl.replace(/\/+$/, ""),
+    transport: options.relay ? ("relay" as const) : ("https" as const),
     smokeQuery: options.smokeQuery ?? "",
     connectWorld: options.connectWorld,
   };
@@ -89,6 +98,7 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
     stagesFor: (kind) => stagesFor(kind, gate),
     log,
   });
+  const tools = new FrontDoorTools(options.identity, orders, deliveries);
   const app = new Hono();
 
   app.all("/mcp", async (c) => {
@@ -101,7 +111,7 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
     }
 
     const outcome = await webhookIds.run(check.webhookId, rawBody, () =>
-      handleMcp(options.identity, orders, deliveries, rebuildRequest(c.req.raw, rawBody)),
+      handleMcp(tools, rebuildRequest(c.req.raw, rawBody)),
     );
     if (outcome.kind === "repeat") log(`front door: answered repeated webhook-id ${check.webhookId} from storage`);
     if (outcome.kind === "repeat-new-body") {
@@ -138,16 +148,7 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
       log(`webhook ${productId}: refused unsigned or badly signed webhook (${check.reason})`);
       return c.json({ error: "invalid webhook signature" }, 401);
     }
-    const event = parseEvent(rawBody);
-    records.appendWebhook(productId, {
-      received_at: new Date().toISOString(),
-      product_id: productId,
-      webhook_id: check.webhookId,
-      type: event.type,
-      event_id: event.eventId,
-      data: event.data,
-    });
-    log(`webhook ${productId}: ${event.type ?? "unknown type"} ${check.webhookId} recorded`);
+    recordWebhook(records, log, productId, check.webhookId, parseRawEnvelope(rawBody));
     return c.json({ received: true });
   });
 
@@ -166,6 +167,11 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
   }
   orders.resumeUnfinished();
 
+  const relay = options.relay
+    ? new RelayConnection({ ...options.relay, tools, orders: orderStore, records, db, log })
+    : undefined;
+  relay?.start();
+
   return {
     url: `http://${hostname}:${port}/mcp`,
     liveVersion(productId) {
@@ -174,6 +180,7 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
       return version && url ? { version, url } : undefined;
     },
     close: async () => {
+      await relay?.close();
       await orders.close();
       await desks.stopAll();
       await new Promise<void>((resolve, reject) => {
@@ -185,8 +192,8 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
 }
 
 /** One MCP request through a fresh stateless server; the answer is buffered so it can be stored. */
-async function handleMcp(identity: HarnessIdentity, orders: OrderPipeline, deliveries: Deliveries, request: Request): Promise<StoredResponse> {
-  const server = buildMcpServer(identity, orders, deliveries);
+async function handleMcp(tools: FrontDoorTools, request: Request): Promise<StoredResponse> {
+  const server = buildMcpServer(tools);
   // No sessionIdGenerator: stateless mode. JSON responses, as Sim Hours' own server uses.
   const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
   await server.connect(transport);
@@ -210,18 +217,6 @@ function toResponse(stored: StoredResponse): Response {
     status: stored.status,
     headers,
   });
-}
-
-/** A webhook envelope `{type, timestamp, data}`; the event id is `approval_id` or `refund_id`. */
-function parseEvent(rawBody: Uint8Array): { type: string | null; eventId: string | null; data: unknown } {
-  try {
-    const envelope = JSON.parse(Buffer.from(rawBody).toString("utf8")) as { type?: unknown; data?: unknown };
-    const data = envelope.data && typeof envelope.data === "object" ? (envelope.data as Record<string, unknown>) : {};
-    const id = [data.approval_id, data.refund_id, data.event_id].find((v) => typeof v === "string");
-    return { type: typeof envelope.type === "string" ? envelope.type : null, eventId: (id as string | undefined) ?? null, data: envelope.data ?? null };
-  } catch {
-    return { type: null, eventId: null, data: null };
-  }
 }
 
 function jsonRpcError(code: number, message: string) {

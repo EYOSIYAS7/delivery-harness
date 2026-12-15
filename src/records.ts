@@ -6,7 +6,8 @@ import { dirname, join, relative } from "node:path";
  * `ledger/<product_id>.jsonl` (one line per stage run), `conversations/<order_id>.jsonl`
  * (every discovery question and answer), `molds/<product_id>/<version>.md`,
  * `world/<run_id>/<name>.json` (what the world answered: its tool lists, `view`, the smoke test's reads;
- * never a token or URL) and `webhooks/<product_id>.jsonl` (each verified webhook to the app).
+ * never a token or URL), `webhooks/<product_id>.jsonl` (each verified webhook to the app) and
+ * `relay/items.jsonl` (each relay inbox item, redacted).
  */
 export class Records {
   constructor(readonly dir: string) {}
@@ -46,6 +47,15 @@ export class Records {
 
   appendWebhook(productId: string, line: WebhookLine): void {
     appendJsonLine(this.webhooksPath(productId), line);
+  }
+
+  relayItemsPath(): string {
+    return join(this.dir, "relay", "items.jsonl");
+  }
+
+  /** One relay inbox item, already redacted, kept because the relay's item fields are not published. */
+  appendRelayItem(line: { at: string; problem: string | null; item: unknown }): void {
+    appendJsonLine(this.relayItemsPath(), line);
   }
 
   appendLedger(productId: string, line: LedgerLine): void {

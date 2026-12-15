@@ -6,6 +6,7 @@ if (!options.identity.repo_url) console.warn("warning: HARNESS_REPO_URL is not s
 
 const frontDoor = await startFrontDoor(options);
 console.log(`front door listening at ${frontDoor.url}`);
+if (options.relay) console.log(`relay transport: taking Sim Hours' calls from ${options.relay.url}`);
 
 const shutdown = async () => {
   await frontDoor.close();

@@ -121,6 +121,14 @@ export class OrderStore {
     return undefined;
   }
 
+  /** The product a run's orders belong to. */
+  productOfRun(runId: string): string | undefined {
+    const row = this.#db.prepare("SELECT product_id FROM orders WHERE run_id = ? ORDER BY received_at LIMIT 1").get(runId) as
+      | { product_id: string }
+      | undefined;
+    return row?.product_id;
+  }
+
   get(orderId: string): Order | undefined {
     const row = this.#db.prepare("SELECT * FROM orders WHERE order_id = ?").get(orderId) as OrderRow | undefined;
     return row && fromRow(row);

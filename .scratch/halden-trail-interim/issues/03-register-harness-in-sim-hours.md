@@ -32,3 +32,5 @@ Watch:
 - **Browser warning page:** ngrok's free plan shows one to browsers only. Sim Hours calls from a program, so it is not affected.
 - **During a run:** keep the laptop awake with the harness and ngrok running throughout.
 
+
+**2026-12-15, ngrok unreachable from Sim Hours; Relay instead (ADR 0006).** Registered `delivery-harness-em` (HTTPS, `https://voyage-customs-sash.ngrok-free.dev/mcp`); Check health gave `endpoint_unreachable` twice with no HTTP status, and ngrok's request log showed no request from Sim Hours, while outside calls through the same address reached the front door. Repository: `https://github.com/EYOSIYAS7/delivery-harness` (public). Next: a second endpoint with Transport: Relay, its `swrelay.v1.…` key in `.env` as `SIMHOURS_RELAY_KEY` (typed by the developer, never in a prompt), restart, Check health.

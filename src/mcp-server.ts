@@ -14,22 +14,88 @@ const orderStatusAnswerSchema = z.object({
   note: z.string(),
   release: z.string().optional(),
 });
+const describeInputSchema = z.object({}).strict();
+const orderStatusInputSchema = z.object({ order_id: z.string() });
+
+/** What one front-door tool call comes to, whichever transport carried it. */
+export type ToolOutcome = { ok: true; answer: Record<string, unknown> } | { ok: false; code: string; message: string };
+
+export const FRONT_DOOR_TOOLS = ["describe", "submit_order", "order_status", "deliver"] as const;
+export type FrontDoorToolName = (typeof FRONT_DOOR_TOOLS)[number];
+
+/**
+ * The front door's four tools as plain handlers, shared by the HTTPS transport (the MCP server below)
+ * and the relay transport, so both answer exactly the same way.
+ */
+export class FrontDoorTools {
+  constructor(
+    readonly identity: HarnessIdentity,
+    private readonly orders: OrderPipeline,
+    private readonly deliveries: Deliveries,
+  ) {}
+
+  describe(): ToolOutcome {
+    return { ok: true, answer: describeAnswer(this.identity) };
+  }
+
+  submitOrder(input: z.infer<typeof submitOrderInputSchema>): ToolOutcome {
+    if (input.kind === "change" && !input.product_id) return invalid("a change order needs the product_id it changes");
+    return { ok: true, answer: this.orders.submit(input) };
+  }
+
+  orderStatus({ order_id }: { order_id: string }): ToolOutcome {
+    const answer = this.orders.status(order_id);
+    if (!answer) return { ok: false, code: "not_found", message: `no order ${order_id}` };
+    return { ok: true, answer };
+  }
+
+  async deliver(input: z.infer<typeof deliverInputSchema>): Promise<ToolOutcome> {
+    try {
+      return { ok: true, answer: await this.deliveries.deliver(input) };
+    } catch (err) {
+      return { ok: false, code: "not_handled", message: `delivery ${input.request_id} was not handled: ${errorMessage(err)}` };
+    }
+  }
+
+  /** Call a tool by name with unchecked arguments (the relay transport): validate, then run it. */
+  async call(name: string, args: unknown): Promise<ToolOutcome> {
+    switch (name) {
+      case "describe": {
+        const parsed = describeInputSchema.safeParse(args ?? {});
+        return parsed.success ? this.describe() : invalid(parsed.error.message);
+      }
+      case "submit_order": {
+        const parsed = submitOrderInputSchema.safeParse(args);
+        return parsed.success ? this.submitOrder(parsed.data) : invalid(parsed.error.message);
+      }
+      case "order_status": {
+        const parsed = orderStatusInputSchema.safeParse(args);
+        return parsed.success ? this.orderStatus(parsed.data) : invalid(parsed.error.message);
+      }
+      case "deliver": {
+        const parsed = deliverInputSchema.safeParse(args);
+        return parsed.success ? this.deliver(parsed.data) : invalid(parsed.error.message);
+      }
+      default:
+        return { ok: false, code: "unknown_tool", message: `the front door has no tool ${name}` };
+    }
+  }
+}
+
+const invalid = (message: string): ToolOutcome => ({ ok: false, code: "invalid_input", message });
 
 /** The front door's MCP tools. A fresh server is built per request (stateless transport). */
-export function buildMcpServer(identity: HarnessIdentity, orders: OrderPipeline, deliveries: Deliveries): McpServer {
-  const server = new McpServer({ name: identity.name, version: identity.version });
+export function buildMcpServer(tools: FrontDoorTools): McpServer {
+  const server = new McpServer({ name: tools.identity.name, version: tools.identity.version });
 
   server.registerTool(
     "describe",
     {
       description: "Describe this delivery harness (Factory contract v1).",
-      inputSchema: z.object({}).strict(),
+      inputSchema: describeInputSchema,
       outputSchema: describeAnswerSchema,
     },
-    async () => {
-      const answer = describeAnswer(identity);
-      return toolAnswer(answer);
-    },
+    async () => toolResult(tools.describe()),
   );
 
   server.registerTool(
@@ -39,25 +105,17 @@ export function buildMcpServer(identity: HarnessIdentity, orders: OrderPipeline,
       inputSchema: submitOrderInputSchema,
       outputSchema: submitOrderAnswerSchema,
     },
-    async (input) => {
-      if (input.kind === "change" && !input.product_id) return toolError("a change order needs the product_id it changes");
-      const answer = orders.submit(input);
-      return toolAnswer(answer);
-    },
+    async (input) => toolResult(tools.submitOrder(input)),
   );
 
   server.registerTool(
     "order_status",
     {
       description: "Where an order stands: state, stage, note and release.",
-      inputSchema: z.object({ order_id: z.string() }),
+      inputSchema: orderStatusInputSchema,
       outputSchema: orderStatusAnswerSchema,
     },
-    async ({ order_id }) => {
-      const answer = orders.status(order_id);
-      if (!answer) return toolError(`no order ${order_id}`);
-      return toolAnswer(answer);
-    },
+    async (input) => toolResult(tools.orderStatus(input)),
   );
 
   server.registerTool(
@@ -67,22 +125,13 @@ export function buildMcpServer(identity: HarnessIdentity, orders: OrderPipeline,
       inputSchema: deliverInputSchema,
       outputSchema: deliverAnswerSchema,
     },
-    async (input) => {
-      try {
-        return toolAnswer(await deliveries.deliver(input));
-      } catch (err) {
-        return toolError(`delivery ${input.request_id} was not handled: ${errorMessage(err)}`);
-      }
-    },
+    async (input) => toolResult(await tools.deliver(input)),
   );
 
   return server;
 }
 
-function toolAnswer<T extends Record<string, unknown>>(answer: T) {
-  return { content: [{ type: "text" as const, text: JSON.stringify(answer) }], structuredContent: answer };
-}
-
-function toolError(message: string) {
-  return { isError: true, content: [{ type: "text" as const, text: message }] };
+function toolResult(outcome: ToolOutcome) {
+  if (!outcome.ok) return { isError: true, content: [{ type: "text" as const, text: outcome.message }] };
+  return { content: [{ type: "text" as const, text: JSON.stringify(outcome.answer) }], structuredContent: outcome.answer };
 }

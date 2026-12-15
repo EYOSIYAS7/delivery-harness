@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,6 +11,9 @@ const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.me
   version: string;
 };
 
+/** Sim Hours' relay MCP server (Factory contract v1, Relay transport). */
+const DEFAULT_RELAY_URL = "https://simhours.10academy.org/api/mcp/relay";
+
 /** Coding harnesses and models the harness registers in `describe`. */
 const HARNESSES = ["claude-code"];
 const MODELS = ["claude-haiku-5-5"];
@@ -20,8 +24,15 @@ const MODELS = ["claude-haiku-5-5"];
  */
 export function frontDoorOptionsFromEnv(env: Record<string, string | undefined>): FrontDoorOptions {
   // Sim Hours' endpoint card names it SIMHOURS_SIGNING_SECRET; the older name still works.
-  const secret = env.SIMHOURS_SIGNING_SECRET || env.SIMHOURS_WEBHOOK_SECRET;
-  if (!secret) throw new Error("SIMHOURS_SIGNING_SECRET is not set (the registration secret Sim Hours showed once)");
+  const relayKey = env.SIMHOURS_RELAY_KEY ?? "";
+  let secret = env.SIMHOURS_SIGNING_SECRET || env.SIMHOURS_WEBHOOK_SECRET;
+  if (!secret && relayKey) {
+    // Relay only: nothing reaches the local HTTPS front door, so lock it with a secret no one holds.
+    secret = `whsec_${randomBytes(32).toString("base64")}`;
+  }
+  if (!secret) {
+    throw new Error("Neither SIMHOURS_SIGNING_SECRET nor SIMHOURS_RELAY_KEY is set (the secret or relay key Sim Hours showed once)");
+  }
 
   const recordsDir = env.HARNESS_RECORDS_DIR ?? "records";
   const commit = env.HARNESS_COMMIT ?? harnessCommit();
@@ -35,6 +46,9 @@ export function frontDoorOptionsFromEnv(env: Record<string, string | undefined>)
     checkSource: () => sourceMismatch(commit, recordsDir),
     publicUrl: env.HARNESS_PUBLIC_URL ?? "",
     smokeQuery: env.HARNESS_SMOKE_QUERY ?? "",
+    ...(relayKey
+      ? { relay: { url: env.SIMHOURS_RELAY_URL || DEFAULT_RELAY_URL, key: relayKey, connect: connectMcpWorld } }
+      : {}),
     // The built desk beside this module: dist/reference-desk/main.js.
     deskCommand: [process.execPath, "--disable-warning=ExperimentalWarning", fileURLToPath(new URL("./reference-desk/main.js", import.meta.url))],
     identity: {

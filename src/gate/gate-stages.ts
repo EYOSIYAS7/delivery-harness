@@ -22,6 +22,8 @@ export interface GateOptions {
   healthWaitMs: number;
   /** The front door's public https address (no trailing slash); the release record's webhook and health URLs hang off it. */
   publicUrl: string;
+  /** How Sim Hours reaches the harness. Over the relay there is no public address, and none is sent. */
+  transport: "https" | "relay";
   /** A practice customer id or email for `payments_find_orders`; without one that read is skipped. */
   smokeQuery: string;
   /** Used once after the release to list the app token's tools for the records. */
@@ -34,8 +36,9 @@ export type ReleaseRecord = {
   version: string;
   repo_url: string;
   commit_sha: string;
-  webhook_url: string;
-  endpoints: { health: string };
+  /** Left out over the relay: webhooks arrive in the relay inbox. */
+  webhook_url?: string;
+  endpoints?: { health: string };
   notes: string;
 };
 
@@ -94,11 +97,11 @@ async function withdrawUnfinishedRelease({ versions, desks }: GateOptions, ctx: 
 }
 
 /** The reference desk needs no build; this stage checks the release can name the code that runs. */
-function buildStage({ commit, repoUrl, checkSource, publicUrl }: GateOptions): StageResult {
+function buildStage({ commit, repoUrl, checkSource, publicUrl, transport }: GateOptions): StageResult {
   const refuse = (why: string) => failed(`Refusing to release: ${why}, so a release record could not honestly name the code that runs.`);
   if (commit === "unknown") return refuse("the harness commit is unknown");
   if (!repoUrl) return refuse("the harness has no repository URL (set HARNESS_REPO_URL)");
-  if (!publicUrl.startsWith("https://")) {
+  if (transport === "https" && !publicUrl.startsWith("https://")) {
     return failed(
       "Refusing to release: the harness has no public https address (set HARNESS_PUBLIC_URL), so the release record " +
         "could not name a webhook URL or health endpoint Sim Hours can reach.",
@@ -193,7 +196,7 @@ async function startAndCheckHealth({ versions, desks, commit, healthWaitMs }: Ga
 }
 
 async function release(options: GateOptions, ctx: StageContext): Promise<StageResult> {
-  const { versions, desks, repoUrl, commit, publicUrl } = options;
+  const { versions, desks, repoUrl, commit, publicUrl, transport } = options;
   const { productId, orderId } = ctx.order;
   const version = versions.versionFor(productId, orderId, commit);
   const problem = await desks.health(productId, version);
@@ -203,15 +206,11 @@ async function release(options: GateOptions, ctx: StageContext): Promise<StageRe
   }
 
   const product = encodeURIComponent(productId);
-  const record: ReleaseRecord = {
-    product_id: productId,
-    version,
-    repo_url: repoUrl,
-    commit_sha: commit,
-    webhook_url: `${publicUrl}/webhooks/${product}`,
-    endpoints: { health: `${publicUrl}/health/${product}` },
-    notes: RELEASE_NOTES,
-  };
+  const record: ReleaseRecord = { product_id: productId, version, repo_url: repoUrl, commit_sha: commit, notes: RELEASE_NOTES };
+  if (transport === "https") {
+    record.webhook_url = `${publicUrl}/webhooks/${product}`;
+    record.endpoints = { health: `${publicUrl}/health/${product}` };
+  }
   // Deliveries start with the shift, which mark_build_complete starts: point at the version first.
   const previous = versions.live(productId);
   versions.setLive(productId, version);
