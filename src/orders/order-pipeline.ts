@@ -85,13 +85,11 @@ export class OrderPipeline {
     if (isNew) {
       this.#options.log(`order ${order.orderId}: accepted (${order.kind}, product ${order.productId})`);
       this.#start(order);
-      return { accepted: true, product_id: order.productId, message: "Order accepted; work runs in the background." };
+    } else {
+      this.#options.log(`order ${order.orderId}: repeat, answered as the first time`);
     }
-    return {
-      accepted: true,
-      product_id: order.productId,
-      message: `Order already received; it is ${order.state}. Follow it with order_status.`,
-    };
+    // A repeat gets exactly the first answer (Check contract's idempotent rule); order_status says how it stands.
+    return { accepted: true, product_id: order.productId, message: "Order accepted; work runs in the background." };
   }
 
   status(orderId: string): StatusAnswer | undefined {

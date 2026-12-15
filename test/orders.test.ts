@@ -62,6 +62,9 @@ describe("submit_order", () => {
     const third = await client.callTool({ name: "submit_order", arguments: newProductOrder("ord_twice") });
     const ids = [first, second, third].map((r) => (r.structuredContent as { product_id: string }).product_id);
     expect(new Set(ids).size).toBe(1);
+    // Check contract's idempotent rule: a repeat returns exactly the first answer.
+    expect(second.structuredContent).toEqual(first.structuredContent);
+    expect(third.structuredContent).toEqual(first.structuredContent);
 
     const done = await waitForStatus(client, "ord_twice", (s) => s.stage !== "discover" && s.state !== "queued");
     expect(done.state).not.toBe("discovering");
