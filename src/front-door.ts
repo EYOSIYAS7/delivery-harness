@@ -1,4 +1,5 @@
 import type { AddressInfo } from "node:net";
+import { dirname, join } from "node:path";
 import { serve } from "@hono/node-server";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { Hono } from "hono";
@@ -12,6 +13,9 @@ import { OrderStore } from "./orders/order-store.js";
 import { stagesFor } from "./orders/stages.js";
 import { Records } from "./records.js";
 import type { ConnectWorld } from "./world/world-client.js";
+import { DeskProcesses } from "./versions/desk-processes.js";
+import { VersionStore } from "./versions/version-store.js";
+import { errorMessage } from "./errors.js";
 
 export interface FrontDoorOptions {
   /** The `whsec_` registration secret Sim Hours signs calls with. Never logged. */
@@ -29,10 +33,20 @@ export interface FrontDoorOptions {
   recordsDir: string;
   /** The harness commit, recorded in the ledger and release records. */
   commit: string;
+  /** Why the harness tree no longer matches `commit` (uncommitted changes, a moved HEAD), or null when it does. */
+  checkSource: () => string | null;
+  /** The command that runs the reference desk program; `check` or `serve …` is appended. */
+  deskCommand: readonly string[];
+  /** Where each product's store lives. Defaults to `products/` beside the harness store. */
+  productsDir?: string;
+  /** How long a started version has to pass its health check. Defaults to 10 s. */
+  healthWaitMs?: number;
 }
 
 export interface FrontDoor {
   url: string;
+  /** The product's live version and the local URL its process listens on, while it runs. */
+  liveVersion(productId: string): { version: string; url: string } | undefined;
   close(): Promise<void>;
 }
 
@@ -42,12 +56,26 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
   const verifySignature = createSignatureVerifier(options.secret);
   const db = openHarnessStore(options.dbPath);
   const webhookIds = new WebhookIdGuard(db);
+  const versions = new VersionStore(db);
+  const desks = new DeskProcesses({
+    command: options.deskCommand,
+    productsDir: options.productsDir ?? join(dirname(options.dbPath), "products"),
+    log,
+  });
+  const gate = {
+    versions,
+    desks,
+    repoUrl: options.identity.repo_url,
+    commit: options.commit,
+    checkSource: options.checkSource,
+    healthWaitMs: options.healthWaitMs ?? 10_000,
+  };
   const orders = new OrderPipeline({
     store: new OrderStore(db),
     records: new Records(options.recordsDir),
     connectWorld: options.connectWorld,
     commit: options.commit,
-    stagesFor,
+    stagesFor: (kind) => stagesFor(kind, gate),
     log,
   });
   const app = new Hono();
@@ -79,12 +107,24 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
     );
   });
 
+  // Live versions run again before any order resumes: their processes ended with the last run.
+  for (const live of versions.allLive()) {
+    await desks.start(live.productId, live.version).catch((err: unknown) => {
+      log(`desk ${live.productId} ${live.version}: could not start again (${errorMessage(err)})`);
+    });
+  }
   orders.resumeUnfinished();
 
   return {
     url: `http://${hostname}:${port}/mcp`,
+    liveVersion(productId) {
+      const version = versions.live(productId);
+      const url = version && desks.url(productId, version);
+      return version && url ? { version, url } : undefined;
+    },
     close: async () => {
       await orders.close();
+      await desks.stopAll();
       await new Promise<void>((resolve, reject) => {
         server.close((err) => (err ? reject(err) : resolve()));
       });

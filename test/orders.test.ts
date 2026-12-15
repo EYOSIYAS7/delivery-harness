@@ -168,8 +168,10 @@ describe("discovery", () => {
     });
     // Each failed question waits before its second try, so this order takes a few seconds.
     const { status } = await runDiscovery(world, "ord_flaky", 15_000);
-    expect(status.state).toBe("failed");
+    // Discovery gave up on Sam, passed on the other answers, and the order went on through the gate.
     expect(status.note).not.toMatch(/no answers/i);
+    const end = await waitForStatus(client!, "ord_flaky", (s) => s.state === "live" || s.state === "failed", 15_000);
+    expect(end.state).toBe("live");
     const ivyQuestions = world.questions().filter((q) => q.persona_id === "ivy");
     expect(new Set(ivyQuestions.map((q) => q.question)).size).toBe(ivyQuestions.length - 1);
     expect(samCalls).toBe(2 * new Set(world.questions().filter((q) => q.persona_id === "sam").map((q) => q.question)).size);
@@ -331,7 +333,8 @@ describe("the ledger", () => {
   it("appends one line per stage run with product, stage, harness, model, tokens, cost, time, outcome and commit", async () => {
     const { productId, records } = await runDiscovery(createFakeWorld(), "ord_ledger");
     const lines = readLines(join(records, "ledger", `${productId}.jsonl`));
-    expect(lines).toHaveLength(1);
+    // Discovery ran once; the gate's stages follow it (test/gate.test.ts).
+    expect(lines.filter((l) => l.stage === "discover")).toHaveLength(1);
     const line = lines[0]!;
     expect(line).toMatchObject({
       product_id: productId,

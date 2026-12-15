@@ -5,3 +5,5 @@ Each version of a product runs as its own child process on its own port; a switc
 ## Consequences
 
 A version's data shape cannot change incompatibly within one product's life without a migration both versions tolerate.
+
+The live pointer is kept in the harness store; a product's first version is released by pointing it at that version (there is nothing to switch from or drain). When the harness restarts, it starts each product's live version again before resuming orders, since the version processes end with the harness.

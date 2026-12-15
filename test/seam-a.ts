@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { Webhook } from "standardwebhooks";
@@ -20,6 +21,15 @@ export const TEST_IDENTITY = {
   harnesses: ["claude-code"],
   models: ["claude-haiku-5-5"],
 };
+
+/** Runs the reference desk from its TypeScript source, as the built harness runs `dist/reference-desk/main.js`. */
+export const TEST_DESK_COMMAND = [
+  process.execPath,
+  "--disable-warning=ExperimentalWarning",
+  "--import",
+  fileURLToPath(new URL("./ts-resolve-hook.mjs", import.meta.url)),
+  fileURLToPath(new URL("../src/reference-desk/main.ts", import.meta.url)),
+];
 
 export interface TestFrontDoor extends FrontDoor {
   /** Stop and start again on the same state store, as after a crash or restart. */
@@ -42,6 +52,9 @@ export async function startTestFrontDoor(
     connectWorld: createFakeWorld().connect,
     recordsDir: join(dir, "records"),
     commit: "0123456789abcdef0123456789abcdef01234567",
+    checkSource: () => null,
+    deskCommand: TEST_DESK_COMMAND,
+    healthWaitMs: 1000,
     ...overrides,
   };
   const frontDoor = await startFrontDoor(options);
