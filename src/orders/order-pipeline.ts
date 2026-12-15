@@ -1,0 +1,198 @@
+import { createHash } from "node:crypto";
+import { errorMessage } from "../errors.js";
+import type { Records } from "../records.js";
+import type { ConnectWorld, WorldClient } from "../world/world-client.js";
+import type { Order, OrderState, OrderStore, SubmitOrderInput } from "./order-store.js";
+
+/** What a stage gets to work with. The world client carries the factory token. */
+export interface StageContext {
+  order: Order;
+  world: WorldClient;
+  records: Records;
+  /** True once the harness is shutting down; a stage stops at its next safe point by throwing `StoppedError`. */
+  stopping(): boolean;
+}
+
+export interface StageResult {
+  outcome: "passed" | "failed";
+  note: string;
+  /** The coding harness the stage was routed to ("delivery-harness" when the harness does it itself). */
+  harness?: string;
+  model?: string;
+  tokens?: number;
+  costUsd?: number;
+  /** Set by the stage that makes the order live. */
+  release?: unknown;
+}
+
+export interface Stage {
+  name: string;
+  /** The `order_status` state while this stage runs. */
+  state: OrderState;
+  run(ctx: StageContext): Promise<StageResult>;
+}
+
+export class StoppedError extends Error {
+  constructor() {
+    super("the harness is shutting down");
+    this.name = "StoppedError";
+  }
+}
+
+export interface OrderPipelineOptions {
+  store: OrderStore;
+  records: Records;
+  connectWorld: ConnectWorld;
+  /** The harness commit the stages run from, recorded in the ledger. */
+  commit: string;
+  stagesFor(kind: Order["kind"]): Stage[];
+  log: (line: string) => void;
+}
+
+export type SubmitAnswer = {
+  accepted: boolean;
+  product_id: string;
+  message: string;
+};
+
+export type StatusAnswer = {
+  order_id: string;
+  state: OrderState;
+  stage: string | null;
+  note: string;
+  release: unknown;
+};
+
+/**
+ * Orders: `submit_order` records the order and returns at once; a background run moves it
+ * through its stages, updating `order_status` and appending one ledger line per stage run.
+ */
+export class OrderPipeline {
+  readonly #options: OrderPipelineOptions;
+  readonly #running = new Map<string, Promise<void>>();
+  #stopping = false;
+
+  constructor(options: OrderPipelineOptions) {
+    this.#options = options;
+  }
+
+  submit(input: SubmitOrderInput): SubmitAnswer {
+    const productId = input.product_id ?? newProductId(input.client_name, input.order_id);
+    const isNew = this.#options.store.insertIfNew(input, productId);
+    const order = this.#options.store.get(input.order_id);
+    if (!order) throw new Error(`order ${input.order_id} was not recorded`);
+    if (isNew) {
+      this.#options.log(`order ${order.orderId}: accepted (${order.kind}, product ${order.productId})`);
+      this.#start(order);
+      return { accepted: true, product_id: order.productId, message: "Order accepted; work runs in the background." };
+    }
+    return {
+      accepted: true,
+      product_id: order.productId,
+      message: `Order already received; it is ${order.state}. Follow it with order_status.`,
+    };
+  }
+
+  status(orderId: string): StatusAnswer | undefined {
+    const order = this.#options.store.get(orderId);
+    if (!order) return undefined;
+    return { order_id: order.orderId, state: order.state, stage: order.stage, note: order.note, release: order.release };
+  }
+
+  /** Pick up orders a stop or crash left unfinished. */
+  resumeUnfinished(): void {
+    for (const order of this.#options.store.unfinished()) {
+      this.#options.log(`order ${order.orderId}: resuming after a restart`);
+      this.#start(order);
+    }
+  }
+
+  /** Stop taking new work and wait for running stages to reach a safe point. */
+  async close(): Promise<void> {
+    this.#stopping = true;
+    await Promise.allSettled([...this.#running.values()]);
+  }
+
+  #start(order: Order): void {
+    if (this.#running.has(order.orderId) || this.#stopping) return;
+    const run = this.#run(order).finally(() => this.#running.delete(order.orderId));
+    this.#running.set(order.orderId, run);
+  }
+
+  async #run(order: Order): Promise<void> {
+    // Let submit_order answer before any work starts.
+    await new Promise((resolve) => setImmediate(resolve));
+    const { store, log } = this.#options;
+    let world: WorldClient | undefined;
+    try {
+      world = await this.#options.connectWorld({ url: order.world.mcp_url, token: order.world.factory_token });
+      let last: StageResult | undefined;
+      for (const stage of this.#options.stagesFor(order.kind)) {
+        last = await this.#runStage(order, stage, world);
+        if (last.outcome === "failed") {
+          store.update(order.orderId, { state: "failed", stage: stage.name, note: last.note });
+          return;
+        }
+      }
+      if (last?.release !== undefined) {
+        store.update(order.orderId, { state: "live", stage: null, note: last.note, release: last.release });
+      } else {
+        store.update(order.orderId, {
+          state: "failed",
+          stage: null,
+          note: `${last ? `${last.note} ` : ""}The harness has no stage yet that builds and releases this kind of order.`,
+        });
+      }
+    } catch (err) {
+      if (err instanceof StoppedError) {
+        log(`order ${order.orderId}: stopped mid-stage; it resumes on the next start`);
+        return;
+      }
+      const message = errorMessage(err);
+      log(`order ${order.orderId}: failed (${message})`);
+      store.update(order.orderId, { state: "failed", stage: store.get(order.orderId)?.stage ?? null, note: message });
+    } finally {
+      await world?.close().catch(() => {});
+    }
+  }
+
+  async #runStage(order: Order, stage: Stage, world: WorldClient): Promise<StageResult> {
+    this.#options.store.update(order.orderId, { state: stage.state, stage: stage.name, note: `${stage.name} running` });
+    const startedAt = new Date();
+    let result: StageResult;
+    try {
+      result = await stage.run({ order, world, records: this.#options.records, stopping: () => this.#stopping });
+    } catch (err) {
+      if (err instanceof StoppedError) throw err;
+      result = { outcome: "failed", note: `${stage.name} failed: ${errorMessage(err)}` };
+    }
+    const finishedAt = new Date();
+    this.#options.records.appendLedger(order.productId, {
+      product_id: order.productId,
+      order_id: order.orderId,
+      stage: stage.name,
+      harness: result.harness ?? "delivery-harness",
+      model: result.model ?? "none",
+      tokens: result.tokens ?? 0,
+      cost_usd: result.costUsd ?? 0,
+      started_at: startedAt.toISOString(),
+      finished_at: finishedAt.toISOString(),
+      duration_ms: finishedAt.getTime() - startedAt.getTime(),
+      outcome: result.outcome,
+      commit: this.#options.commit,
+      note: result.note,
+    });
+    return result;
+  }
+}
+
+/** A readable product id, the same for the same order every time. */
+export function newProductId(clientName: string, orderId: string): string {
+  const slug = clientName
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  const hash = createHash("sha256").update(orderId).digest("hex").slice(0, 8);
+  return `${slug || "product"}-${hash}`;
+}

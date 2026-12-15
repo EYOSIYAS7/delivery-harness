@@ -7,6 +7,11 @@ import { buildMcpServer } from "./mcp-server.js";
 import { openHarnessStore } from "./harness-store.js";
 import { WebhookIdGuard, type StoredResponse } from "./webhook-id-guard.js";
 import { createSignatureVerifier } from "./signature.js";
+import { OrderPipeline } from "./orders/order-pipeline.js";
+import { OrderStore } from "./orders/order-store.js";
+import { stagesFor } from "./orders/stages.js";
+import { Records } from "./records.js";
+import type { ConnectWorld } from "./world/world-client.js";
 
 export interface FrontDoorOptions {
   /** The `whsec_` registration secret Sim Hours signs calls with. Never logged. */
@@ -18,6 +23,12 @@ export interface FrontDoorOptions {
   port: number;
   hostname?: string;
   log?: (line: string) => void;
+  /** How the harness reaches a world (the real MCP world client, or the fake world in tests). */
+  connectWorld: ConnectWorld;
+  /** Where the ledger, conversations and molds are written. */
+  recordsDir: string;
+  /** The harness commit, recorded in the ledger and release records. */
+  commit: string;
 }
 
 export interface FrontDoor {
@@ -31,6 +42,14 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
   const verifySignature = createSignatureVerifier(options.secret);
   const db = openHarnessStore(options.dbPath);
   const webhookIds = new WebhookIdGuard(db);
+  const orders = new OrderPipeline({
+    store: new OrderStore(db),
+    records: new Records(options.recordsDir),
+    connectWorld: options.connectWorld,
+    commit: options.commit,
+    stagesFor,
+    log,
+  });
   const app = new Hono();
 
   app.all("/mcp", async (c) => {
@@ -43,7 +62,7 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
     }
 
     const outcome = await webhookIds.run(check.webhookId, rawBody, () =>
-      handleMcp(options.identity, rebuildRequest(c.req.raw, rawBody)),
+      handleMcp(options.identity, orders, rebuildRequest(c.req.raw, rawBody)),
     );
     if (outcome.kind === "replay") {
       log(`front door: refused repeated webhook-id ${check.webhookId} with a different body`);
@@ -60,9 +79,12 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
     );
   });
 
+  orders.resumeUnfinished();
+
   return {
     url: `http://${hostname}:${port}/mcp`,
     close: async () => {
+      await orders.close();
       await new Promise<void>((resolve, reject) => {
         server.close((err) => (err ? reject(err) : resolve()));
       });
@@ -72,8 +94,8 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
 }
 
 /** One MCP request through a fresh stateless server; the answer is buffered so it can be stored. */
-async function handleMcp(identity: HarnessIdentity, request: Request): Promise<StoredResponse> {
-  const server = buildMcpServer(identity);
+async function handleMcp(identity: HarnessIdentity, orders: OrderPipeline, request: Request): Promise<StoredResponse> {
+  const server = buildMcpServer(identity, orders);
   // No sessionIdGenerator: stateless mode. JSON responses, as Sim Hours' own server uses.
   const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
   await server.connect(transport);

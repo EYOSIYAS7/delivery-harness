@@ -8,6 +8,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { Webhook } from "standardwebhooks";
 import { startFrontDoor, type FrontDoor, type FrontDoorOptions } from "../src/front-door.js";
+import { createFakeWorld } from "./fake-world.js";
 
 export const TEST_SECRET = `whsec_${Buffer.from("seam-a test registration secret!").toString("base64")}`;
 export const OTHER_SECRET = `whsec_${Buffer.from("not the registered secret at all").toString("base64")}`;
@@ -38,6 +39,9 @@ export async function startTestFrontDoor(
     identity: TEST_IDENTITY,
     port: 0,
     log: (line) => logLines.push(line),
+    connectWorld: createFakeWorld().connect,
+    recordsDir: join(dir, "records"),
+    commit: "0123456789abcdef0123456789abcdef01234567",
     ...overrides,
   };
   const frontDoor = await startFrontDoor(options);
@@ -114,4 +118,34 @@ export async function connectSignedClient(url: string, secret = TEST_SECRET): Pr
   const client = new Client({ name: "sim-hours-test", version: "0.0.0" });
   await client.connect(new StreamableHTTPClientTransport(new URL(url), { fetch: signedFetch }));
   return client;
+}
+
+export interface OrderStatus {
+  state: string;
+  stage: string | null;
+  note: string;
+  release: unknown;
+}
+
+/** `order_status` as Sim Hours calls it. */
+export async function orderStatus(c: Client, orderId: string): Promise<OrderStatus> {
+  const result = await c.callTool({ name: "order_status", arguments: { order_id: orderId } });
+  if (result.isError) throw new Error(`order_status failed: ${JSON.stringify(result.content)}`);
+  return result.structuredContent as unknown as OrderStatus;
+}
+
+/** Poll `order_status` until the order reaches the wanted state. */
+export async function waitForStatus(
+  c: Client,
+  orderId: string,
+  done: (s: OrderStatus) => boolean,
+  timeoutMs = 5000,
+): Promise<OrderStatus> {
+  const until = Date.now() + timeoutMs;
+  for (;;) {
+    const status = await orderStatus(c, orderId);
+    if (done(status)) return status;
+    if (Date.now() > until) throw new Error(`order ${orderId} stuck at ${JSON.stringify(status)}`);
+    await new Promise((r) => setTimeout(r, 20));
+  }
 }
