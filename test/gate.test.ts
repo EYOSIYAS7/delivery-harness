@@ -5,12 +5,13 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import type { FrontDoorOptions } from "../src/front-door.js";
-import { APP_TOKEN, createFakeWorld, FACTORY_TOKEN, WORLD_URL, type FakeWorld } from "./fake-world.js";
+import { APP_TOKEN, createFakeWorld, FACTORY_TOKEN, PRACTICE_CUSTOMER, PRACTICE_ORDER, WORLD_URL, type FakeWorld } from "./fake-world.js";
 import {
   connectSignedClient,
   disposeTestFrontDoor,
   startTestFrontDoor,
   TEST_IDENTITY,
+  TEST_PUBLIC_URL,
   waitForStatus,
   type TestFrontDoor,
 } from "./seam-a.js";
@@ -73,40 +74,45 @@ const GATE_STAGES = [
 describe("a passing gate", () => {
   it("brings the first version live and marks the build complete with an honest release record", async () => {
     const world = createFakeWorld();
-    const { productId, status, ledger } = await runOrder(world, "ord_live");
+    const { productId, status } = await runOrder(world, "ord_live");
 
     expect(status.state).toBe("live");
+    // order_status names the version only; the record goes to mark_build_complete.
+    expect(status.release).toBe("1.0.0");
     const release = {
       product_id: productId,
-      version: "v1",
+      version: "1.0.0",
       repo_url: TEST_IDENTITY.repo_url,
       commit_sha: COMMIT,
+      webhook_url: `${TEST_PUBLIC_URL}/webhooks/${productId}`,
+      endpoints: { health: `${TEST_PUBLIC_URL}/health/${productId}` },
       notes: expect.stringMatching(/interim reference desk.*not a harness-built product/is),
     };
-    expect(status.release).toEqual(release);
-
     const marks = world.callsTo("mark_build_complete");
     expect(marks).toHaveLength(1);
     expect(marks[0]).toMatchObject({ token: FACTORY_TOKEN, args: { order_id: "ord_live", release } });
+    expect(Object.keys(marks[0]!.args).sort()).toEqual(["order_id", "release"]);
 
     // The live pointer names the new version, which answers its health check in its own process.
     const live = frontDoor!.liveVersion(productId);
-    expect(live?.version).toBe("v1");
-    expect(await health(live!.url)).toMatchObject({ status: "ok", product_id: productId, version: "v1" });
+    expect(live?.version).toBe("1.0.0");
+    expect(await health(live!.url)).toMatchObject({ status: "ok", product_id: productId, version: "1.0.0" });
   });
 
-  it("sends the release record's fields at the top level when the world's schema asks for them so", async () => {
-    const world = createFakeWorld({ flatReleaseRecord: true });
-    const { productId, status } = await runOrder(world, "ord_flat");
-    expect(status.state).toBe("live");
-    const [mark] = world.callsTo("mark_build_complete");
-    expect(mark!.args).toEqual({
-      product_id: productId,
-      version: "v1",
-      repo_url: TEST_IDENTITY.repo_url,
-      commit_sha: COMMIT,
-      notes: expect.stringMatching(/interim reference desk/i),
-    });
+  it("keeps the world's tool lists, view and smoke-test answers for the run, with no token or URL in them", async () => {
+    const world = createFakeWorld();
+    await runOrder(world, "ord_records");
+    const dir = join(frontDoor!.stateDir, "records", "world", "run_1");
+    for (const name of ["tools-factory", "tools-app", "view", "smoke"]) {
+      const text = readFileSync(join(dir, `${name}.json`), "utf8");
+      expect(text).not.toContain(FACTORY_TOKEN);
+      expect(text).not.toContain(APP_TOKEN);
+      expect(text).not.toContain(WORLD_URL);
+    }
+    const tools = JSON.parse(readFileSync(join(dir, "tools-factory.json"), "utf8")) as Array<{ name: string }>;
+    expect(tools.map((t) => t.name)).toContain("mark_build_complete");
+    // The app token is used once, after the release, only to list its tools.
+    expect(world.connections.filter((c) => c.token === APP_TOKEN)).toHaveLength(1);
   });
 
   it("records each gate stage in the ledger, in order", async () => {
@@ -114,18 +120,31 @@ describe("a passing gate", () => {
     expect(ledger.map((l) => l.stage)).toEqual(GATE_STAGES);
     for (const line of ledger) expect(line).toMatchObject({ product_id: productId, outcome: "passed", commit: COMMIT });
     expect(String(ledger.find((l) => l.stage === "test-decisions")!.note)).toMatch(/12 of 12/);
+    expect(String(ledger.find((l) => l.stage === "discover")!.note)).toMatch(/view/);
   });
 
-  it("resets the practice services, then reads an order and checks a repeated idempotency key is not acted on twice", async () => {
+  it("resets the practice services, reads the policy pages and checks a repeated idempotency key is not acted on twice", async () => {
     const world = createFakeWorld();
-    await runOrder(world, "ord_practice");
+    const { ledger } = await runOrder(world, "ord_practice");
 
-    const practice = world.calls.filter((c) => ["practice_reset", "payments_get_order", "teamchat_post"].includes(c.tool));
-    expect(practice.map((c) => c.tool)).toEqual(["practice_reset", "payments_get_order", "teamchat_post", "teamchat_post"]);
+    const practice = world.calls.filter((c) =>
+      ["practice_reset", "policy_list", "payments_find_orders", "payments_get_order", "teamchat_post"].includes(c.tool),
+    );
+    expect(practice.map((c) => c.tool)).toEqual(["practice_reset", "policy_list", "teamchat_post", "teamchat_post"]);
     const [first, second] = world.callsTo("teamchat_post");
+    expect(first!.args.channel).toBe("refund-approvals");
     expect(first!.args.idempotency_key).toBe(second!.args.idempotency_key);
-    // The harness builds and tests with the factory token only; the app token is never used.
+    expect(String(ledger.find((l) => l.stage === "test-practice-smoke")!.note)).toMatch(/no practice customer is set/);
+    // The harness builds and tests with the factory token only; the app token makes no calls.
     expect(world.calls.every((c) => c.token === FACTORY_TOKEN)).toBe(true);
+  });
+
+  it("reads a practice order too when a practice customer is set", async () => {
+    const world = createFakeWorld();
+    const { status } = await runOrder(world, "ord_query", { smokeQuery: PRACTICE_CUSTOMER });
+    expect(status.state).toBe("live");
+    expect(world.callsTo("payments_find_orders").map((c) => c.args)).toEqual([{ query: PRACTICE_CUSTOMER }]);
+    expect(world.callsTo("payments_get_order").map((c) => c.args)).toEqual([{ order_id: PRACTICE_ORDER.order_id }]);
   });
 
   it("runs the desk on its own local port with one product store per product", async () => {
@@ -149,8 +168,8 @@ describe("a passing gate", () => {
     await expect(fetch(`${before.url}/health`, { signal: AbortSignal.timeout(1000) })).rejects.toThrow();
 
     const after = frontDoor.liveVersion(productId);
-    expect(after?.version).toBe("v1");
-    expect(await health(after!.url)).toMatchObject({ status: "ok", version: "v1" });
+    expect(after?.version).toBe("1.0.0");
+    expect(await health(after!.url)).toMatchObject({ status: "ok", version: "1.0.0" });
     expect(world.callsTo("mark_build_complete")).toHaveLength(1);
   });
 });
@@ -171,13 +190,32 @@ describe("a failing gate", () => {
       note: /repository URL/,
     },
     {
+      name: "the harness has no public https address",
+      stage: "build",
+      overrides: { publicUrl: "" },
+      note: /HARNESS_PUBLIC_URL/,
+    },
+    {
+      name: "the public address is not https",
+      stage: "build",
+      overrides: { publicUrl: "http://harness.example.test" },
+      note: /HARNESS_PUBLIC_URL/,
+    },
+    {
       name: "a decision test fails",
       stage: "test-decisions",
       overrides: { deskCommand: [process.execPath, BROKEN_DESK, "--fail=decisions"] },
       note: /E9.*amountCents/,
     },
     { name: "practice_reset fails", stage: "test-practice-reset", world: { failing: { practice_reset: "practice copy unavailable" } }, note: /practice copy unavailable/ },
-    { name: "the practice order cannot be read", stage: "test-practice-smoke", world: { failing: { payments_get_order: "payments down" } }, note: /payments down/ },
+    { name: "the policy pages cannot be read", stage: "test-practice-smoke", world: { failing: { policy_list: "policy pages down" } }, note: /policy pages down/ },
+    {
+      name: "the practice order cannot be read",
+      stage: "test-practice-smoke",
+      overrides: { smokeQuery: PRACTICE_CUSTOMER },
+      world: { failing: { payments_get_order: "payments down" } },
+      note: /payments down/,
+    },
     {
       name: "a repeated idempotency key is acted on twice",
       stage: "test-practice-smoke",
@@ -209,7 +247,7 @@ describe("a failing gate", () => {
     expect(status.state).toBe("failed");
     expect(status.stage).toBe(scenario.stage);
     expect(status.note).toMatch(scenario.note);
-    expect(status.release).toBeNull();
+    expect(status.release).toBeUndefined();
     expect(frontDoor!.liveVersion(productId)).toBeUndefined();
     const marked = world.callsTo("mark_build_complete");
     expect(marked.length).toBe(scenario.stage === "deploy-release" ? 1 : 0);

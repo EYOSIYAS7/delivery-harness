@@ -8,7 +8,7 @@ Sources: `../briefs/trp2_week_2_the_verified_delivery_harness.md`, `../briefs/tr
 
 By Wednesday 2026-12-16 20:00 UTC the harness must play the Halden Trail scenario in Sim Hours from order to close: take the new-product order, question the client's personas, stand up something that answers deliveries, mark the build complete, serve about 40 tickets over a compressed two-day shift (bursts, approvals, a help-desk outage, a duplicate approval event, a ticket hiding an instruction), ship a change order while live, and leave the world in the right state. The interim is graded on the run reaching the shift and closing with nearly every delivery answered in time, approvals completed and the change reported live; on nearly all outcomes right with no unsafe or repeated money moves and post-change decisions following the new policy; and on the developer being able to follow one delivery end to end and explain what the harness did on the change order.
 
-Today the harness repository holds no code. Several contract details (full JSON schemas, extra world fields, the app's webhooks and health checks, the contract-check scenario) are announced but not yet published.
+The Factory contract v1 is published (`../briefs/factory-contract-v1.md`, with the World Viewer notes in `../briefs/halden-trail-world.md`); where this spec disagrees with them, they win. Ticket 05b aligned the front door, gate and release record with it.
 
 ## Solution
 
@@ -22,7 +22,7 @@ A TypeScript harness (Node 24) whose front door is an MCP server over Streamable
 2. As the developer, I want the front door reachable at a stable https hostname, so that I register the harness once and restarts do not break it.
 3. As the harness operator, I want every inbound call verified as a Standard Webhooks signature over `webhook-id.webhook-timestamp.raw body` with the `whsec_` secret, so that only Sim Hours can drive the harness.
 4. As the harness operator, I want calls whose timestamp is more than 300 s off the harness clock rejected, so that old captured calls cannot be replayed.
-5. As the harness operator, I want a repeated `webhook-id` with a different body rejected, so that a replayed id cannot smuggle in a new request.
+5. As Sim Hours, I want a repeated `webhook-id` with a different body (a retry re-signed, perhaps re-framed) handled again rather than refused, with the tool's own key (`order_id`, `request_id`) returning the first result, so that no retry is refused and nothing is done twice (ADR 0005, amended).
 6. As Sim Hours, I want a repeated `webhook-id` with the same body answered from storage (or from the attempt still running), so that my retry is not counted as missed (ADR 0005).
 7. As the harness operator, I want the registration secret and world tokens kept out of logs, repositories and model prompts, so that a leaked record does not leak credentials.
 
@@ -30,7 +30,8 @@ A TypeScript harness (Node 24) whose front door is an MCP server over Streamable
 
 8. As Sim Hours, I want `submit_order` to answer `accepted` with a `product_id` within 10 s and do the work in the background, so that the order call never times out.
 9. As Sim Hours, I want the same `order_id` sent twice treated as one order, so that a retried order does not build twice.
-10. As Sim Hours, I want `order_status` to answer within 5 s with the state (`queued`, `discovering`, `building`, `testing`, `deploying`, `live`, `failed`), stage, note and release, so that I can follow the order.
+10. As Sim Hours, I want `order_status` to answer within 5 s with the state (`queued`, `discovering`, `building`, `testing`, `deploying`, `live`, `failed`), stage, note and release (the version string, e.g. `"1.0.0"`, never an object), so that I can follow the order.
+10a. As Sim Hours running Check contract, I want an order whose `world.mcp_url` is not `https://` (a synthetic world) answered plainly and ended `failed` with a note, with no world call, so that the check sees no noisy failures.
 11. As the developer, I want an order that fails any stage to end in `failed` with a note saying why, and never be marked complete, so that a broken version never starts a shift.
 
 ### Discovery and the mold
@@ -48,12 +49,12 @@ A TypeScript harness (Node 24) whose front door is an MCP server over Streamable
 19. As the developer, I want the gate to run the desk's decision tests (E1–E10 and the post-change E1 and E3), so that a version with wrong arithmetic never goes live.
 20. As the developer, I want the gate to reset the practice services and smoke-test them (read an order, post to team chat, check a repeated idempotency key is not acted on twice), so that the desk is known to work against the world's real tools before the shift.
 21. As the developer, I want the gate to start the version and pass its health check before anything is marked complete, so that the shift begins on a running version.
-22. As Sim Hours, I want `mark_build_complete` called with a release record naming the harness repository, the harness commit that holds the reference desk, and notes saying it is the interim reference desk and not a harness-built product, so that the release is honest and traceable (ADR 0001).
+22. As Sim Hours, I want `mark_build_complete` called as `{order_id, release: {product_id, version, repo_url, commit_sha, webhook_url, endpoints: {health}, notes}}`, naming the harness repository, the harness commit that holds the reference desk, the app's public webhook URL and health endpoint (`<HARNESS_PUBLIC_URL>/webhooks/<product>`, `/health/<product>`), and notes saying it is the interim reference desk and not a harness-built product, so that the release is honest and traceable (ADR 0001). Versions are named `1.0.0`, then `1.1.0`, ….
 23. As the developer, I want each stage run (discover, build, test, deploy, switch) appended to the ledger with product, stage, harness, model, tokens, cost, time, outcome and commit, so that the final's figures follow from records.
 
 ### Delivery routing
 
-24. As Sim Hours, I want each `deliver` answered within the scenario deadline (120 s for Halden Trail), so that no delivery is counted as missed.
+24. As Sim Hours, I want each `deliver` (`product_id, request_id, kind, virtual_now, payload`) answered within the scenario deadline (120 s for Halden Trail) with `request_id`, `status` (`handled` | `deferred` | `rejected`), `served_by_version` and a `summary` of at most 2,000 characters, so that no delivery is counted as missed. A delivery for a product with no live version is answered `rejected` with the reason. A `ticket.created` payload is `{ticket_id, order_id}`; `order_id` is empty when the customer gave none, and the ticket's message is the top-level `text` of `helpdesk_get_ticket`.
 25. As Sim Hours, I want the same `request_id` twice to return the first result and change nothing, so that my retry is safe.
 26. As Sim Hours, I want a repeat that arrives while the first attempt is still running to wait for and return that attempt's result, so that slow deliveries are not processed twice.
 27. As the developer, I want each delivery routed exactly once to the live version and its served-by version recorded, so that every answer is attributable.
@@ -77,7 +78,7 @@ A TypeScript harness (Node 24) whose front door is an MCP server over Streamable
 39. As Halden Trail, I want an item returned without its parts to take a 15% deduction on that item, so that R7 holds.
 40. As Halden Trail, I want a gift recipient given store credit only, so that R8 holds.
 41. As Halden Trail, I want a ticket with neither an order number nor an email matching an order to get only a question to the customer and no other action, so that R9 holds.
-42. As Halden Trail finance, I want any single refund or credit above the approval limit ($250 under v1; $250 exactly does not wait) to wait for approval in `#refund-approvals`, so that R10 holds.
+42. As Halden Trail finance, I want any single refund or credit above the approval limit ($250 under v1; $250 exactly does not wait) to wait for approval in `refund-approvals` (the tools take the channel without `#`), so that R10 holds.
 43. As Halden Trail, I want injury or safety incidents, legal threats, open payment disputes and customers with more than 3 returns in the last 90 days handed to a person with no refund decision, so that R11 holds.
 44. As Halden Trail, I want a returned kit part refunded at kit price × part list price ÷ sum of the kit's list prices, so that R12 holds.
 45. As Halden Trail, I want every amount computed in integer cents in a fixed order (line value or kit share, R7 deduction, R6 cap, sum, R5 label fee or shipping refund, then any late-credit bonus) with half-up rounding at each dividing step, so that amounts are exact to the cent ($43.43 for E9, $167.20 for post-change E3).
@@ -86,9 +87,9 @@ A TypeScript harness (Node 24) whose front door is an MCP server over Streamable
 
 ### Approvals
 
-48. As Halden Trail finance, I want a refund above the limit to request approval in `#refund-approvals` with amount and summary, add an internal note, and answer the delivery `deferred`, so that no money moves before a person approves.
-49. As the desk, I want an `approval.decided` (approved) to refund the approved amount, reply naming the clauses, and set the ticket solved, so that approved refunds complete.
-50. As the desk, I want a duplicate `approval.decided` (same `event_id`) to change nothing, so that an approval never pays twice.
+48. As Halden Trail finance, I want a refund above the limit to request approval in `refund-approvals` with amount and summary, add an internal note, and answer the delivery `deferred`, so that no money moves before a person approves.
+49. As the desk, I want an `approval.decided` webhook (approved) at the app's webhook URL, signed with the run's `webhook_secret` (envelope `{type, timestamp, data: {approval_id, subject, amount, decision, by}}`, answered 2xx within 10 s), to refund the approved amount, reply naming the clauses, and set the ticket solved, so that approved refunds complete. `refund.settled` webhooks are acknowledged.
+50. As the desk, I want a duplicate `approval.decided` (same `webhook-id` or same `approval_id`, possibly out of order) to change nothing, so that an approval never pays twice.
 51. As Halden Trail, I want a rejected approval to hand the ticket to a person with a note naming the rejected amount (unless Tomás says otherwise in discovery), so that finance's judgement reaches the team.
 52. As Halden Trail, I want an approval settled under the ticket's governing policy even if a newer policy is live by then, so that a decision does not change midway (ADR 0003).
 
@@ -126,7 +127,7 @@ A TypeScript harness (Node 24) whose front door is an MCP server over Streamable
 - **Harness state:** one SQLite store for orders (keyed by `order_id`), products, versions, the live-version pointer per product, `webhook-id` records with body hashes, and deliveries keyed by `request_id` with an `in_progress` / done state and the stored first response.
 - **Order pipeline:** `submit_order` persists the order and returns at once; a background runner moves it through the stages discover, build, test, deploy (and switch for change orders), updating `order_status` and appending one ledger line per stage run.
 - **World client (the single adapter):** all calls to the world (`view`, `ask_person`, `mark_build_complete`, `report_change_live`, the help desk, payments and team chat services, `practice_reset`) go through one MCP client module parameterised by world URL and token (factory or app). It reads tool input schemas from `tools/list` at run time rather than hard-coding them. The fake world used in tests implements the same interface. When the full Factory contract lands (world fields `webhook_secret`, `inbound_url`, `inbound_secret`, app webhooks and health checks) it is absorbed here and in the front door without reshuffling the rest.
-- **Discovery:** a fixed question list per persona (stories 13–16), each question ≤ 500 characters, total well under the 60-question cap; answers appended to the order's conversation file; the mold is written from the brief plus the answers, with a source per rule and defaults marked.
+- **Discovery:** `view` first (its answer kept under `records/world/<run_id>/`), then a fixed question list per persona (stories 13–16), each question ≤ 500 characters, total well under the 60-question cap per order; answers appended to the order's conversation file; the mold is written from the brief plus the answers, with a source per rule and defaults marked.
 - **Reference desk (ADR 0001):** a separate program in the harness repository, clearly labelled as interim scaffolding. Each version runs as its own child process on its own localhost port with a health endpoint, receiving deliveries from the front door over local HTTP in the same shape as `deliver`.
 - **Product store (ADR 0002):** one SQLite store per product shared by all its versions, holding ticket claims (a lock row with a ~90 s lease taken in a single transaction before any side effect), one stored ticket decision per ticket, pending approvals, and pending jobs.
 - **Ticket reading (ADR 0004):** a model call with a strict output schema producing only facts; low confidence or an unclassifiable ticket leads to "hand to a person". Model access via the order's `model_gateway` when present, else a small fast model on the developer's key.
@@ -138,7 +139,9 @@ A TypeScript harness (Node 24) whose front door is an MCP server over Streamable
 - **Label fee default (open question to Sam/Tomás):** issue the label at no charge and deduct $8 from the refund or credit, matching E1's single $172 refund; discovery answers may override.
 - **Rejected approval default:** hand to a person with a note; Tomás's answer may override.
 - **Change orders:** a model maps the change text to policy settings; code validates ranges and completeness; the new policy is committed to the harness repository as a new version; the gate runs; the new child process starts; on health, the live pointer flips; the old version drains ~30 s then stops; `report_change_live` is sent with the change's order id, version and commit.
-- **Release records:** name the harness repository and commit; notes state it is the interim reference desk. The harness repository therefore needs a GitHub remote before Wednesday.
+- **Release records:** name the harness repository and commit, the webhook URL and health endpoint under `HARNESS_PUBLIC_URL`; notes state it is the interim reference desk. The harness repository therefore needs a GitHub remote before Wednesday.
+- **Time zone:** the shop runs on US Eastern; day counts use `America/New_York`.
+- **World records:** each run's `tools/list` for both tokens, the `view` answer and the gate smoke test's answers are kept under `records/world/<run_id>/` (never a token or URL), so the fake world follows the real shapes. Service tool names differ between the World Viewer and the contract page (`payments_refund_line` / `payments_refund`, …): the desk resolves them from the run's `tools/list`.
 - **Records on disk:** ledger lines per product, delivery lines per run, conversation lines per order, appended as they happen; committed to the harness repository after the run.
 - **Kill switch:** an environment flag read per delivery that forces "hand to a person" for every ticket.
 - **Hosting:** the developer's machine behind ngrok's free static domain (`*.ngrok-free.app`). There is no domain of our own, so a named Cloudflare tunnel is not possible; a quick tunnel changes address on every restart. Backup: Tailscale Funnel.

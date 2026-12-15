@@ -4,7 +4,9 @@ import { dirname, join, relative } from "node:path";
 /**
  * The harness's records on disk, appended as things happen:
  * `ledger/<product_id>.jsonl` (one line per stage run), `conversations/<order_id>.jsonl`
- * (every discovery question and answer) and `molds/<product_id>/<version>.md`.
+ * (every discovery question and answer), `molds/<product_id>/<version>.md`,
+ * `world/<run_id>/<name>.json` (what the world answered: its tool lists, `view`, the smoke test's reads;
+ * never a token or URL) and `webhooks/<product_id>.jsonl` (each verified webhook to the app).
  */
 export class Records {
   constructor(readonly dir: string) {}
@@ -24,6 +26,26 @@ export class Records {
   /** A path inside the records folder, as the records refer to each other. */
   relative(path: string): string {
     return relative(this.dir, path);
+  }
+
+  worldPath(runId: string, name: string): string {
+    return join(this.dir, "world", safeName(runId), `${safeName(name)}.json`);
+  }
+
+  /** Keep one world answer of a run, for rebuilding the fake world from real shapes. */
+  writeWorld(runId: string, name: string, data: unknown): string {
+    const path = this.worldPath(runId, name);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, `${JSON.stringify(data, null, 2)}\n`);
+    return path;
+  }
+
+  webhooksPath(productId: string): string {
+    return join(this.dir, "webhooks", `${safeName(productId)}.jsonl`);
+  }
+
+  appendWebhook(productId: string, line: WebhookLine): void {
+    appendJsonLine(this.webhooksPath(productId), line);
   }
 
   appendLedger(productId: string, line: LedgerLine): void {
@@ -61,6 +83,17 @@ export interface LedgerLine {
   outcome: "passed" | "failed";
   commit: string;
   note: string;
+}
+
+/** One verified webhook the world sent to the app's `webhook_url`. */
+export interface WebhookLine {
+  received_at: string;
+  product_id: string;
+  webhook_id: string;
+  type: string | null;
+  /** The event's own id (`approval_id`, `refund_id`), when it has one. */
+  event_id: string | null;
+  data: unknown;
 }
 
 export type ConversationLine =

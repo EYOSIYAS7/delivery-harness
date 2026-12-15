@@ -122,13 +122,16 @@ describe("timestamp window", () => {
 });
 
 describe("repeated webhook-id (ADR 0005)", () => {
-  it("refuses a repeated webhook-id carrying a different body", async () => {
+  it("answers a repeated webhook-id carrying a different body, handling it again (Sim Hours' retries re-sign)", async () => {
     frontDoor = await startTestFrontDoor();
-    const first = await postSigned(frontDoor.url, toolCallBody("describe"), { id: "msg_replay_1" });
+    const first = await postSigned(frontDoor.url, toolCallBody("describe"), { id: "msg_rebody_1" });
     expect(first.status).toBe(200);
 
-    const replay = await postSigned(frontDoor.url, toolCallBody("describe"), { id: "msg_replay_1" });
-    await expectRefused(replay, 409);
+    const retry = await postSigned(frontDoor.url, toolCallBody("describe"), { id: "msg_rebody_1" });
+    expect(retry.status).toBe(200);
+    const body = (await retry.json()) as { result: { structuredContent: { contract_version: string } } };
+    expect(body.result.structuredContent.contract_version).toBe("1");
+    expect(frontDoor.logLines.some((l) => l.includes("msg_rebody_1") && l.includes("different body"))).toBe(true);
   });
 
   it("answers a repeated webhook-id with the same body from storage", async () => {
@@ -168,8 +171,9 @@ describe("repeated webhook-id (ADR 0005)", () => {
     expect(await retry.text()).toBe(firstText);
     expect(firstText).toContain("9.9.9");
 
-    const replay = await postSigned(frontDoor.url, toolCallBody("describe"), { id: "msg_restart_1" });
-    expect(replay.status).toBe(409);
+    // A different body under the same id is handled again (now by 10.0.0), never refused.
+    const rebodied = await postSigned(frontDoor.url, toolCallBody("describe"), { id: "msg_restart_1" });
+    expect(rebodied.status).toBe(200);
 
     const fresh = await postSigned(frontDoor.url, toolCallBody("describe"), { id: "msg_restart_2" });
     expect(await fresh.text()).toContain("10.0.0");

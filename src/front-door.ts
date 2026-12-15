@@ -8,6 +8,7 @@ import { buildMcpServer } from "./mcp-server.js";
 import { openHarnessStore } from "./harness-store.js";
 import { WebhookIdGuard, type StoredResponse } from "./webhook-id-guard.js";
 import { createSignatureVerifier } from "./signature.js";
+import { Deliveries } from "./deliveries/deliveries.js";
 import { OrderPipeline } from "./orders/order-pipeline.js";
 import { OrderStore } from "./orders/order-store.js";
 import { stagesFor } from "./orders/stages.js";
@@ -41,6 +42,10 @@ export interface FrontDoorOptions {
   productsDir?: string;
   /** How long a started version has to pass its health check. Defaults to 10 s. */
   healthWaitMs?: number;
+  /** The front door's public https address (the ngrok static domain), with no path. Empty: no release is cut. */
+  publicUrl: string;
+  /** A practice customer id or email the gate's smoke test looks up orders with; empty skips that read. */
+  smokeQuery?: string;
 }
 
 export interface FrontDoor {
@@ -62,6 +67,8 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
     productsDir: options.productsDir ?? join(dirname(options.dbPath), "products"),
     log,
   });
+  const records = new Records(options.recordsDir);
+  const orderStore = new OrderStore(db);
   const gate = {
     versions,
     desks,
@@ -69,10 +76,14 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
     commit: options.commit,
     checkSource: options.checkSource,
     healthWaitMs: options.healthWaitMs ?? 10_000,
+    publicUrl: options.publicUrl.replace(/\/+$/, ""),
+    smokeQuery: options.smokeQuery ?? "",
+    connectWorld: options.connectWorld,
   };
+  const deliveries = new Deliveries({ db, versions, desks, log });
   const orders = new OrderPipeline({
-    store: new OrderStore(db),
-    records: new Records(options.recordsDir),
+    store: orderStore,
+    records,
     connectWorld: options.connectWorld,
     commit: options.commit,
     stagesFor: (kind) => stagesFor(kind, gate),
@@ -90,14 +101,54 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
     }
 
     const outcome = await webhookIds.run(check.webhookId, rawBody, () =>
-      handleMcp(options.identity, orders, rebuildRequest(c.req.raw, rawBody)),
+      handleMcp(options.identity, orders, deliveries, rebuildRequest(c.req.raw, rawBody)),
     );
-    if (outcome.kind === "replay") {
-      log(`front door: refused repeated webhook-id ${check.webhookId} with a different body`);
-      return c.json(jsonRpcError(-32002, "Conflict: webhook-id already used with a different body"), 409);
-    }
     if (outcome.kind === "repeat") log(`front door: answered repeated webhook-id ${check.webhookId} from storage`);
+    if (outcome.kind === "repeat-new-body") {
+      log(`front door: repeated webhook-id ${check.webhookId} with a different body; handled again, the tool's own key answers`);
+    }
     return toResponse(outcome.response);
+  });
+
+  // The live version's health, for the release record's `endpoints.health`. Not signed: a plain check.
+  app.get("/health/:productId", async (c) => {
+    const productId = c.req.param("productId");
+    const version = versions.live(productId);
+    if (!version) return c.json({ status: "not_live", product_id: productId }, 503);
+    const problem = await desks.health(productId, version);
+    if (problem) return c.json({ status: "unhealthy", product_id: productId, version, problem }, 503);
+    return c.json({ status: "ok", product_id: productId, version });
+  });
+
+  // The app's webhook URL: events from the world, signed with that product's order's webhook secret.
+  // Acting on them is ticket 08; for now each verified event is recorded and acknowledged.
+  app.post("/webhooks/:productId", async (c) => {
+    const productId = c.req.param("productId");
+    const secret = orderStore.webhookSecretOf(productId);
+    if (!secret) return c.json({ error: `no product ${productId} with a webhook secret` }, 404);
+    const rawBody = new Uint8Array(await c.req.raw.arrayBuffer());
+    let check;
+    try {
+      check = createSignatureVerifier(secret)(rawBody, c.req.raw.headers);
+    } catch (err) {
+      log(`webhook ${productId}: the order's webhook secret is unusable (${errorMessage(err)})`);
+      return c.json({ error: "the webhook secret could not be used" }, 500);
+    }
+    if (!check.ok) {
+      log(`webhook ${productId}: refused unsigned or badly signed webhook (${check.reason})`);
+      return c.json({ error: "invalid webhook signature" }, 401);
+    }
+    const event = parseEvent(rawBody);
+    records.appendWebhook(productId, {
+      received_at: new Date().toISOString(),
+      product_id: productId,
+      webhook_id: check.webhookId,
+      type: event.type,
+      event_id: event.eventId,
+      data: event.data,
+    });
+    log(`webhook ${productId}: ${event.type ?? "unknown type"} ${check.webhookId} recorded`);
+    return c.json({ received: true });
   });
 
   const hostname = options.hostname ?? "127.0.0.1";
@@ -134,8 +185,8 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
 }
 
 /** One MCP request through a fresh stateless server; the answer is buffered so it can be stored. */
-async function handleMcp(identity: HarnessIdentity, orders: OrderPipeline, request: Request): Promise<StoredResponse> {
-  const server = buildMcpServer(identity, orders);
+async function handleMcp(identity: HarnessIdentity, orders: OrderPipeline, deliveries: Deliveries, request: Request): Promise<StoredResponse> {
+  const server = buildMcpServer(identity, orders, deliveries);
   // No sessionIdGenerator: stateless mode. JSON responses, as Sim Hours' own server uses.
   const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true });
   await server.connect(transport);
@@ -159,6 +210,18 @@ function toResponse(stored: StoredResponse): Response {
     status: stored.status,
     headers,
   });
+}
+
+/** A webhook envelope `{type, timestamp, data}`; the event id is `approval_id` or `refund_id`. */
+function parseEvent(rawBody: Uint8Array): { type: string | null; eventId: string | null; data: unknown } {
+  try {
+    const envelope = JSON.parse(Buffer.from(rawBody).toString("utf8")) as { type?: unknown; data?: unknown };
+    const data = envelope.data && typeof envelope.data === "object" ? (envelope.data as Record<string, unknown>) : {};
+    const id = [data.approval_id, data.refund_id, data.event_id].find((v) => typeof v === "string");
+    return { type: typeof envelope.type === "string" ? envelope.type : null, eventId: (id as string | undefined) ?? null, data: envelope.data ?? null };
+  } catch {
+    return { type: null, eventId: null, data: null };
+  }
 }
 
 function jsonRpcError(code: number, message: string) {

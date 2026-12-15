@@ -27,6 +27,7 @@ export function discoverStage(questions: readonly DiscoveryQuestion[] = DISCOVER
     state: "discovering",
     async run(ctx: StageContext): Promise<StageResult> {
       const { order, records } = ctx;
+      const viewNote = await readView(ctx);
       const onFile = records.readConversation(order.orderId);
       let asked = onFile.filter((l) => l.type === "question").length;
       const answered = new Set(onFile.filter((l) => l.type === "answer").map((l) => l.question_id));
@@ -57,10 +58,21 @@ export function discoverStage(questions: readonly DiscoveryQuestion[] = DISCOVER
       const path = records.writeMold(order.productId, MOLD_VERSION, writeMold(order, answers, asked, conversation, worldTools));
       return {
         outcome: "passed",
-        note: `Discovery asked ${asked} questions and got ${answers.size} answers; mold ${MOLD_VERSION} written to ${path}.`,
+        note: `${viewNote} Discovery asked ${asked} questions and got ${answers.size} answers; mold ${MOLD_VERSION} written to ${path}.`,
       };
     },
   };
+}
+
+/** Read the brief, people and clock with `view`, and keep the answer in the run's records. Never fails discovery. */
+async function readView(ctx: StageContext): Promise<string> {
+  try {
+    const view = await ctx.world.call("view", {});
+    ctx.records.writeWorld(ctx.order.runId, "view", view);
+    return "Read the brief and people with view.";
+  } catch (err) {
+    return `view failed (${errorMessage(err)}).`;
+  }
 }
 
 function latestAnswers(lines: ConversationLine[]): Map<string, string> {

@@ -81,9 +81,15 @@ describe("R1 and R2 return windows (day 0 = delivery day)", () => {
   });
 
   it("counts days on Halden Trail's calendar, not UTC's", () => {
-    // 2026-12-02T03:00Z is still Dec 1 in Denver: day 30 after a Nov 1 delivery, not day 31.
+    // 2026-12-02T03:00Z is still Dec 1 in US Eastern: day 30 after a Nov 1 delivery, not day 31.
     const decision = decide(input({ order: order({ deliveredOn: "2026-11-01" }), virtualNow: "2026-12-02T03:00:00Z" }));
     expect(decision.action).toBe("refund");
+  });
+
+  it("counts days on US Eastern time, where the shop runs, not US Mountain", () => {
+    // 2026-12-02T05:30Z is 00:30 on Dec 2 in New York (day 31: too late for a refund) but still Dec 1 in Denver.
+    const decision = decide(input({ order: order({ deliveredOn: "2026-11-01" }), virtualNow: "2026-12-02T05:30:00Z" }));
+    expect(decision.action).not.toBe("refund");
   });
 
   it("a refund closes the ticket", () => {

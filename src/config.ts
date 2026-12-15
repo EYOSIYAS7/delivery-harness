@@ -32,6 +32,8 @@ export function frontDoorOptionsFromEnv(env: Record<string, string | undefined>)
     recordsDir,
     commit,
     checkSource: () => sourceMismatch(commit, recordsDir),
+    publicUrl: env.HARNESS_PUBLIC_URL ?? "",
+    smokeQuery: env.HARNESS_SMOKE_QUERY ?? "",
     // The built desk beside this module: dist/reference-desk/main.js.
     deskCommand: [process.execPath, "--disable-warning=ExperimentalWarning", fileURLToPath(new URL("./reference-desk/main.js", import.meta.url))],
     identity: {

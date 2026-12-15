@@ -65,7 +65,7 @@ The checks a version must pass before it may be marked complete or switched to.
 _Avoid_: CI, test run
 
 **Release record**:
-What the harness sends Sim Hours when a version goes live: product, version, repository, commit, notes.
+What the harness sends Sim Hours in `mark_build_complete` when a version goes live: product, version (`1.0.0`, then `1.1.0`, …), repository, commit, the app's webhook URL and health endpoint, notes. `order_status` names only the version.
 _Avoid_: Release notes, deployment record
 
 **Kill switch**:
@@ -78,8 +78,12 @@ The harness's MCP server that Sim Hours calls: `describe`, `submit_order`, `orde
 _Avoid_: API, gateway, endpoint
 
 **Delivery**:
-One call to `deliver`, identified by `request_id`, carrying a kind (`ticket.created`, `approval.decided`, `schedule.<name>`) and a `virtual_now`.
+One call to `deliver`, identified by `request_id`, carrying a kind (`ticket.created`, `schedule.<name>`), a `virtual_now` and a payload; answered `handled`, `deferred` or `rejected`. Approval decisions and refund settlements are not deliveries: they are webhooks.
 _Avoid_: Request, event, message
+
+**Webhook**:
+An event the world sends to the app's webhook URL (`approval.decided`, `refund.settled`), signed with the run's `webhook_secret` (not the registration secret); it can arrive twice or out of order, so it is deduplicated on `webhook-id` and on the event's own id.
+_Avoid_: Callback, notification
 
 **Served-by version**:
 The version a delivery was routed to and answered by.

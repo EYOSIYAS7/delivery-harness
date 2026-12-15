@@ -14,6 +14,9 @@ import { createFakeWorld } from "./fake-world.js";
 export const TEST_SECRET = `whsec_${Buffer.from("seam-a test registration secret!").toString("base64")}`;
 export const OTHER_SECRET = `whsec_${Buffer.from("not the registered secret at all").toString("base64")}`;
 
+/** The public https address the test front door claims (the ngrok static domain in a real run). */
+export const TEST_PUBLIC_URL = "https://harness.example.test";
+
 export const TEST_IDENTITY = {
   name: "test-harness",
   version: "9.9.9",
@@ -55,6 +58,7 @@ export async function startTestFrontDoor(
     checkSource: () => null,
     deskCommand: TEST_DESK_COMMAND,
     healthWaitMs: 1000,
+    publicUrl: TEST_PUBLIC_URL,
     ...overrides,
   };
   const frontDoor = await startFrontDoor(options);
@@ -135,9 +139,9 @@ export async function connectSignedClient(url: string, secret = TEST_SECRET): Pr
 
 export interface OrderStatus {
   state: string;
-  stage: string | null;
+  stage?: string;
   note: string;
-  release: unknown;
+  release?: string;
 }
 
 /** `order_status` as Sim Hours calls it. */

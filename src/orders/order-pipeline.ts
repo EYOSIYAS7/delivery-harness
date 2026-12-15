@@ -55,12 +55,13 @@ export type SubmitAnswer = {
   message: string;
 };
 
+/** `order_status`'s answer. `release` is the live version's name (`"1.0.0"`), never the release record. */
 export type StatusAnswer = {
   order_id: string;
   state: OrderState;
-  stage: string | null;
+  stage?: string;
   note: string;
-  release: unknown;
+  release?: string;
 };
 
 /**
@@ -96,7 +97,11 @@ export class OrderPipeline {
   status(orderId: string): StatusAnswer | undefined {
     const order = this.#options.store.get(orderId);
     if (!order) return undefined;
-    return { order_id: order.orderId, state: order.state, stage: order.stage, note: order.note, release: order.release };
+    const answer: StatusAnswer = { order_id: order.orderId, state: order.state, note: order.note };
+    if (order.stage !== null) answer.stage = order.stage;
+    const version = releaseVersion(order.release);
+    if (version !== undefined) answer.release = version;
+    return answer;
   }
 
   /** Pick up orders a stop or crash left unfinished. */
@@ -123,9 +128,16 @@ export class OrderPipeline {
     // Let submit_order answer before any work starts.
     await new Promise((resolve) => setImmediate(resolve));
     const { store, log } = this.#options;
+    if (!order.world.mcp_url.startsWith("https://")) {
+      // Check contract sends a synthetic world: answer the order plainly, and never call it.
+      log(`order ${order.orderId}: no reachable world (mcp_url is not https); not started`);
+      store.update(order.orderId, { state: "failed", stage: null, note: NO_WORLD_NOTE });
+      return;
+    }
     let world: WorldClient | undefined;
     try {
       world = await this.#options.connectWorld({ url: order.world.mcp_url, token: order.world.factory_token });
+      await this.#recordFactoryTools(order, world);
       let last: StageResult | undefined;
       for (const stage of this.#options.stagesFor(order.kind)) {
         last = await this.#runStage(order, stage, world);
@@ -153,6 +165,15 @@ export class OrderPipeline {
       store.update(order.orderId, { state: "failed", stage: store.get(order.orderId)?.stage ?? null, note: message });
     } finally {
       await world?.close().catch(() => {});
+    }
+  }
+
+  /** Keep the run's factory tool list (names and schemas only). A failure here is left to the stages to meet. */
+  async #recordFactoryTools(order: Order, world: WorldClient): Promise<void> {
+    try {
+      this.#options.records.writeWorld(order.runId, "tools-factory", await world.listTools());
+    } catch (err) {
+      this.#options.log(`order ${order.orderId}: could not record the world's tools (${errorMessage(err)})`);
     }
   }
 
@@ -186,6 +207,9 @@ export class OrderPipeline {
   }
 }
 
+export const NO_WORLD_NOTE =
+  "No reachable world: world.mcp_url is not an https address (a contract-check order), so no stage was run and the world was not called.";
+
 /** A readable product id, the same for the same order every time. */
 export function newProductId(clientName: string, orderId: string): string {
   const slug = clientName
@@ -195,4 +219,10 @@ export function newProductId(clientName: string, orderId: string): string {
     .replace(/^-+|-+$/g, "");
   const hash = createHash("sha256").update(orderId).digest("hex").slice(0, 8);
   return `${slug || "product"}-${hash}`;
+}
+
+/** The version a stored release record names. */
+function releaseVersion(release: unknown): string | undefined {
+  if (release && typeof release === "object" && "version" in release && typeof release.version === "string") return release.version;
+  return undefined;
 }

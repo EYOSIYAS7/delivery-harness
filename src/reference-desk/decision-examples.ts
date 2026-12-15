@@ -65,7 +65,7 @@ function reading(extra: Partial<TicketReading> = {}): TicketReading {
   };
 }
 
-/** Mid-morning in Denver on the given day after delivery (day 0 = delivery day). */
+/** Mid-morning US Eastern on the given day after delivery (day 0 = delivery day). */
 function onDay(deliveredOn: string, day: number): string {
   const d = new Date(`${deliveredOn}T16:00:00Z`);
   d.setUTCDate(d.getUTCDate() + day);

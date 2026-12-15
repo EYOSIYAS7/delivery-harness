@@ -71,6 +71,23 @@ describe("submit_order", () => {
   });
 });
 
+describe("a contract-check order (synthetic world)", () => {
+  it("ends failed with a plain note and never connects to a world whose mcp_url is not https", async () => {
+    const world = createFakeWorld();
+    frontDoor = await startTestFrontDoor({ connectWorld: world.connect });
+    client = await connectSignedClient(frontDoor.url);
+    const synthetic = { mcp_url: "synthetic://contract-check", factory_token: "x", app_token: "y", expires_at: "2026-12-17T00:00:00Z" };
+
+    const result = await client.callTool({ name: "submit_order", arguments: newProductOrder("ord_synthetic", { world: synthetic }) });
+    expect((result.structuredContent as { accepted: boolean }).accepted).toBe(true);
+
+    const status = await waitForStatus(client, "ord_synthetic", (s) => s.state === "failed");
+    expect(status.note).toMatch(/no reachable world/i);
+    expect(status.stage).toBeUndefined();
+    expect(world.connections).toHaveLength(0);
+  });
+});
+
 describe("order_status", () => {
   it("answers within 5 s and moves from queued through discovering as stages run", async () => {
     const held = latch();
@@ -83,12 +100,12 @@ describe("order_status", () => {
     const first = await orderStatus(client, "ord_status");
     expect(performance.now() - started).toBeLessThan(5000);
     expect(["queued", "discovering"]).toContain(first.state);
-    expect(first).toHaveProperty("release");
+    expect(first.release).toBeUndefined();
 
     const discovering = await waitForStatus(client, "ord_status", (s) => s.state === "discovering");
     expect(discovering.stage).toBe("discover");
     expect(discovering.note).not.toBe("");
-    expect(discovering.release).toBeNull();
+    expect(discovering.release).toBeUndefined();
 
     held.open();
     const after = await waitForStatus(client, "ord_status", (s) => s.state !== "discovering");

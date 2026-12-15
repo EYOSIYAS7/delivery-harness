@@ -134,17 +134,18 @@ export const MOLD_ENTRIES: MoldEntry[] = [
     id: "approvals",
     title: "How approvals arrive",
     brief:
-      "Approvals go to #refund-approvals; approval decisions arrive as approval.decided deliveries and can arrive twice.",
+      "Approvals go to refund-approvals (the tools take the name without #); approval decisions arrive at the app's webhook URL as signed approval.decided webhooks and can arrive twice.",
   },
   {
     id: "day-counting",
     title: "Which calendar days are counted",
     default: {
-      value: "Calendar days in America/Denver between the delivery date and the ticket's opened time.",
+      value: "Calendar days in America/New_York between the delivery date and the ticket's opened time.",
       reason:
-        "The brief counts days from delivery but names no time zone; Halden Trail is assumed to work on US Mountain time, so a ticket late in the evening is not pushed to the next day.",
+        "The World Viewer says the shop runs on US Eastern time, so a ticket late in the evening is not pushed to the next day.",
       options: [
         { value: "Calendar days in UTC.", when: [/\bUTC\b/i] },
+        { value: "Calendar days in America/New_York (US Eastern time).", when: [/eastern|new york/i] },
         { value: "Calendar days in America/Denver (US Mountain time).", when: [/denver|mountain/i] },
       ],
     },

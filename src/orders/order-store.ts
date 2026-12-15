@@ -4,7 +4,7 @@ import { z } from "zod";
 export const ORDER_STATES = ["queued", "discovering", "building", "testing", "deploying", "live", "failed"] as const;
 export type OrderState = (typeof ORDER_STATES)[number];
 
-/** `submit_order`'s input (Factory contract v1). Extra fields are kept: the full schema is not published yet. */
+/** `submit_order`'s input (Factory contract v1). Extra fields are kept, so a later contract revision does not break it. */
 export const submitOrderInputSchema = z.looseObject({
   order_id: z.string().min(1),
   run_id: z.string(),
@@ -16,6 +16,10 @@ export const submitOrderInputSchema = z.looseObject({
     mcp_url: z.string(),
     factory_token: z.string(),
     app_token: z.string(),
+    /** Signs the world's webhooks to the app's `webhook_url`. Never logged. */
+    webhook_secret: z.string().optional(),
+    inbound_url: z.string().optional(),
+    inbound_secret: z.string().optional(),
     expires_at: z.string(),
   }),
   virtual_now: z.string(),
@@ -103,6 +107,18 @@ export class OrderStore {
         now,
       );
     return result.changes === 1;
+  }
+
+  /** The newest order of a product that carries a world webhook secret. */
+  webhookSecretOf(productId: string): string | undefined {
+    const rows = this.#db
+      .prepare("SELECT world_json FROM orders WHERE product_id = ? ORDER BY received_at DESC")
+      .all(productId) as unknown as Array<{ world_json: string }>;
+    for (const row of rows) {
+      const secret = (JSON.parse(row.world_json) as Order["world"]).webhook_secret;
+      if (secret) return secret;
+    }
+    return undefined;
   }
 
   get(orderId: string): Order | undefined {

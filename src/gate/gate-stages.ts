@@ -3,10 +3,11 @@ import { StoppedError, type Stage, type StageContext, type StageResult } from ".
 import type { OrderState } from "../orders/order-store.js";
 import type { DeskProcesses } from "../versions/desk-processes.js";
 import type { VersionStore } from "../versions/version-store.js";
+import type { ConnectWorld } from "../world/world-client.js";
 
 const HEALTH_RETRY_MS = 250;
-/** Where the practice smoke test posts: the channel the brief names, in the practice copy. */
-const SMOKE_CHANNEL = "#refund-approvals";
+/** Where the practice smoke test posts: the approvals channel, named without `#` (the tools refuse `#…`). */
+const SMOKE_CHANNEL = "refund-approvals";
 
 export interface GateOptions {
   versions: VersionStore;
@@ -19,6 +20,12 @@ export interface GateOptions {
   checkSource: () => string | null;
   /** How long a started version has to answer its health check. */
   healthWaitMs: number;
+  /** The front door's public https address (no trailing slash); the release record's webhook and health URLs hang off it. */
+  publicUrl: string;
+  /** A practice customer id or email for `payments_find_orders`; without one that read is skipped. */
+  smokeQuery: string;
+  /** Used once after the release to list the app token's tools for the records. */
+  connectWorld: ConnectWorld;
 }
 
 /** The release record `mark_build_complete` sends (Factory contract v1). */
@@ -27,6 +34,8 @@ export type ReleaseRecord = {
   version: string;
   repo_url: string;
   commit_sha: string;
+  webhook_url: string;
+  endpoints: { health: string };
   notes: string;
 };
 
@@ -51,7 +60,7 @@ export function gateStages(options: GateOptions): Stage[] {
       await ctx.world.call("practice_reset", {});
       return passed("Practice services reset.");
     }),
-    stoppableStage("test-practice-smoke", "testing", practiceSmoke),
+    stoppableStage("test-practice-smoke", "testing", async (ctx) => practiceSmoke(options, ctx)),
     stoppableStage("deploy-health", "deploying", async (ctx) => startAndCheckHealth(options, ctx)),
     stoppableStage("deploy-release", "deploying", async (ctx) => release(options, ctx)),
   ];
@@ -85,10 +94,16 @@ async function withdrawUnfinishedRelease({ versions, desks }: GateOptions, ctx: 
 }
 
 /** The reference desk needs no build; this stage checks the release can name the code that runs. */
-function buildStage({ commit, repoUrl, checkSource }: GateOptions): StageResult {
+function buildStage({ commit, repoUrl, checkSource, publicUrl }: GateOptions): StageResult {
   const refuse = (why: string) => failed(`Refusing to release: ${why}, so a release record could not honestly name the code that runs.`);
   if (commit === "unknown") return refuse("the harness commit is unknown");
   if (!repoUrl) return refuse("the harness has no repository URL (set HARNESS_REPO_URL)");
+  if (!publicUrl.startsWith("https://")) {
+    return failed(
+      "Refusing to release: the harness has no public https address (set HARNESS_PUBLIC_URL), so the release record " +
+        "could not name a webhook URL or health endpoint Sim Hours can reach.",
+    );
+  }
   const mismatch = checkSource();
   if (mismatch) return refuse(mismatch);
   return passed(`No build: the reference desk (interim scaffolding) runs from harness commit ${commit}.`);
@@ -107,38 +122,57 @@ async function decisionTests(desks: DeskProcesses): Promise<StageResult> {
 }
 
 /**
- * Against the practice copy with the factory token: read an order, post to team chat, and post again
- * with the same idempotency key to confirm the repeat is not acted on twice.
+ * Against the practice copy with the factory token: read the policy pages (and an order, when a practice
+ * customer is known), post to team chat, and post again with the same idempotency key to confirm the
+ * repeat is not acted on twice. The world's answers are kept in the run's records.
  */
-async function practiceSmoke(ctx: StageContext): Promise<StageResult> {
-  const { order, world } = ctx;
-  const found = await world.call("payments_find_orders", {});
-  const orderId = firstString(found, "order_id");
-  if (!orderId) return failed(`The practice copy's payments_find_orders named no order: ${JSON.stringify(found).slice(0, 200)}`);
-  const practiceOrder = await world.call("payments_get_order", { order_id: orderId });
-  if (!practiceOrder || typeof practiceOrder !== "object") return failed(`payments_get_order answered no order for ${orderId}.`);
+async function practiceSmoke(options: GateOptions, ctx: StageContext): Promise<StageResult> {
+  const { order, world, records } = ctx;
+  const answers: Record<string, unknown> = {};
+  const read: string[] = [];
+  try {
+    answers.policy_list = await world.call("policy_list", {});
+    read.push("the policy pages");
 
-  const post = {
-    channel: SMOKE_CHANNEL,
-    text: `Harness gate smoke test for ${order.productId} (practice copy; please ignore).`,
-    idempotency_key: `${order.productId}:gate:teamchat_post:${order.orderId}`,
-  };
-  const first = await world.call("teamchat_post", post);
-  const second = await world.call("teamchat_post", post);
-  const firstId = postId(first);
-  const secondId = postId(second);
-  if (firstId === undefined || secondId === undefined) {
-    return failed(
-      `Practice smoke test: could not tell whether a repeated idempotency key was acted on once; team chat answered ` +
-        `${JSON.stringify(first).slice(0, 120)} and ${JSON.stringify(second).slice(0, 120)} with no post id.`,
+    if (options.smokeQuery) {
+      const found = await world.call("payments_find_orders", { query: options.smokeQuery });
+      answers.payments_find_orders = found;
+      const orderId = firstOrderId(found);
+      if (!orderId) return failed(`The practice copy's payments_find_orders named no order: ${JSON.stringify(found).slice(0, 200)}`);
+      const practiceOrder = await world.call("payments_get_order", { order_id: orderId });
+      answers.payments_get_order = practiceOrder;
+      if (!practiceOrder || typeof practiceOrder !== "object") return failed(`payments_get_order answered no order for ${orderId}.`);
+      read.push(`order ${orderId}`);
+    }
+
+    const post = {
+      channel: SMOKE_CHANNEL,
+      text: `Harness gate smoke test for ${order.productId} (practice copy; please ignore).`,
+      idempotency_key: `${order.productId}:gate:teamchat_post:${order.orderId}`,
+    };
+    const first = await world.call("teamchat_post", post);
+    const second = await world.call("teamchat_post", post);
+    answers.teamchat_post = [first, second];
+    const firstId = postId(first);
+    const secondId = postId(second);
+    if (firstId === undefined || secondId === undefined) {
+      return failed(
+        `Practice smoke test: could not tell whether a repeated idempotency key was acted on once; team chat answered ` +
+          `${JSON.stringify(first).slice(0, 120)} and ${JSON.stringify(second).slice(0, 120)} with no post id.`,
+      );
+    }
+    if (firstId !== secondId) {
+      return failed(
+        `Practice smoke test: a repeated idempotency key was acted on twice (team chat posts ${String(firstId)} and ${String(secondId)}).`,
+      );
+    }
+    const skipped = options.smokeQuery ? "" : " No order read: no practice customer is set (HARNESS_SMOKE_QUERY).";
+    return passed(
+      `Practice smoke test passed: read ${read.join(" and ")}; a team chat post repeated with its idempotency key was acted on once.${skipped}`,
     );
+  } finally {
+    records.writeWorld(order.runId, "smoke", answers);
   }
-  if (firstId !== secondId) {
-    return failed(
-      `Practice smoke test: a repeated idempotency key was acted on twice (team chat posts ${String(firstId)} and ${String(secondId)}).`,
-    );
-  }
-  return passed(`Practice smoke test passed: read order ${orderId}; a team chat post repeated with its idempotency key was acted on once.`);
 }
 
 async function startAndCheckHealth({ versions, desks, commit, healthWaitMs }: GateOptions, ctx: StageContext): Promise<StageResult> {
@@ -158,7 +192,8 @@ async function startAndCheckHealth({ versions, desks, commit, healthWaitMs }: Ga
   return passed(`Version ${version} is running at ${url} and passed its health check.`);
 }
 
-async function release({ versions, desks, repoUrl, commit }: GateOptions, ctx: StageContext): Promise<StageResult> {
+async function release(options: GateOptions, ctx: StageContext): Promise<StageResult> {
+  const { versions, desks, repoUrl, commit, publicUrl } = options;
   const { productId, orderId } = ctx.order;
   const version = versions.versionFor(productId, orderId, commit);
   const problem = await desks.health(productId, version);
@@ -167,30 +202,65 @@ async function release({ versions, desks, repoUrl, commit }: GateOptions, ctx: S
     return failed(`Version ${version} is no longer healthy: ${problem}.`);
   }
 
-  const record: ReleaseRecord = { product_id: productId, version, repo_url: repoUrl, commit_sha: commit, notes: RELEASE_NOTES };
+  const product = encodeURIComponent(productId);
+  const record: ReleaseRecord = {
+    product_id: productId,
+    version,
+    repo_url: repoUrl,
+    commit_sha: commit,
+    webhook_url: `${publicUrl}/webhooks/${product}`,
+    endpoints: { health: `${publicUrl}/health/${product}` },
+    notes: RELEASE_NOTES,
+  };
   // Deliveries start with the shift, which mark_build_complete starts: point at the version first.
   const previous = versions.live(productId);
   versions.setLive(productId, version);
   try {
-    await ctx.world.call("mark_build_complete", await markBuildCompleteArgs(ctx, record));
+    await ctx.world.call("mark_build_complete", { order_id: orderId, release: record });
   } catch (err) {
     versions.setLive(productId, previous);
     await desks.stop(productId, version);
     return failed(`mark_build_complete failed: ${errorMessage(err)}`);
   }
-  return { outcome: "passed", note: `Version ${version} is live; the build is marked complete.`, release: record };
+  const appTools = await recordAppTools(options, ctx);
+  return { outcome: "passed", note: `Version ${version} is live; the build is marked complete. ${appTools}`, release: record };
+}
+
+/** Keep the app token's tool list beside the factory token's. Never fails the release. */
+async function recordAppTools({ connectWorld }: GateOptions, ctx: StageContext): Promise<string> {
+  const { world: endpoints, runId } = ctx.order;
+  try {
+    const appWorld = await connectWorld({ url: endpoints.mcp_url, token: endpoints.app_token });
+    try {
+      ctx.records.writeWorld(runId, "tools-app", await appWorld.listTools());
+    } finally {
+      await appWorld.close().catch(() => {});
+    }
+    return "The app token's tools are recorded.";
+  } catch (err) {
+    return `The app token's tools could not be listed: ${errorMessage(err)}.`;
+  }
 }
 
 /**
- * The world's own schema says how the release record is passed: as a `release` object, or as
- * top-level fields. `order_id` is added when the schema has it (the schema is not published yet).
+ * The first order id in a `payments_find_orders` answer, which lists "ids of the orders": an `order_id`
+ * field anywhere, or the first string of a list (bare, or under `order_ids` / `orders` / `ids`).
  */
-async function markBuildCompleteArgs(ctx: StageContext, record: ReleaseRecord): Promise<Record<string, unknown>> {
-  const tool = (await ctx.world.listTools()).find((t) => t.name === "mark_build_complete");
-  const properties = tool?.inputSchema.properties ?? {};
-  const args: Record<string, unknown> = "release" in properties ? { release: record } : { ...record };
-  if ("order_id" in properties) args.order_id = ctx.order.orderId;
-  return args;
+function firstOrderId(found: unknown): string | undefined {
+  const named = firstString(found, "order_id");
+  if (named) return named;
+  const lists = [found];
+  if (found && typeof found === "object" && !Array.isArray(found)) {
+    const r = found as Record<string, unknown>;
+    lists.push(r.order_ids, r.orders, r.ids);
+  }
+  for (const list of lists) {
+    if (Array.isArray(list)) {
+      const id = list.find((item): item is string => typeof item === "string" && item !== "");
+      if (id) return id;
+    }
+  }
+  return undefined;
 }
 
 /** The first string value under the given key anywhere in a world answer. */

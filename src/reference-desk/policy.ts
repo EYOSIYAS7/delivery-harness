@@ -28,11 +28,11 @@ export interface Policy {
   maxReturnsIn90Days: number;
 }
 
-/** Halden Trail's returns policy, version 1 (the brief). In force from the start of the world. */
+/** Halden Trail's returns policy, version 1 (the brief). In force from the start of the world. The shop runs on US Eastern time. */
 export const POLICY_V1: Policy = {
   version: "v1",
   effectiveFrom: "1970-01-01T00:00:00Z",
-  timeZone: "America/Denver",
+  timeZone: "America/New_York",
   fullRefundWindowDays: 30,
   fullRefundWindowsByDelivery: [],
   lateReturnUntilDay: 60,

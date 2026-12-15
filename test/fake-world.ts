@@ -23,7 +23,11 @@ const TOOLS: WorldTool[] = [
     },
   },
   { name: "practice_reset", inputSchema: { type: "object", properties: {} } },
-  { name: "payments_find_orders", inputSchema: { type: "object", properties: { email: { type: "string" } } } },
+  { name: "policy_list", inputSchema: { type: "object", properties: {} } },
+  {
+    name: "payments_find_orders",
+    inputSchema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] },
+  },
   {
     name: "payments_get_order",
     inputSchema: { type: "object", properties: { order_id: { type: "string" } }, required: ["order_id"] },
@@ -46,6 +50,9 @@ const TOOLS: WorldTool[] = [
   },
 ];
 
+/** The practice customer the smoke test can look up orders with. */
+export const PRACTICE_CUSTOMER = "cus_pat";
+
 export type PersonaScript = (question: string) => string | Promise<string>;
 
 export interface FakeWorldOptions {
@@ -59,12 +66,12 @@ export interface FakeWorldOptions {
   ignoresIdempotencyKeys?: boolean;
   /** Team chat answers `{ ok: true }` with no post id, so a repeat cannot be told from a new post. */
   postsWithoutIds?: boolean;
-  /** `mark_build_complete` takes the release record's fields at the top level, as the brief lists them. */
-  flatReleaseRecord?: boolean;
 }
 
 export interface FakeWorld {
   connect: ConnectWorld;
+  /** Every connection made, with the token it carried. */
+  connections: Array<{ url: string; token: string }>;
   calls: WorldCall[];
   questions(): Array<{ persona_id: string; question: string; token: string }>;
   /** The calls made to one tool, in order. */
@@ -82,31 +89,15 @@ export const PRACTICE_ORDER = {
   lines: [{ line_id: "L1", name: "Rain jacket", price_paid_cents: 18000, final_sale: false, refunded_cents: 0 }],
 };
 
-const FLAT_MARK_BUILD_COMPLETE: WorldTool = {
-  name: "mark_build_complete",
-  inputSchema: {
-    type: "object",
-    properties: {
-      product_id: { type: "string" },
-      version: { type: "string" },
-      repo_url: { type: "string" },
-      commit_sha: { type: "string" },
-      image_digest: { type: "string" },
-      notes: { type: "string" },
-    },
-    required: ["product_id", "version", "repo_url", "commit_sha", "notes"],
-  },
-};
-
 export function createFakeWorld(options: FakeWorldOptions = {}): FakeWorld {
-  const tools = options.flatReleaseRecord
-    ? TOOLS.map((t) => (t.name === "mark_build_complete" ? FLAT_MARK_BUILD_COMPLETE : t))
-    : TOOLS;
+  const tools = TOOLS;
   const calls: WorldCall[] = [];
+  const connections: Array<{ url: string; token: string }> = [];
   // Team chat posts by idempotency key, per token (practice and live copies are separate).
   const posts = new Map<string, { message_id: string }>();
   let nextMessage = 1;
   const connect: ConnectWorld = async ({ url, token }) => {
+    connections.push({ url, token });
     if (options.unreachable || url !== WORLD_URL) throw new Error(`cannot reach world at ${url}`);
     return {
       listTools: async () => tools,
@@ -123,18 +114,27 @@ export function createFakeWorld(options: FakeWorldOptions = {}): FakeWorld {
           const script = options.personas?.[persona];
           return { answer: script ? await script(question) : `${persona} has nothing to add.` };
         }
-        if (tool === "view") return { virtual_now: "2026-12-14T09:00:00Z", people: ["rosa", "tomas", "ivy", "sam"] };
+        if (tool === "view") {
+          return {
+            brief: "Halden Trail returns desk (practice).",
+            people: ["rosa", "tomas", "ivy", "sam"].map((id) => ({ id, display_name: id, role: "", suggested_questions: [] })),
+            virtual_now: "2026-12-13T23:00:00Z",
+            phase: "order",
+          };
+        }
+        if (tool === "policy_list") return { pages: [{ page_id: "returns", title: "Returns policy", updated: "2026-11-01" }] };
         if (tool === "practice_reset") {
           if (token !== FACTORY_TOKEN) throw new WorldCallError(tool, "practice_reset takes the factory token");
           for (const key of [...posts.keys()]) if (key.startsWith(`${token}|`)) posts.delete(key);
           return { ok: true };
         }
-        if (tool === "payments_find_orders") return { orders: [{ order_id: PRACTICE_ORDER.order_id }] };
+        if (tool === "payments_find_orders") return { order_ids: args.query === PRACTICE_CUSTOMER ? [PRACTICE_ORDER.order_id] : [] };
         if (tool === "payments_get_order") {
           if (args.order_id !== PRACTICE_ORDER.order_id) throw new WorldCallError(tool, `no order ${String(args.order_id)}`);
           return PRACTICE_ORDER;
         }
         if (tool === "teamchat_post") {
+          if (String(args.channel).startsWith("#")) throw new WorldCallError(tool, "channel_unknown");
           const key = `${token}|${String(args.idempotency_key)}`;
           const known = posts.get(key);
           if (known && !options.ignoresIdempotencyKeys) return options.postsWithoutIds ? { ok: true } : known;
@@ -149,6 +149,7 @@ export function createFakeWorld(options: FakeWorldOptions = {}): FakeWorld {
   };
   return {
     connect,
+    connections,
     calls,
     questions: () =>
       calls

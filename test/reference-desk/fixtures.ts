@@ -48,7 +48,7 @@ export function input(overrides: Partial<DecisionInput> = {}): DecisionInput {
   };
 }
 
-/** `virtual_now` for a given day number after a delivery date (day 0 = delivery day), mid-morning Denver. */
+/** `virtual_now` for a given day number after a delivery date (day 0 = delivery day), mid-morning US Eastern. */
 export function onDay(deliveredOn: string, day: number): string {
   const d = new Date(`${deliveredOn}T16:00:00Z`);
   d.setUTCDate(d.getUTCDate() + day);

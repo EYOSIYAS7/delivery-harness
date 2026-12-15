@@ -2,7 +2,8 @@ import type { DatabaseSync } from "node:sqlite";
 
 /**
  * Versions of each product and the live pointer per product, in the harness state store.
- * A version is named `v1`, `v2`, … in the order its order first reached deploy.
+ * A version is named `1.0.0` for a product's first, then `1.1.0`, `1.2.0`, … in the order its order
+ * first reached deploy (Factory contract v1 names versions as strings like "1.0.0").
  */
 export class VersionStore {
   readonly #db: DatabaseSync;
@@ -40,7 +41,7 @@ export class VersionStore {
     const { next } = this.#db
       .prepare("SELECT COALESCE(MAX(number), 0) + 1 AS next FROM versions WHERE product_id = ?")
       .get(productId) as { next: number };
-    const version = `v${next}`;
+    const version = versionName(next);
     this.#db
       .prepare("INSERT INTO versions (product_id, version, number, order_id, commit_sha, created_at) VALUES (?, ?, ?, ?, ?, ?)")
       .run(productId, version, next, orderId, commit, new Date().toISOString());
@@ -76,4 +77,9 @@ export class VersionStore {
       )
       .run(productId, version, new Date().toISOString());
   }
+}
+
+/** The name of a product's n-th version (n from 1): `1.0.0`, `1.1.0`, `1.2.0`, … */
+export function versionName(n: number): string {
+  return `1.${n - 1}.0`;
 }

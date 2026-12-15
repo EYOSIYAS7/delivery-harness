@@ -10,7 +10,7 @@ export interface StoredResponse {
 export type GuardOutcome =
   | { kind: "performed"; response: StoredResponse }
   | { kind: "repeat"; response: StoredResponse }
-  | { kind: "replay" };
+  | { kind: "repeat-new-body"; response: StoredResponse };
 
 interface WebhookIdRow {
   body_sha256: string;
@@ -22,8 +22,10 @@ interface WebhookIdRow {
 
 /**
  * The `webhook-id` rule (ADR 0005). Each verified call's id is recorded with a hash of its
- * raw body. A repeat with a different body is a replay and is refused; a repeat with the same
- * body performs nothing again and gets the stored result, or waits for the attempt still running.
+ * raw body. A repeat with the same body performs nothing again and gets the stored result, or
+ * waits for the attempt still running. A repeat with a different body (Sim Hours' retries re-sign
+ * and may re-frame the call) is never refused: it is handled again, unrecorded, and the tool's own
+ * key (`order_id`, `request_id`) returns the first result.
  *
  * A record left `in_progress` by a crash has no result to return and no attempt to wait for,
  * so the next repeat performs the call; the tools behind the front door are idempotent
@@ -47,7 +49,7 @@ export class WebhookIdGuard {
       .get(webhookId) as WebhookIdRow | undefined;
 
     if (row) {
-      if (row.body_sha256 !== bodyHash) return { kind: "replay" };
+      if (row.body_sha256 !== bodyHash) return { kind: "repeat-new-body", response: await perform() };
       if (row.state === "done") return { kind: "repeat", response: storedFrom(row) };
       const running = this.#inFlight.get(webhookId);
       if (running) return { kind: "repeat", response: await running };
