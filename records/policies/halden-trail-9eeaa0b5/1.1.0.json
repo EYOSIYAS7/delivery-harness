@@ -1,0 +1,36 @@
+[
+  {
+    "version": "v1",
+    "effectiveFrom": "1970-01-01T00:00:00Z",
+    "timeZone": "America/New_York",
+    "fullRefundWindowDays": 30,
+    "fullRefundWindowsByDelivery": [],
+    "lateReturnUntilDay": 60,
+    "defectCoverageYears": 1,
+    "labelFeeCents": 800,
+    "incompleteReturnDeductionPercent": 15,
+    "lateCreditBonusPercent": 0,
+    "approvalLimitCents": 25000,
+    "maxReturnsIn90Days": 3
+  },
+  {
+    "version": "policy-1.1.0",
+    "effectiveFrom": "2026-12-14T20:00:00Z",
+    "timeZone": "America/New_York",
+    "fullRefundWindowDays": 30,
+    "fullRefundWindowsByDelivery": [
+      {
+        "deliveredFrom": "2026-11-15",
+        "deliveredTo": "2026-12-31",
+        "days": 45
+      }
+    ],
+    "lateReturnUntilDay": 60,
+    "defectCoverageYears": 1,
+    "labelFeeCents": 800,
+    "incompleteReturnDeductionPercent": 15,
+    "lateCreditBonusPercent": 10,
+    "approvalLimitCents": 15000,
+    "maxReturnsIn90Days": 3
+  }
+]

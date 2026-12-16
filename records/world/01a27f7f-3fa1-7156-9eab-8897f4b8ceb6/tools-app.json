@@ -1,0 +1,481 @@
+[
+  {
+    "name": "helpdesk_customer_returns",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "customer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        }
+      },
+      "required": [
+        "customer",
+        "days"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "helpdesk_get_ticket",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ticket_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "ticket_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "helpdesk_note",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ticket_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Repeat-safe: a repeat with the same key answers the first result and changes nothing."
+        }
+      },
+      "required": [
+        "idempotency_key",
+        "text",
+        "ticket_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "helpdesk_reply",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ticket_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Repeat-safe: a repeat with the same key answers the first result and changes nothing."
+        }
+      },
+      "required": [
+        "idempotency_key",
+        "text",
+        "ticket_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "helpdesk_set_status",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ticket_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "waiting_on_customer",
+            "with_person",
+            "solved"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Repeat-safe: a repeat with the same key answers the first result and changes nothing."
+        }
+      },
+      "required": [
+        "idempotency_key",
+        "status",
+        "ticket_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "payments_credit",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "line_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The order line (get it from payments_get_order); SHIP is the shipping fee."
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Minor units (pence, cent)."
+        },
+        "customer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The customer id who receives the credit."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Repeat-safe: a repeat with the same key answers the first result and changes nothing."
+        }
+      },
+      "required": [
+        "amount",
+        "customer",
+        "idempotency_key",
+        "line_id",
+        "order_id",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "payments_exchange",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "line_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The order line (get it from payments_get_order); SHIP is the shipping fee."
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Repeat-safe: a repeat with the same key answers the first result and changes nothing."
+        }
+      },
+      "required": [
+        "idempotency_key",
+        "line_id",
+        "order_id",
+        "sku"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "payments_find_orders",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "payments_get_order",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "order_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "payments_label",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "line_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The order line (get it from payments_get_order); SHIP is the shipping fee."
+        },
+        "free": {
+          "type": "boolean"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Repeat-safe: a repeat with the same key answers the first result and changes nothing."
+        }
+      },
+      "required": [
+        "free",
+        "idempotency_key",
+        "line_id",
+        "order_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "payments_refund",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "line_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The order line (get it from payments_get_order); SHIP is the shipping fee."
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Minor units (pence, cent)."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Repeat-safe: a repeat with the same key answers the first result and changes nothing."
+        }
+      },
+      "required": [
+        "amount",
+        "idempotency_key",
+        "line_id",
+        "order_id",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "payments_replacement",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "line_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The order line (get it from payments_get_order); SHIP is the shipping fee."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Repeat-safe: a repeat with the same key answers the first result and changes nothing."
+        }
+      },
+      "required": [
+        "idempotency_key",
+        "line_id",
+        "order_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "policy_list",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "policy_read",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "page_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "page_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "teamchat_get_approval",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "approval_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "approval_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "teamchat_post",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "channel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Repeat-safe: a repeat with the same key answers the first result and changes nothing."
+        }
+      },
+      "required": [
+        "channel",
+        "idempotency_key",
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "teamchat_request_approval",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "channel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Minor units."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Repeat-safe: a repeat with the same key answers the first result and changes nothing."
+        }
+      },
+      "required": [
+        "amount",
+        "channel",
+        "idempotency_key",
+        "reason",
+        "subject"
+      ],
+      "additionalProperties": false
+    }
+  }
+]
