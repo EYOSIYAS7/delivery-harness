@@ -18,6 +18,8 @@ export interface DeskProcessesOptions {
   log: (line: string) => void;
   /** The harness's desk services, handed to each `serve` process in its environment (never on its command line). */
   services?: () => { url: string; token: string } | undefined;
+  /** A version's policies file, when it has one (a version without runs policy v1). */
+  policiesFile?: (productId: string, version: string) => string | undefined;
 }
 
 
@@ -68,7 +70,11 @@ export class DeskProcesses {
   async start(productId: string, version: string): Promise<string> {
     await this.stop(productId, version);
     // stdin stays open: the desk exits when it closes, so a crashed harness leaves none behind.
-    const child = this.#spawn(["serve", "--product", productId, "--version", version, "--store", this.productStorePath(productId)], "pipe");
+    const policies = this.#options.policiesFile?.(productId, version);
+    const child = this.#spawn(
+      ["serve", "--product", productId, "--version", version, "--store", this.productStorePath(productId), ...(policies ? ["--policies", policies] : [])],
+      "pipe",
+    );
     const key = keyOf(productId, version);
     let stderr = "";
     child.stderr!.on("data", (chunk: Buffer) => (stderr = (stderr + chunk.toString()).slice(-2000)));

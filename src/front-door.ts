@@ -21,6 +21,8 @@ import { VersionStore } from "./versions/version-store.js";
 import { errorMessage } from "./errors.js";
 import { DeskServices } from "./desk-services/desk-services.js";
 import { keywordReader, type TicketReader } from "./reading/ticket-reader.js";
+import type { PolicyReader } from "./reading/policy-reader.js";
+import { existsSync } from "node:fs";
 
 export interface FrontDoorOptions {
   /** The `whsec_` registration secret Sim Hours signs calls with. Never logged. */
@@ -56,6 +58,10 @@ export interface FrontDoorOptions {
    * listens locally.
    */
   relay?: { url: string; key: string; connect: ConnectWorld; waitS?: number };
+  /** Reads change orders into policy settings. Defaults to the pattern reader. */
+  policyReader?: PolicyReader;
+  /** How long an old version drains after a change switches traffic away from it. Defaults to 30 s. */
+  drainMs?: number;
   /** Reads tickets for the desks (ADR 0004). Defaults to the keyword reader. */
   ticketReader?: TicketReader;
 }
@@ -74,6 +80,7 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
   const db = openHarnessStore(options.dbPath);
   const webhookIds = new WebhookIdGuard(db);
   const versions = new VersionStore(db);
+  const records = new Records(options.recordsDir);
   const orderStore = new OrderStore(db);
   const deskServices = new DeskServices({
     liveWorldOf: (productId) => orderStore.liveWorldOf(productId),
@@ -87,8 +94,11 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
     productsDir: options.productsDir ?? join(dirname(options.dbPath), "products"),
     log,
     services: () => deskServices.address,
+    policiesFile: (productId, version) => {
+      const path = records.policiesPath(productId, version);
+      return existsSync(path) ? path : undefined;
+    },
   });
-  const records = new Records(options.recordsDir);
   const gate = {
     versions,
     desks,
@@ -100,6 +110,9 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
     transport: options.relay ? ("relay" as const) : ("https" as const),
     smokeQuery: options.smokeQuery ?? "",
     connectWorld: options.connectWorld,
+    policiesPath: (productId: string, version: string) => records.policiesPath(productId, version),
+    ...(options.policyReader ? { policyReader: options.policyReader } : {}),
+    ...(options.drainMs !== undefined ? { drainMs: options.drainMs } : {}),
   };
   const deliveries = new Deliveries({ db, versions, desks, log, records });
   const orders = new OrderPipeline({

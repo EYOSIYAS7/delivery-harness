@@ -4,6 +4,10 @@ import type { OrderState } from "../orders/order-store.js";
 import type { DeskProcesses } from "../versions/desk-processes.js";
 import type { VersionStore } from "../versions/version-store.js";
 import type { ConnectWorld } from "../world/world-client.js";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { applyChange, invalidChange, patternPolicyReader, type PolicyReader } from "../reading/policy-reader.js";
+import { POLICY_V1, type Policy } from "../reference-desk/policy.js";
 
 const HEALTH_RETRY_MS = 250;
 /** Where the practice smoke test posts: the approvals channel, named without `#` (the tools refuse `#…`). */
@@ -28,6 +32,12 @@ export interface GateOptions {
   smokeQuery: string;
   /** Used once after the release to list the app token's tools for the records. */
   connectWorld: ConnectWorld;
+  /** Turns a change order's text into policy settings. Defaults to the pattern reader. */
+  policyReader?: PolicyReader;
+  /** Where a version's policies (JSON, oldest first) are kept; a version with no file runs policy v1. */
+  policiesPath: (productId: string, version: string) => string;
+  /** How long the old version keeps running after a switch, for deliveries already routed to it. */
+  drainMs?: number;
 }
 
 /** The release record `mark_build_complete` sends (Factory contract v1). */
@@ -326,4 +336,86 @@ function judgeRepeat(first: unknown, second: unknown): { verdict: "once" | "twic
   return firstId === secondId
     ? { verdict: "once", detail: `both answers name post ${firstId}` }
     : { verdict: "twice", detail: `team chat posts ${firstId} and ${secondId}` };
+}
+
+/**
+ * A change order's stages (ticket 11, ADR 0003): read the change into policy settings and check them, the
+ * source and decision checks, start the new version beside the live one with the new policy, then switch
+ * the live pointer, report the change live, and let the old version drain before it stops.
+ */
+export function changeStages(options: GateOptions): Stage[] {
+  return [
+    stoppableStage("change-policy", "building", async (ctx) => changePolicy(options, ctx)),
+    stoppableStage("build", "building", async () => buildStage(options)),
+    stoppableStage("test-decisions", "testing", async () => decisionTests(options.desks)),
+    stoppableStage("deploy-health", "deploying", async (ctx) => startAndCheckHealth(options, ctx)),
+    stoppableStage("deploy-switch", "deploying", async (ctx) => switchLive(options, ctx)),
+  ];
+}
+
+/** The policies a version runs (oldest first): its file, or policy v1 when it has none. */
+export function policiesOf(options: Pick<GateOptions, "policiesPath">, productId: string, version: string | undefined): Policy[] {
+  const path = version && options.policiesPath(productId, version);
+  if (path && existsSync(path)) return JSON.parse(readFileSync(path, "utf8")) as Policy[];
+  return [POLICY_V1];
+}
+
+async function changePolicy(options: GateOptions, ctx: StageContext): Promise<StageResult> {
+  const { versions, commit } = options;
+  const { productId, orderId, requestText, virtualNow } = ctx.order;
+  const live = versions.live(productId);
+  if (!live) return failed(`Change order for ${productId}: the product has no live version to change.`);
+  const reader = options.policyReader ?? patternPolicyReader;
+  let change;
+  try {
+    change = await reader.read(requestText, virtualNow);
+  } catch (err) {
+    return failed(`Could not read the change into policy settings: ${errorMessage(err)}. Nothing was changed.`);
+  }
+  const invalid = invalidChange(change);
+  if (invalid) return failed(`The change's policy settings are not valid: ${invalid}. Nothing was changed.`);
+
+  const version = versions.versionFor(productId, orderId, commit);
+  const current = policiesOf(options, productId, live);
+  const latest = current.at(-1) ?? POLICY_V1;
+  const policy = applyChange(latest, change, `policy-${version}`, virtualNow);
+  const path = options.policiesPath(productId, version);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `${JSON.stringify([...current, policy], null, 2)}\n`);
+  return passed(
+    `Change read by ${reader.name} into policy ${policy.version}, in force from ${virtualNow} (tickets opened earlier keep their policy): ` +
+      `${JSON.stringify(change)}. Written to ${ctx.records.relative(path)} for version ${version}.`,
+  );
+}
+
+async function switchLive(options: GateOptions, ctx: StageContext): Promise<StageResult> {
+  const { versions, desks, commit, repoUrl } = options;
+  const { productId, orderId } = ctx.order;
+  const version = versions.versionFor(productId, orderId, commit);
+  const problem = await desks.health(productId, version);
+  if (problem) {
+    await desks.stop(productId, version);
+    return failed(`Version ${version} is no longer healthy: ${problem}. The live version is unchanged.`);
+  }
+  const previous = versions.live(productId);
+  versions.setLive(productId, version);
+  try {
+    await ctx.world.call("report_change_live", { order_id: orderId, version, commit_sha: commit });
+  } catch (err) {
+    // The new version is live and serving; only the report failed. Say so rather than switch back under traffic.
+    return {
+      outcome: "passed",
+      note: `Version ${version} is live (switched from ${previous ?? "none"}), but report_change_live failed: ${errorMessage(err)}.`,
+      release: { product_id: productId, version, repo_url: repoUrl, commit_sha: commit, notes: RELEASE_NOTES },
+    };
+  }
+  if (previous && previous !== version) {
+    const drainMs = options.drainMs ?? 30_000;
+    setTimeout(() => void desks.stop(productId, previous).catch(() => {}), drainMs).unref();
+  }
+  return {
+    outcome: "passed",
+    note: `Version ${version} is live (switched from ${previous ?? "none"}); the change is reported live. ${previous ? `Version ${previous} drains for ${(options.drainMs ?? 30_000) / 1000} s, then stops.` : ""}`,
+    release: { product_id: productId, version, repo_url: repoUrl, commit_sha: commit, notes: RELEASE_NOTES },
+  };
 }

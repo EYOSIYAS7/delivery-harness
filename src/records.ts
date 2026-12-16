@@ -50,6 +50,11 @@ export class Records {
     appendJsonLine(this.webhooksPath(productId), line);
   }
 
+  /** A version's policies (oldest first), kept in the repository's records as the change's record (ADR 0003). */
+  policiesPath(productId: string, version: string): string {
+    return join(this.dir, "policies", safeName(productId), `${version}.json`);
+  }
+
   /** The run's delivery file: a product belongs to one run (ADR 0007), so one file per product. */
   deliveriesPath(productId: string): string {
     return join(this.dir, "deliveries", `${safeName(productId)}.jsonl`);

@@ -3,16 +3,18 @@
 // child process per version:
 //
 //   main.js check                                              run the decision tests; exit 1 if any fail
-//   main.js serve --product <id> --version <v> --store <path>  serve on a free localhost port
+//   main.js serve --product <id> --version <v> --store <path> [--policies <json>]  serve on a free localhost port
 //
 // `serve` prints one JSON line {"ready":true,"port":N} once listening, answers GET /health and
 // POST /deliver (one delivery the front door routed here; answers {status, summary}), and
 // exits when the harness closes its stdin (so a crashed harness leaves no desk behind) or on SIGTERM.
+import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage } from "node:http";
 import { parseArgs } from "node:util";
 import type { WorldTool } from "../world/world-client.js";
 import type { TicketReading } from "./decide.js";
 import { checkDecisions } from "./decision-examples.js";
+import { POLICY_V1, type Policy } from "./policy.js";
 import { TicketDecisions, TicketDesk, type AppEvent, type Delivery, type DeskServicesClient } from "./handle-ticket.js";
 import { openProductStore } from "./product-store.js";
 
@@ -20,7 +22,7 @@ const SCAFFOLDING = "Interim reference desk: hand-written scaffolding in the har
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: { product: { type: "string" }, version: { type: "string" }, store: { type: "string" } },
+  options: { product: { type: "string" }, version: { type: "string" }, store: { type: "string" }, policies: { type: "string" } },
 });
 
 if (positionals[0] === "check") {
@@ -35,12 +37,14 @@ if (positionals[0] === "check") {
   }
   const db = openProductStore(store, version);
   const services = servicesFromEnv(product);
-  const desk = services ? new TicketDesk({ productId: product, services, decisions: new TicketDecisions(db), version }) : undefined;
+  // A version made by a change order runs the policies the change wrote (ADR 0003); the first version runs v1.
+  const policies = values.policies ? (JSON.parse(readFileSync(values.policies, "utf8")) as Policy[]) : [POLICY_V1];
+  const desk = services ? new TicketDesk({ productId: product, services, decisions: new TicketDecisions(db), version, policies }) : undefined;
 
   const server = createServer((req, res) => {
     if (req.method === "GET" && req.url === "/health") {
       res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ status: "ok", product_id: product, version, product_store: store, scaffolding: SCAFFOLDING }));
+      res.end(JSON.stringify({ status: "ok", product_id: product, version, product_store: store, policies: policies.map((p) => p.version), scaffolding: SCAFFOLDING }));
       return;
     }
     if (req.method === "POST" && req.url === "/deliver") {

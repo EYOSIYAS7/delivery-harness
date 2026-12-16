@@ -41,6 +41,14 @@ const TOOLS: WorldTool[] = [
     },
   },
   {
+    name: "report_change_live",
+    inputSchema: {
+      type: "object",
+      properties: { order_id: { type: "string" }, version: { type: "string" }, commit_sha: { type: "string" } },
+      required: ["order_id", "version", "commit_sha"],
+    },
+  },
+  {
     name: "mark_build_complete",
     inputSchema: {
       type: "object",
