@@ -661,8 +661,12 @@ export function normaliseOrder(raw: unknown): OrderFacts | null {
   if (!o) return null;
   const orderId = str(o.order_id) ?? str(o.id);
   const deliveredOn = deliveryDate(o);
-  const rawLines = (Array.isArray(o.lines) ? o.lines : Array.isArray(o.items) ? o.items : Array.isArray(o.line_items) ? o.line_items : []).filter(isObject);
-  const isShipping = (l: Record<string, unknown>) => /shipping/i.test(`${str(l.kind) ?? ""} ${str(l.type) ?? ""} ${str(l.line_id) ?? ""}`) || /^shipping\b/i.test(str(l.name) ?? "");
+  // Lines come as a list, or (Halden Trail) as an object keyed by line id: {"L1": {...}, "SHIP": {...}}.
+  const lineList = (v: unknown): unknown[] | undefined =>
+    Array.isArray(v) ? v : isObject(v) ? Object.entries(v).map(([key, l]) => (isObject(l) && l.line_id === undefined && l.id === undefined ? { ...l, line_id: key } : l)) : undefined;
+  const rawLines = (lineList(o.lines) ?? lineList(o.items) ?? lineList(o.line_items) ?? []).filter(isObject);
+  const isShipping = (l: Record<string, unknown>) =>
+    /shipping/i.test(`${str(l.kind) ?? ""} ${str(l.type) ?? ""} ${str(l.line_id) ?? ""} ${str(l.sku) ?? ""}`) || /^ship$/i.test(str(l.line_id) ?? "") || /^shipping\b/i.test(str(l.name) ?? "");
   const shippingRaw = rawLines.find(isShipping) ?? (isObject(o.shipping) ? o.shipping : isObject(o.shipping_line) ? o.shipping_line : undefined);
   const itemLines = rawLines.filter((l) => !isShipping(l));
   if (!orderId || !deliveredOn || itemLines.length === 0) return null;

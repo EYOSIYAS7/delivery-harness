@@ -98,6 +98,8 @@ export interface FakeWorldOptions {
     outOfStock?: string[];
     /** Per tool, how many calls answer 503 before the service is back (the help-desk outage). */
     outage?: Record<string, number>;
+    /** The live tool list to offer instead of the World Viewer's names (e.g. the graded run's real list). */
+    tools?: WorldTool[];
   };
 }
 
@@ -213,7 +215,8 @@ export const PRACTICE_ORDER = {
 };
 
 export function createFakeWorld(options: FakeWorldOptions = {}): FakeWorld {
-  const extra = options.halden ? HALDEN_TOOLS : options.desk ? DESK_TOOLS : [];
+  const haldenTools = options.halden?.tools ?? HALDEN_TOOLS;
+  const extra = options.halden ? haldenTools : options.desk ? DESK_TOOLS : [];
   const tools = [...TOOLS.filter((t) => !extra.some((e) => e.name === t.name)), ...extra].filter((t) => !options.withoutTools?.includes(t.name));
   const effects: Array<{ tool: string; args: Record<string, unknown> }> = [];
   const deskKeys = new Map<string, unknown>();
@@ -254,7 +257,7 @@ export function createFakeWorld(options: FakeWorldOptions = {}): FakeWorld {
           for (const key of [...posts.keys()]) if (key.startsWith(`${token}|`)) posts.delete(key);
           return { ok: true };
         }
-        if (options.halden && HALDEN_TOOLS.some((t) => t.name === tool)) {
+        if (options.halden && haldenTools.some((t) => t.name === tool)) {
           if (token !== APP_TOKEN) throw new WorldCallError(tool, "the live services take the app token");
           const h = options.halden;
           const ok = (response: unknown, replayed = false) => ({ ok: true, data: { status: "ok", replayed, response, tool }, error: null });
@@ -268,9 +271,13 @@ export function createFakeWorld(options: FakeWorldOptions = {}): FakeWorld {
           if (tool === "helpdesk_customer_returns") return ok({ customer: args.customer, days: args.days, returns: h.returns?.[String(args.customer)] ?? [] });
           const key = `${tool}|${String(args.idempotency_key)}`;
           if (deskKeys.has(key)) return ok(deskKeys.get(key), true);
-          if (tool === "payments_refund_line") {
-            const order = h.orders[String(args.order_id)] as { lines: Array<{ line_id: string; remaining: number }>; shipping?: { line_id: string; remaining: number } };
-            const line = [...order.lines, ...(order.shipping ? [order.shipping] : [])].find((l) => l.line_id === args.line_id);
+          if (tool === "payments_refund_line" || tool === "payments_refund") {
+            type Line = { line_id: string; remaining: number };
+            const raw = h.orders[String(args.order_id)] as { order?: unknown };
+            // Halden Trail's real answer wraps the order and keys its lines (SHIP among them) by line id.
+            const order = (raw.order ?? raw) as { lines: Line[] | Record<string, Line>; shipping?: Line };
+            const lines = Array.isArray(order.lines) ? order.lines : Object.values(order.lines);
+            const line = [...lines, ...(order.shipping ? [order.shipping] : [])].find((l) => l.line_id === args.line_id);
             if (!line) return err("line_not_found");
             if (Number(args.amount) > line.remaining) return err("exceeds_remaining");
             line.remaining -= Number(args.amount);
