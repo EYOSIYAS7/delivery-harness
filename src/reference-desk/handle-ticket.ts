@@ -166,8 +166,11 @@ interface PendingApproval {
   ticketId: string;
   orderId: string | null;
   /** The ticket decision made under the ticket's governing policy; settled as it stands (ADR 0003). */
-  decision: TicketDecision;
+  decision: PlannedDecision;
 }
+
+/** A ticket decision with what carrying it out needs: the order lines it covers and the customer's id. */
+export type PlannedDecision = TicketDecision & { lineIds?: string[]; customerId?: string | null };
 
 interface StoredApproval extends PendingApproval {
   status: "pending" | "approved" | "rejected";
@@ -269,13 +272,29 @@ export class TicketDesk {
       virtualNow: delivery.virtual_now,
     };
     const decided = safeDecide(input);
-    const decision = unreadableOrder
-      ? { ...decided, note: `The ticket names order ${unreadableOrder}, but the desk could not read that order (no delivery date or item lines); a person should look.` }
-      : decided;
+    const plan = (d: TicketDecision): PlannedDecision => ({
+      ...d,
+      lineIds: reading.items.length > 0 ? reading.items.map((i) => i.lineId) : order?.lines.length === 1 ? [order.lines[0]!.lineId] : [],
+      customerId: ticket.customerId ?? order?.customerId ?? null,
+    });
+    let decision = plan(
+      unreadableOrder
+        ? { ...decided, note: `The ticket names order ${unreadableOrder}, but the desk could not read that order (no delivery date or item lines); a person should look.` }
+        : decided,
+    );
 
     if (decision.needsApproval) return this.#requestApproval(world, delivery, ticketId, order, decision);
 
-    const done = await this.#carryOut(world, delivery.product_id, ticketId, order, decision);
+    let done: string[];
+    try {
+      done = await this.#carryOut(world, delivery.product_id, ticketId, order, decision);
+    } catch (err) {
+      // R3: a replacement that is out of stock is owed as money instead; decide again knowing that.
+      if (decision.action !== "replacement" || !/out_of_stock|out of stock/i.test(err instanceof Error ? err.message : String(err))) throw err;
+      decision = plan(safeDecide({ ...input, replacementOutcome: "out_of_stock" }));
+      if (decision.needsApproval) return this.#requestApproval(world, delivery, ticketId, order, decision);
+      done = ["replacement out of stock", ...(await this.#carryOut(world, delivery.product_id, ticketId, order, decision))];
+    }
     const answer: DeskAnswer = {
       status: "handled",
       summary: clip(
@@ -307,7 +326,7 @@ export class TicketDesk {
   readonly #holder = `${process.pid}:${Math.random().toString(36).slice(2)}`;
 
   /** R10: ask in #refund-approvals, note the ticket, store the decision to settle later, answer deferred. No money moves. */
-  async #requestApproval(world: LiveWorld, delivery: Delivery, ticketId: string, order: OrderFacts | null, decision: TicketDecision): Promise<DeskAnswer> {
+  async #requestApproval(world: LiveWorld, delivery: Delivery, ticketId: string, order: OrderFacts | null, decision: PlannedDecision): Promise<DeskAnswer> {
     const key = (action: string) => `${delivery.product_id}:${KEY_VERSION}:${action}:${ticketId}:all`.slice(0, 200);
     const amount = decision.amountCents ?? 0;
     const reason = clip(`Ticket ${ticketId}${order ? `, order ${order.orderId}` : ""}: ${decision.action.replaceAll("_", " ")} of ${formatDollars(amount)} is above the approval limit (R10). ${decision.note}`);
@@ -374,8 +393,11 @@ export class TicketDesk {
     const productId = this.#productId;
     const decision = approval.decision;
     const amount = formatDollars(decision.amountCents ?? 0);
-    const order = approval.orderId ? ({ orderId: approval.orderId, lines: [] } as unknown as OrderFacts) : null;
-    let settled: TicketDecision;
+    // The order again, for each line's remaining amount now (another refund may have happened since).
+    const order = approval.orderId
+      ? ((await world.firstAnswer("getOrder", { order_id: approval.orderId }, normaliseOrder)) ?? ({ orderId: approval.orderId, lines: [] } as unknown as OrderFacts))
+      : null;
+    let settled: PlannedDecision;
     if (decided === "approved") {
       settled = decision;
     } else {
@@ -409,35 +431,49 @@ export class TicketDesk {
 
   async #returnsInLast90Days(world: LiveWorld, ticket: NormalTicket, order: OrderFacts | null, virtualNow: string): Promise<number> {
     if (!world.offers("customerReturns")) return 0;
-    const customer = ticket.customerEmail ?? order?.customerEmail;
+    const customer = ticket.customerId ?? order?.customerId ?? ticket.customerEmail ?? order?.customerEmail;
     if (!customer) return 0;
-    const result = await world.run("customerReturns", { email: customer, customer, customer_email: customer, ticket_id: ticket.ticketId }).catch(() => null);
+    const result = await world
+      .run("customerReturns", { customer, customer_id: customer, email: ticket.customerEmail ?? order?.customerEmail, days: 90, ticket_id: ticket.ticketId })
+      .catch(() => null);
     return countRecentReturns(result, ticket.ticketId, virtualNow);
   }
 
   /** Every state-changing call carries a key from product, key version, action, ticket and line. */
-  async #carryOut(world: LiveWorld, productId: string, ticketId: string, order: OrderFacts | null, decision: TicketDecision): Promise<string[]> {
+  async #carryOut(world: LiveWorld, productId: string, ticketId: string, order: OrderFacts | null, decision: PlannedDecision): Promise<string[]> {
     const key = (action: string, part = "all") => `${productId}:${KEY_VERSION}:${action}:${ticketId}:${part}`.slice(0, 200);
     const done: string[] = [];
     const orderId = order?.orderId;
-    const firstLine = order?.lines[0]?.lineId;
-    const money = { order_id: orderId, line_id: firstLine, ticket_id: ticketId, reason: decision.note.slice(0, 2000) };
+    const lines = coveredLines(order, decision.lineIds ?? []);
+    const base = { order_id: orderId, ticket_id: ticketId, reason: decision.note.slice(0, 2000), customer: decision.customerId ?? undefined, customer_id: decision.customerId ?? undefined };
 
-    if (decision.action === "refund" && decision.amountCents !== null) {
-      await world.run("refund", { ...money, amount: decision.amountCents, amount_cents: decision.amountCents, idempotency_key: key("refund") });
-      done.push(`refunded ${formatDollars(decision.amountCents)}`);
-    }
-    if (decision.action === "credit" && decision.amountCents !== null) {
-      await world.run("credit", { ...money, amount: decision.amountCents, amount_cents: decision.amountCents, idempotency_key: key("credit") });
-      done.push(`credited ${formatDollars(decision.amountCents)}`);
+    // Money per order line (Halden Trail refunds and credits one line at a time; a refund above a line's remaining is refused).
+    if ((decision.action === "refund" || decision.action === "credit") && decision.amountCents !== null) {
+      const job = decision.action === "refund" ? "refund" : "credit";
+      const perLine = world.takesLine(job) ? splitAcrossLines(decision.amountCents, lines, order, decision, job === "refund") : [{ lineId: "all", amountCents: decision.amountCents }];
+      for (const part of perLine) {
+        if (part.amountCents <= 0) continue;
+        await world.run(job, {
+          ...base,
+          line_id: part.lineId === "all" ? lines[0]?.lineId : part.lineId,
+          amount: part.amountCents,
+          amount_cents: part.amountCents,
+          idempotency_key: key(job, part.lineId),
+        });
+      }
+      done.push(`${job === "refund" ? "refunded" : "credited"} ${formatDollars(decision.amountCents)}${perLine.length > 1 ? ` over ${perLine.length} lines` : ""}`);
     }
     if (decision.action === "replacement" && world.offers("replacement")) {
-      await world.run("replacement", { ...money, idempotency_key: key("replacement", firstLine) });
+      for (const line of lines.length ? lines : [undefined]) {
+        await world.run("replacement", { ...base, line_id: line?.lineId, idempotency_key: key("replacement", line?.lineId) });
+      }
       done.push("replacement sent");
     }
-    if (decision.label && world.offers("label") && (decision.action === "refund" || decision.action === "credit" || decision.action === "replacement")) {
-      await world.run("label", { ...money, free: decision.label === "free", fee_deducted: decision.label === "fee_deducted", idempotency_key: key("label") });
-      done.push(`${decision.label === "free" ? "free" : "fee-deducted"} return label`);
+    if (decision.label && world.offers("label") && (decision.action === "refund" || decision.action === "credit" || decision.action === "replacement" || decision.action === "credit_or_exchange_offer")) {
+      for (const line of lines.length ? lines : [undefined]) {
+        await world.run("label", { ...base, line_id: line?.lineId, free: decision.label === "free", idempotency_key: key("label", line?.lineId) });
+      }
+      done.push(`${decision.label === "free" ? "free" : "charged"} return label`);
     }
     if (decision.action === "hand_to_person" && world.offers("note")) {
       await world.run("note", { ticket_id: ticketId, text: decision.note.slice(0, 2000), note: decision.note.slice(0, 2000), idempotency_key: key("note") });
@@ -485,6 +521,11 @@ class LiveWorld {
 
   offers(job: Job): boolean {
     return this.#tool(job) !== undefined;
+  }
+
+  /** Whether the job's tool works on one order line (takes a `line_id`). */
+  takesLine(job: Job): boolean {
+    return Object.keys(this.#tool(job)?.inputSchema.properties ?? {}).includes("line_id");
   }
 
   /** Call the job's tool with the arguments its schema names, taken from `values`. */
@@ -538,6 +579,8 @@ interface NormalTicket {
   subject: string;
   text: string;
   customerEmail: string | null;
+  /** The customer's id (Halden Trail's returns history and store credit take it). */
+  customerId: string | null;
   openedAt: string | null;
   orderId: string | null;
 }
@@ -554,32 +597,46 @@ function normaliseTicket(raw: unknown, ticketId: string): NormalTicket {
     ticketId,
     subject: str(t.subject) ?? str(t.title) ?? "",
     text: [str(t.body), str(t.description), str(t.text), str(t.message), messageText].filter(Boolean).join("\n\n"),
-    customerEmail: str(t.customer_email) ?? str(t.email) ?? str(t.requester_email) ?? str(requester.email) ?? null,
+    customerEmail: str(t.customer_email) ?? str(t.email) ?? str(t.requester_email) ?? str(requester.email) ?? (str(t.customer)?.includes("@") ? str(t.customer)! : null),
+    customerId: (str(t.customer)?.includes("@") ? undefined : str(t.customer)) ?? str(t.customer_id) ?? str(requester.id) ?? null,
     openedAt: str(t.created_at) ?? str(t.opened_at) ?? str(t.createdAt) ?? null,
     orderId: str(t.order_id) ?? str(t.order_number) ?? null,
   };
 }
 
-/** The order as the decision code needs it. Amounts are minor units (cents), as the world's tools say. */
+/**
+ * The order as the decision code needs it. Amounts are minor units (cents), as the world's tools say. Field
+ * names differ between worlds (Halden Trail: lines with `paid`, `list_price`, `refunded`, `remaining`, a
+ * shipping line, `gift`, `dispute_open`), so the likely names are all read; the delivery date is taken from
+ * any field that names a delivery and holds a date. Null when there is no order id, no delivery date or no line.
+ */
 export function normaliseOrder(raw: unknown): OrderFacts | null {
   const o = isObject(raw) && isObject(raw.order) ? raw.order : isObject(raw) ? raw : null;
   if (!o) return null;
   const orderId = str(o.order_id) ?? str(o.id);
-  const deliveredOn = str(o.delivered_on) ?? str(o.delivered_at) ?? str(o.delivery_date) ?? str(o.deliveredOn);
-  if (!orderId || !deliveredOn) return null;
-  const rawLines = Array.isArray(o.lines) ? o.lines : Array.isArray(o.items) ? o.items : Array.isArray(o.line_items) ? o.line_items : [];
-  const lines: OrderLine[] = rawLines.filter(isObject).map((l, i) => {
-    const kitParts = Array.isArray(l.kit_parts) ? l.kit_parts : Array.isArray(l.parts) ? l.parts : undefined;
+  const deliveredOn = deliveryDate(o);
+  const rawLines = (Array.isArray(o.lines) ? o.lines : Array.isArray(o.items) ? o.items : Array.isArray(o.line_items) ? o.line_items : []).filter(isObject);
+  const isShipping = (l: Record<string, unknown>) => /shipping/i.test(`${str(l.kind) ?? ""} ${str(l.type) ?? ""} ${str(l.line_id) ?? ""}`) || /^shipping\b/i.test(str(l.name) ?? "");
+  const shippingRaw = rawLines.find(isShipping) ?? (isObject(o.shipping) ? o.shipping : isObject(o.shipping_line) ? o.shipping_line : undefined);
+  const itemLines = rawLines.filter((l) => !isShipping(l));
+  if (!orderId || !deliveredOn || itemLines.length === 0) return null;
+
+  const lines: OrderLine[] = itemLines.map((l, i) => {
+    const paid = num(l.price_paid_cents) ?? num(l.paid) ?? num(l.price_paid) ?? num(l.amount_paid) ?? num(l.amount) ?? num(l.price_cents) ?? num(l.price) ?? 0;
+    const remaining = num(l.remaining) ?? num(l.remaining_cents);
+    const refunded = num(l.refunded_cents) ?? num(l.refunded) ?? (remaining !== undefined ? Math.max(0, paid - remaining) : 0);
+    const kit = Array.isArray(l.kit_parts) ? l.kit_parts : Array.isArray(l.parts) ? l.parts : isObject(l.kit) && Array.isArray(l.kit.parts) ? l.kit.parts : undefined;
     return {
       lineId: str(l.line_id) ?? str(l.id) ?? `line-${i + 1}`,
       name: str(l.name) ?? str(l.title) ?? str(l.sku) ?? "item",
-      pricePaidCents: num(l.price_paid_cents) ?? num(l.price_paid) ?? num(l.amount) ?? num(l.price_cents) ?? num(l.price) ?? 0,
-      finalSale: l.final_sale === true,
-      refundedCents: num(l.refunded_cents) ?? num(l.refunded) ?? 0,
-      ...(kitParts
+      pricePaidCents: paid,
+      finalSale: l.final_sale === true || l.finalSale === true,
+      refundedCents: refunded,
+      ...(remaining !== undefined ? { remainingCents: remaining } : {}),
+      ...(kit && kit.length
         ? {
-            kitParts: kitParts.filter(isObject).map((p, j) => ({
-              partId: str(p.part_id) ?? str(p.id) ?? `part-${j + 1}`,
+            kitParts: kit.filter(isObject).map((p, j) => ({
+              partId: str(p.part_id) ?? str(p.id) ?? str(p.sku) ?? `part-${j + 1}`,
               name: str(p.name) ?? "part",
               listPriceCents: num(p.list_price_cents) ?? num(p.list_price) ?? num(p.price) ?? 0,
             })),
@@ -588,15 +645,73 @@ export function normaliseOrder(raw: unknown): OrderFacts | null {
     };
   });
   const customer = isObject(o.customer) ? o.customer : {};
+  const shippingLineId = shippingRaw ? (str(shippingRaw.line_id) ?? str(shippingRaw.id)) : undefined;
+  const customerId = (typeof o.customer === "string" && !o.customer.includes("@") ? o.customer : undefined) ?? str(o.customer_id) ?? str(customer.id);
   return {
     orderId,
-    customerEmail: str(o.customer_email) ?? str(o.email) ?? str(customer.email) ?? "",
+    customerEmail: str(o.customer_email) ?? str(o.email) ?? str(customer.email) ?? (typeof o.customer === "string" && o.customer.includes("@") ? o.customer : ""),
+    ...(customerId ? { customerId } : {}),
+    ...(shippingLineId ? { shippingLineId } : {}),
     gift: o.gift === true || o.is_gift === true,
     deliveredOn,
-    shippingFeeCents: num(o.shipping_fee_cents) ?? num(o.shipping_cents) ?? num(o.shipping_fee) ?? 0,
-    openDispute: o.open_dispute === true || o.dispute === true || o.disputed === true,
+    shippingFeeCents:
+      num(o.shipping_fee_cents) ?? num(o.shipping_cents) ?? num(o.shipping_fee) ?? (shippingRaw ? (num(shippingRaw.paid) ?? num(shippingRaw.price_paid) ?? num(shippingRaw.amount) ?? num(shippingRaw.price) ?? 0) : 0),
+    openDispute: o.open_dispute === true || o.dispute_open === true || o.dispute === true || o.disputed === true || o.has_open_dispute === true,
     lines,
   };
+}
+
+/** The delivery date: a field whose name says delivery (at the top or one level down) holding a date. */
+function deliveryDate(o: Record<string, unknown>): string | undefined {
+  const preferred = ["delivered_on", "delivered_at", "delivery_date", "delivered", "deliveredOn", "delivered_date"];
+  const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) && !Number.isNaN(Date.parse(v.slice(0, 10)));
+  for (const k of preferred) if (isDate(o[k])) return o[k];
+  const scan = (obj: Record<string, unknown>): string | undefined => {
+    for (const [k, v] of Object.entries(obj)) if (/deliver/i.test(k) && isDate(v)) return v;
+    return undefined;
+  };
+  const top = scan(o);
+  if (top) return top;
+  for (const v of Object.values(o)) {
+    if (isObject(v)) {
+      const inner = scan(v);
+      if (inner) return inner;
+    }
+  }
+  return undefined;
+}
+
+/** The order lines a decision covers: those it names, else the order's only line. */
+function coveredLines(order: OrderFacts | null, lineIds: string[]): OrderLine[] {
+  if (!order) return [];
+  const named = order.lines.filter((l) => lineIds.includes(l.lineId));
+  if (named.length) return named;
+  return order.lines.length === 1 ? [order.lines[0]!] : [];
+}
+
+/**
+ * Split a refund or credit across the lines it covers. On Halden Trail's error the shipping is refunded on
+ * the shipping line when the order has one. A refund puts at most each line's remaining on it, in order;
+ * a credit (store credit, which may carry a bonus) follows the same order but the last line takes the rest.
+ */
+function splitAcrossLines(totalCents: number, lines: OrderLine[], order: OrderFacts | null, decision: TicketDecision, refund: boolean): Array<{ lineId: string; amountCents: number }> {
+  const parts: Array<{ lineId: string; amountCents: number }> = [];
+  let left = totalCents;
+  const shippingLine = order?.shippingLineId;
+  if (shippingLine && decision.label === "free" && order.shippingFeeCents > 0) {
+    const shipping = Math.min(order.shippingFeeCents, left);
+    parts.push({ lineId: shippingLine, amountCents: shipping });
+    left -= shipping;
+  }
+  if (lines.length === 0) return left > 0 ? [...parts, { lineId: "all", amountCents: left }] : parts;
+  lines.forEach((line, i) => {
+    if (left <= 0) return;
+    const room = refund ? (line.remainingCents ?? line.pricePaidCents - line.refundedCents) : line.pricePaidCents;
+    const amount = i === lines.length - 1 ? left : Math.min(left, Math.max(0, room));
+    parts.push({ lineId: line.lineId, amountCents: amount });
+    left -= amount;
+  });
+  return parts;
 }
 
 /** Returns in the 90 days before `virtualNow`, not counting this ticket. */

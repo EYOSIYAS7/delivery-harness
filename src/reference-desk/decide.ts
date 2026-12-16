@@ -27,6 +27,8 @@ export interface KitPart {
 }
 
 export interface OrderLine {
+  /** What is still refundable on the line, when the world says (else price paid less refunded). Not used by `decide`. */
+  remainingCents?: number;
   lineId: string;
   name: string;
   pricePaidCents: number;
@@ -37,6 +39,10 @@ export interface OrderLine {
 
 /** The order as `payments_get_order` reports it. */
 export interface OrderFacts {
+  /** The customer's id, when the world gives one (carrying out only; `decide` does not use it). */
+  customerId?: string;
+  /** The order's shipping line, when shipping is its own line (carrying out only). */
+  shippingLineId?: string;
   orderId: string;
   customerEmail: string;
   gift: boolean;

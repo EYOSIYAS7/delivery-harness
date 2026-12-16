@@ -42,7 +42,7 @@ export const keywordReader: TicketReader = {
     const wrongItem = has(text, /wrong (item|size|colou?r|product|one|model)|not what i ordered|sent (me )?the wrong|instead of (the|my|what)/);
 
     let condition: TicketReading["condition"] = "unknown";
-    if (has(text, /unused|never (been )?(used|worn|opened|taken out)|tags (are )?(still )?(on|attached)|unopened|still (in|sealed)|original packaging|brand new|not (even )?(used|worn)/)) {
+    if (has(text, /unused|unworn|un-worn|unopened|unwashed|never (been )?(used|worn|opened|taken out)|tags (are )?(still )?(on|attached)|unopened|still (in|sealed)|original packaging|brand new|not (even )?(used|worn)/)) {
       condition = "unused";
     } else if (has(text, /\b(used|worn|wore|wearing)\b|after (a|one|two|three|a few|several) (hikes?|trips?|uses?|weeks?|walks?)/)) {
       condition = "used";

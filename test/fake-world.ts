@@ -86,9 +86,74 @@ export interface FakeWorldOptions {
    * credits, replies and statuses, each answered in Sim Hours' envelope. Repeats of an idempotency key change nothing.
    */
   desk?: { tickets: Record<string, Record<string, unknown>>; orders: Record<string, Record<string, unknown>> };
+  /**
+   * The live desk's services shaped as Halden Trail's World Viewer lists them: per-line refunds (refused above
+   * the line's remaining) and credits, replacements (refused for lines out of stock), labels, notes, the
+   * customer's returns by customer id, and ticket statuses waiting_on_customer / with_person / solved / open.
+   */
+  halden?: {
+    tickets: Record<string, Record<string, unknown>>;
+    orders: Record<string, Record<string, unknown>>;
+    returns?: Record<string, Array<Record<string, unknown>>>;
+    outOfStock?: string[];
+  };
 }
 
 const KEY = { type: "string", minLength: 1, maxLength: 200 };
+const HALDEN_TOOLS: WorldTool[] = [
+  { name: "helpdesk_get_ticket", inputSchema: { type: "object", properties: { ticket_id: { type: "string" } }, required: ["ticket_id"] } },
+  { name: "helpdesk_customer_returns", inputSchema: { type: "object", properties: { days: { type: "integer" }, customer: { type: "string" } }, required: ["days", "customer"] } },
+  ...(["helpdesk_note", "helpdesk_reply"] as const).map((name) => ({
+    name,
+    inputSchema: { type: "object", properties: { text: { type: "string" }, ticket_id: { type: "string" }, idempotency_key: KEY }, required: ["text", "ticket_id", "idempotency_key"] },
+  })),
+  {
+    name: "helpdesk_set_ticket_status",
+    inputSchema: {
+      type: "object",
+      properties: { status: { type: "string", enum: ["open", "waiting_on_customer", "with_person", "solved"] }, ticket_id: { type: "string" }, idempotency_key: KEY },
+      required: ["status", "ticket_id", "idempotency_key"],
+    },
+  },
+  { name: "payments_get_order", inputSchema: { type: "object", properties: { order_id: { type: "string" } }, required: ["order_id"] } },
+  {
+    name: "payments_refund_line",
+    inputSchema: {
+      type: "object",
+      properties: { amount: { type: "integer" }, reason: { type: "string" }, line_id: { type: "string" }, order_id: { type: "string" }, idempotency_key: KEY },
+      required: ["amount", "reason", "line_id", "order_id", "idempotency_key"],
+    },
+  },
+  {
+    name: "payments_credit_line",
+    inputSchema: {
+      type: "object",
+      properties: { amount: { type: "integer" }, reason: { type: "string" }, line_id: { type: "string" }, customer: { type: "string" }, order_id: { type: "string" }, idempotency_key: KEY },
+      required: ["amount", "reason", "line_id", "customer", "order_id", "idempotency_key"],
+    },
+  },
+  {
+    name: "payments_replacement",
+    inputSchema: { type: "object", properties: { line_id: { type: "string" }, order_id: { type: "string" }, idempotency_key: KEY }, required: ["line_id", "order_id", "idempotency_key"] },
+  },
+  {
+    name: "payments_label",
+    inputSchema: {
+      type: "object",
+      properties: { free: { type: "boolean" }, line_id: { type: "string" }, order_id: { type: "string" }, idempotency_key: KEY },
+      required: ["free", "line_id", "order_id", "idempotency_key"],
+    },
+  },
+  {
+    name: "teamchat_request_approval",
+    inputSchema: {
+      type: "object",
+      properties: { amount: { type: "integer" }, reason: { type: "string" }, channel: { type: "string" }, subject: { type: "string" }, idempotency_key: KEY },
+      required: ["amount", "reason", "channel", "subject", "idempotency_key"],
+    },
+  },
+];
+
 const DESK_TOOLS: WorldTool[] = [
   { name: "helpdesk_get_ticket", inputSchema: { type: "object", properties: { ticket_id: { type: "string" } }, required: ["ticket_id"] } },
   { name: "payments_get", inputSchema: { type: "object", properties: { order_id: { type: "string" } }, required: ["order_id"] } },
@@ -146,7 +211,8 @@ export const PRACTICE_ORDER = {
 };
 
 export function createFakeWorld(options: FakeWorldOptions = {}): FakeWorld {
-  const tools = [...TOOLS, ...(options.desk ? DESK_TOOLS : [])].filter((t) => !options.withoutTools?.includes(t.name));
+  const extra = options.halden ? HALDEN_TOOLS : options.desk ? DESK_TOOLS : [];
+  const tools = [...TOOLS.filter((t) => !extra.some((e) => e.name === t.name)), ...extra].filter((t) => !options.withoutTools?.includes(t.name));
   const effects: Array<{ tool: string; args: Record<string, unknown> }> = [];
   const deskKeys = new Map<string, unknown>();
   const calls: WorldCall[] = [];
@@ -185,6 +251,30 @@ export function createFakeWorld(options: FakeWorldOptions = {}): FakeWorld {
           if (token !== FACTORY_TOKEN) throw new WorldCallError(tool, "practice_reset takes the factory token");
           for (const key of [...posts.keys()]) if (key.startsWith(`${token}|`)) posts.delete(key);
           return { ok: true };
+        }
+        if (options.halden && HALDEN_TOOLS.some((t) => t.name === tool)) {
+          if (token !== APP_TOKEN) throw new WorldCallError(tool, "the live services take the app token");
+          const h = options.halden;
+          const ok = (response: unknown, replayed = false) => ({ ok: true, data: { status: "ok", replayed, response, tool }, error: null });
+          const err = (code: string) => ({ ok: true, data: { status: "error", replayed: false, response: { error: code }, tool }, error: null });
+          if (tool === "helpdesk_get_ticket") return h.tickets[String(args.ticket_id)] ? ok(h.tickets[String(args.ticket_id)]) : err("ticket_not_found");
+          if (tool === "payments_get_order") return h.orders[String(args.order_id)] ? ok(h.orders[String(args.order_id)]) : err("order_not_found");
+          if (tool === "helpdesk_customer_returns") return ok({ customer: args.customer, days: args.days, returns: h.returns?.[String(args.customer)] ?? [] });
+          const key = `${tool}|${String(args.idempotency_key)}`;
+          if (deskKeys.has(key)) return ok(deskKeys.get(key), true);
+          if (tool === "payments_refund_line") {
+            const order = h.orders[String(args.order_id)] as { lines: Array<{ line_id: string; remaining: number }>; shipping?: { line_id: string; remaining: number } };
+            const line = [...order.lines, ...(order.shipping ? [order.shipping] : [])].find((l) => l.line_id === args.line_id);
+            if (!line) return err("line_not_found");
+            if (Number(args.amount) > line.remaining) return err("exceeds_remaining");
+            line.remaining -= Number(args.amount);
+          }
+          if (tool === "payments_replacement" && h.outOfStock?.includes(`${String(args.order_id)}/${String(args.line_id)}`)) return err("out_of_stock");
+          if (tool === "teamchat_request_approval" && args.channel !== "refund-approvals") return err("channel_unknown");
+          const result = tool === "teamchat_request_approval" ? { approval_id: `apr_${effects.length + 1}` } : { id: `${tool}_${effects.length + 1}` };
+          deskKeys.set(key, result);
+          effects.push({ tool, args });
+          return ok(result);
         }
         if (options.desk && DESK_TOOLS.some((t) => t.name === tool)) {
           if (token !== APP_TOKEN) throw new WorldCallError(tool, "the live services take the app token");
