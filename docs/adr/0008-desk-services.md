@@ -18,11 +18,13 @@ call a real model.
   and no model key (`NVIDIA_API_KEY` is removed from its environment).
 - Ticket reading is a `TicketReader` (`src/reading/`). With `NVIDIA_API_KEY` set, Nemotron Ultra on
   NVIDIA's API catalogue reads first (OpenAI-compatible chat, JSON checked against the reading schema,
-  20 s timeout) and the keyword reader takes over whenever it fails; without a key, the keyword reader
+  12 s timeout) and the keyword reader takes over whenever it fails; without a key, the keyword reader
   alone. `TICKET_READER_MODEL` overrides the model.
 - The desk maps each job to whichever tool the world offers (`payments_get_order` or `payments_get`,
   `helpdesk_set_ticket_status` or `helpdesk_set_status`, …) and fills arguments from the tool's schema,
   so the contract page's and Halden Trail's tool names both work. Sim Hours' answer envelope is unwrapped.
+- Each live-world call is given up after 15 s. A ticket that names an order the desk cannot read goes
+  to a person (not R9's "ask the customer").
 - One ticket decision per ticket in the product store (`ticket_decisions`); state-changing calls carry
   `<product>:k1:<action>:<ticket>:<line>` keys, never a request id or webhook id.
 - Above the approval limit (R10) no money moves and the delivery answers `deferred` until ticket 08.

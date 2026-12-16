@@ -5,6 +5,17 @@ import { errorMessage } from "../errors.js";
 import type { TicketReader, TicketText } from "../reading/ticket-reader.js";
 import type { ConnectWorld, WorldClient } from "../world/world-client.js";
 
+/** A live-world call that has not answered by then is given up, so a delivery never hangs on one. */
+const WORLD_CALL_TIMEOUT_MS = 15_000;
+
+function withTimeout<T>(work: Promise<T>, ms: number, what: string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${what} did not answer within ${ms / 1000} s`)), ms);
+  });
+  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
+}
+
 export interface DeskServicesOptions {
   /** The live world (URL and app token) of a product's newest order, or undefined when none. */
   liveWorldOf: (productId: string) => { url: string; token: string } | undefined;
@@ -74,16 +85,17 @@ export class DeskServices {
     }
     try {
       if (req.method === "POST" && req.url === "/world/tools") {
-        const world = await this.#world(String(body.product_id));
-        return answer(200, { tools: await world.listTools() });
+        const world = await withTimeout(this.#world(String(body.product_id)), WORLD_CALL_TIMEOUT_MS, "connecting to the live world");
+        return answer(200, { tools: await withTimeout(world.listTools(), WORLD_CALL_TIMEOUT_MS, "the live world's tool list") });
       }
       if (req.method === "POST" && req.url === "/world/call") {
         const productId = String(body.product_id);
         const tool = String(body.tool);
-        const world = await this.#world(productId);
+        const world = await withTimeout(this.#world(productId), WORLD_CALL_TIMEOUT_MS, "connecting to the live world");
+        const started = Date.now();
         try {
-          const result = await world.call(tool, (body.args ?? {}) as Record<string, unknown>);
-          this.#options.log(`desk ${productId}: live world ${tool}`);
+          const result = await withTimeout(world.call(tool, (body.args ?? {}) as Record<string, unknown>), WORLD_CALL_TIMEOUT_MS, `live world ${tool}`);
+          this.#options.log(`desk ${productId}: live world ${tool} in ${Date.now() - started} ms`);
           return answer(200, { result });
         } catch (err) {
           this.#options.log(`desk ${productId}: live world ${tool} failed (${errorMessage(err)})`);

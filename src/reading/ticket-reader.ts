@@ -149,7 +149,7 @@ export function modelReader(options: ModelReaderOptions): TicketReader {
             },
           ],
         }),
-        signal: AbortSignal.timeout(options.timeoutMs ?? 20_000),
+        signal: AbortSignal.timeout(options.timeoutMs ?? 12_000),
       });
       if (!response.ok) throw new Error(`the model answered HTTP ${response.status}`);
       const body = (await response.json()) as { choices?: Array<{ message?: { content?: string | null } }> };
@@ -192,13 +192,14 @@ export function readerChain(readers: TicketReader[], log: (line: string) => void
     async read(ticket) {
       let lastError: unknown;
       for (const reader of readers) {
+        const started = Date.now();
         try {
           const reading = await reader.read(ticket);
-          log(`reader ${reader.name}: read ticket ${ticket.ticketId}`);
+          log(`reader ${reader.name}: read ticket ${ticket.ticketId} in ${Date.now() - started} ms`);
           return reading;
         } catch (err) {
           lastError = err;
-          log(`reader ${reader.name}: could not read ticket ${ticket.ticketId} (${errorMessage(err)}); trying the next reader`);
+          log(`reader ${reader.name}: could not read ticket ${ticket.ticketId} after ${Date.now() - started} ms (${errorMessage(err)}); trying the next reader`);
         }
       }
       throw new Error(`no reader could read ticket ${ticket.ticketId}: ${errorMessage(lastError)}`);

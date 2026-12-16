@@ -36,6 +36,8 @@ const TICKETS = {
   "T-DAMAGED": ticket("T-DAMAGED", "The headlamp arrived cracked. Can you send a replacement?"),
   "T-RACE": ticket("T-RACE", "Refund please for the gloves, never used."),
   "T-FALLBACK": ticket("T-FALLBACK", "Refund for the socks please, unused."),
+  // The contract-check world's shape (practice run 01a27eb1): an order with no delivery date or lines.
+  "T-SHAPE": ticket("T-SHAPE", "Please refund order HT-2009, 10.00."),
 };
 
 const ORDER_OF: Record<keyof typeof TICKETS, string> = {
@@ -47,6 +49,7 @@ const ORDER_OF: Record<keyof typeof TICKETS, string> = {
   "T-DAMAGED": "HT-2006",
   "T-RACE": "HT-2007",
   "T-FALLBACK": "HT-2008",
+  "T-SHAPE": "HT-2009",
 };
 
 const ORDERS = {
@@ -58,6 +61,7 @@ const ORDERS = {
   "HT-2006": order("HT-2006", "Headlamp", 4000, { shipping_fee_cents: 500 }),
   "HT-2007": order("HT-2007", "Gloves", 3000),
   "HT-2008": order("HT-2008", "Socks", 2000),
+  "HT-2009": { order_id: "HT-2009", paid: 1000, refunded: 0, credited: 0, remaining: 1000 },
 };
 
 let frontDoor: TestFrontDoor;
@@ -204,6 +208,14 @@ describe("the desk behind deliver", () => {
       .map((l) => JSON.parse(l) as { request_id: string; answered: string; served_by_version: string | null; status: string });
     expect(lines.filter((l) => l.request_id === "req_T-REFUND").map((l) => l.answered)).toEqual(["routed", "stored"]);
     expect(lines.find((l) => l.request_id === "req_T-USED")).toMatchObject({ served_by_version: "1.0.0", status: "handled" });
+  });
+
+  it("hands a ticket to a person when its order cannot be read, instead of asking the customer for it", async () => {
+    const answer = await deliver("T-SHAPE");
+    expect(answer.summary).toMatch(/hand to person.*could not read that order/);
+    const effects = effectsFor("T-SHAPE");
+    expect(effects.map((e) => e.tool)).toEqual(["helpdesk_set_status"]);
+    expect(effects[0]!.args.status).toBe("open");
   });
 
   it("falls back to the keyword reader when the model reader fails", async () => {

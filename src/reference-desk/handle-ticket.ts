@@ -124,6 +124,7 @@ export class TicketDesk {
     const ticket = normaliseTicket(await world.run("getTicket", { ticket_id: ticketId }), ticketId);
     const orderId = str(delivery.payload.order_id) ?? ticket.orderId;
     const order = orderId ? await world.firstAnswer("getOrder", { order_id: orderId }, normaliseOrder) : null;
+    let unreadableOrder: string | undefined;
 
     const reading = await services.read({
       ticketId,
@@ -134,6 +135,12 @@ export class TicketDesk {
     });
     // The delivery names the order; that identifies it even when the customer's words do not (R9 is about the customer).
     if (order && reading.orderNumber !== order.orderId && orderId === order.orderId) reading.orderNumber = order.orderId;
+    // The ticket names an order the desk could not read (missing, or a shape it does not know): that is not the
+    // customer failing to identify it (R9), so a person looks rather than the customer being asked again.
+    if (orderId && !order) {
+      reading.confident = false;
+      unreadableOrder = orderId;
+    }
 
     const policy = governingPolicy(this.#options.policies ?? [POLICY_V1], ticket.openedAt ?? delivery.virtual_now);
     const input: DecisionInput = {
@@ -143,7 +150,10 @@ export class TicketDesk {
       policy,
       virtualNow: delivery.virtual_now,
     };
-    const decision = safeDecide(input);
+    const decided = safeDecide(input);
+    const decision = unreadableOrder
+      ? { ...decided, note: `The ticket names order ${unreadableOrder}, but the desk could not read that order (no delivery date or item lines); a person should look.` }
+      : decided;
 
     if (decision.needsApproval) {
       // Ticket 08 brings approvals; until then money above the limit is not moved.

@@ -88,6 +88,6 @@ describe("the reader chain", () => {
     const lines: string[] = [];
     const chain = readerChain([modelReader({ apiKey: "k", fetch: modelAnswer("", 503) }), keywordReader], (l) => lines.push(l));
     expect(await chain.read(ticket("Refund please, never worn."))).toMatchObject({ wantedOutcome: "refund", condition: "unused" });
-    expect(lines.join("\n")).toMatch(/could not read ticket T-1 \(the model answered HTTP 503\)/);
+    expect(lines.join("\n")).toMatch(/could not read ticket T-1 after \d+ ms \(the model answered HTTP 503\)/);
   });
 });

@@ -92,7 +92,7 @@ function servicesFromEnv(productId: string): DeskServicesClient | undefined {
       method: "POST",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(40_000),
+      signal: AbortSignal.timeout(25_000),
     });
     const answer = (await response.json()) as Record<string, unknown>;
     if (typeof answer.error === "string") throw new Error(answer.error);
