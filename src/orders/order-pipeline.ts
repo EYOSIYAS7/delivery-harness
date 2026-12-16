@@ -78,9 +78,9 @@ export class OrderPipeline {
   }
 
   submit(input: SubmitOrderInput): SubmitAnswer {
-    const productId = input.product_id ?? newProductId(input.client_name, input.order_id);
+    const productId = input.product_id ?? newProductId(input.client_name, input.run_id, input.order_id);
     const isNew = this.#options.store.insertIfNew(input, productId);
-    const order = this.#options.store.get(input.order_id);
+    const order = this.#options.store.getInRun(input.run_id, input.order_id);
     if (!order) throw new Error(`order ${input.order_id} was not recorded`);
     if (isNew) {
       this.#options.log(`order ${order.orderId}: accepted (${order.kind}, product ${order.productId})`);
@@ -117,9 +117,10 @@ export class OrderPipeline {
   }
 
   #start(order: Order): void {
-    if (this.#running.has(order.orderId) || this.#stopping) return;
-    const run = this.#run(order).finally(() => this.#running.delete(order.orderId));
-    this.#running.set(order.orderId, run);
+    const key = `${order.runId}\n${order.orderId}`;
+    if (this.#running.has(key) || this.#stopping) return;
+    const run = this.#run(order).finally(() => this.#running.delete(key));
+    this.#running.set(key, run);
   }
 
   async #run(order: Order): Promise<void> {
@@ -129,7 +130,7 @@ export class OrderPipeline {
     if (!order.world.mcp_url.startsWith("https://")) {
       // Check contract sends a synthetic world: answer the order plainly, and never call it.
       log(`order ${order.orderId}: no reachable world (mcp_url is not https); not started`);
-      store.update(order.orderId, { state: "failed", stage: null, note: NO_WORLD_NOTE });
+      store.update(order, { state: "failed", stage: null, note: NO_WORLD_NOTE });
       return;
     }
     let world: WorldClient | undefined;
@@ -140,14 +141,14 @@ export class OrderPipeline {
       for (const stage of this.#options.stagesFor(order.kind)) {
         last = await this.#runStage(order, stage, world);
         if (last.outcome === "failed") {
-          store.update(order.orderId, { state: "failed", stage: stage.name, note: last.note });
+          store.update(order, { state: "failed", stage: stage.name, note: last.note });
           return;
         }
       }
       if (last?.release !== undefined) {
-        store.update(order.orderId, { state: "live", stage: null, note: last.note, release: last.release });
+        store.update(order, { state: "live", stage: null, note: last.note, release: last.release });
       } else {
-        store.update(order.orderId, {
+        store.update(order, {
           state: "failed",
           stage: null,
           note: `${last ? `${last.note} ` : ""}The harness has no stage yet that builds and releases this kind of order.`,
@@ -160,7 +161,7 @@ export class OrderPipeline {
       }
       const message = errorMessage(err);
       log(`order ${order.orderId}: failed (${message})`);
-      store.update(order.orderId, { state: "failed", stage: store.get(order.orderId)?.stage ?? null, note: message });
+      store.update(order, { state: "failed", stage: store.getInRun(order.runId, order.orderId)?.stage ?? null, note: message });
     } finally {
       await world?.close().catch(() => {});
     }
@@ -176,7 +177,7 @@ export class OrderPipeline {
   }
 
   async #runStage(order: Order, stage: Stage, world: WorldClient): Promise<StageResult> {
-    this.#options.store.update(order.orderId, { state: stage.state, stage: stage.name, note: `${stage.name} running` });
+    this.#options.store.update(order, { state: stage.state, stage: stage.name, note: `${stage.name} running` });
     const startedAt = new Date();
     let result: StageResult;
     try {
@@ -209,13 +210,14 @@ export const NO_WORLD_NOTE =
   "No reachable world: world.mcp_url is not an https address (a contract-check order), so no stage was run and the world was not called.";
 
 /** A readable product id, the same for the same order every time. */
-export function newProductId(clientName: string, orderId: string): string {
+/** A product per run: Sim Hours reuses `order_id` across runs of a scenario (ADR 0007). */
+export function newProductId(clientName: string, runId: string, orderId: string): string {
   const slug = clientName
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  const hash = createHash("sha256").update(orderId).digest("hex").slice(0, 8);
+  const hash = createHash("sha256").update(`${runId}\n${orderId}`).digest("hex").slice(0, 8);
   return `${slug || "product"}-${hash}`;
 }
 

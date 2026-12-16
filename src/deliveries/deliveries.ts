@@ -1,3 +1,4 @@
+import { ensureTable } from "../state-tables.js";
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { errorMessage } from "../errors.js";
@@ -40,7 +41,7 @@ export interface DeliveriesOptions {
 }
 
 /**
- * Deliveries: each `request_id` is routed at most once to the product's live version, and its first
+ * Deliveries: each `request_id` of a product is routed at most once to the product's live version, and its first
  * answer is stored in the harness store. The same `request_id` again gets the stored answer; one that
  * arrives while the first attempt runs waits for it. An attempt that fails before answering stores
  * nothing, so a retry routes again (ticket 09 brings pending jobs for that).
@@ -51,25 +52,30 @@ export class Deliveries {
 
   constructor(options: DeliveriesOptions) {
     this.#options = options;
-    options.db.exec(`
-      CREATE TABLE IF NOT EXISTS deliveries (
-        request_id   TEXT PRIMARY KEY,
+    ensureTable(
+      options.db,
+      "deliveries",
+      `CREATE TABLE deliveries (
+        request_id   TEXT NOT NULL,
         product_id   TEXT NOT NULL,
         kind         TEXT NOT NULL,
         virtual_now  TEXT NOT NULL,
         answer_json  TEXT NOT NULL,
-        received_at  TEXT NOT NULL
-      );
-    `);
+        received_at  TEXT NOT NULL,
+        PRIMARY KEY (product_id, request_id)
+      )`,
+    );
   }
 
   async deliver(input: DeliverInput): Promise<DeliverAnswer> {
-    const stored = this.#stored(input.request_id);
+    // Per product, so per run: Sim Hours reuses request ids across runs of a scenario (ADR 0007).
+    const key = `${input.product_id}\n${input.request_id}`;
+    const stored = this.#stored(input.product_id, input.request_id);
     if (stored) {
       this.#options.log(`deliver ${input.request_id}: repeat, answered from storage`);
       return stored;
     }
-    const running = this.#inFlight.get(input.request_id);
+    const running = this.#inFlight.get(key);
     if (running) {
       this.#options.log(`deliver ${input.request_id}: repeat while the first attempt runs; waiting for it`);
       return running;
@@ -78,11 +84,11 @@ export class Deliveries {
       this.#store(input, answer);
       return answer;
     });
-    this.#inFlight.set(input.request_id, attempt);
+    this.#inFlight.set(key, attempt);
     try {
       return await attempt;
     } finally {
-      this.#inFlight.delete(input.request_id);
+      this.#inFlight.delete(key);
     }
   }
 
@@ -118,8 +124,10 @@ export class Deliveries {
     };
   }
 
-  #stored(requestId: string): DeliverAnswer | undefined {
-    const row = this.#options.db.prepare("SELECT answer_json FROM deliveries WHERE request_id = ?").get(requestId) as
+  #stored(productId: string, requestId: string): DeliverAnswer | undefined {
+    const row = this.#options.db
+      .prepare("SELECT answer_json FROM deliveries WHERE product_id = ? AND request_id = ?")
+      .get(productId, requestId) as
       | { answer_json: string }
       | undefined;
     return row && (JSON.parse(row.answer_json) as DeliverAnswer);

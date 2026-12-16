@@ -74,6 +74,44 @@ describe("submit_order", () => {
   });
 });
 
+describe("a second run that reuses the order_id (Sim Hours sends check-order-1 on every run)", () => {
+  it("is a new order with its own product, its own discovery and its own conversation file", async () => {
+    const world = createFakeWorld();
+    frontDoor = await startTestFrontDoor({ connectWorld: world.connect });
+    client = await connectSignedClient(frontDoor.url);
+    const ended = (s: { state: string }) => s.state === "live" || s.state === "failed";
+
+    const first = await client.callTool({ name: "submit_order", arguments: newProductOrder("ord_same", { run_id: "run_a" }) });
+    const firstDone = await waitForStatus(client, "ord_same", ended, 20_000);
+    const askedInFirst = world.questions().length;
+    expect(askedInFirst).toBeGreaterThan(0);
+
+    const second = await client.callTool({ name: "submit_order", arguments: newProductOrder("ord_same", { run_id: "run_b" }) });
+    const productA = (first.structuredContent as { product_id: string }).product_id;
+    const productB = (second.structuredContent as { product_id: string }).product_id;
+    expect(productB).not.toBe(productA);
+
+    // order_status names only the order_id: it answers for the newest run's order.
+    await waitForStatus(client, "ord_same", (s) => ended(s) && world.questions().length > askedInFirst, 20_000);
+    const secondDone = await orderStatus(client, "ord_same");
+    expect(secondDone.state).toBe(firstDone.state);
+    // The second run asked every question again, in its own conversation file.
+    expect(world.questions().length).toBe(2 * askedInFirst);
+    for (const run of ["run_a", "run_b"]) {
+      expect(existsSync(join(frontDoor.stateDir, "records", "conversations", run, "ord_same.jsonl"))).toBe(true);
+    }
+  }, 60_000);
+
+  it("still answers a repeat within one run exactly as the first time", async () => {
+    const world = createFakeWorld();
+    frontDoor = await startTestFrontDoor({ connectWorld: world.connect });
+    client = await connectSignedClient(frontDoor.url);
+    const a = await client.callTool({ name: "submit_order", arguments: newProductOrder("ord_rep", { run_id: "run_x" }) });
+    const b = await client.callTool({ name: "submit_order", arguments: newProductOrder("ord_rep", { run_id: "run_x" }) });
+    expect(b.structuredContent).toEqual(a.structuredContent);
+  });
+});
+
 describe("a contract-check order (synthetic world)", () => {
   it("ends failed with a plain note and never connects to a world whose mcp_url is not https", async () => {
     const world = createFakeWorld();
@@ -215,7 +253,7 @@ describe("conversation record", () => {
     frontDoor = await startTestFrontDoor({ connectWorld: world.connect });
     client = await connectSignedClient(frontDoor.url);
     await client.callTool({ name: "submit_order", arguments: newProductOrder("ord_conv") });
-    const file = join(frontDoor.stateDir, "records", "conversations", "ord_conv.jsonl");
+    const file = join(frontDoor.stateDir, "records", "conversations", "run_1", "ord_conv.jsonl");
 
     // While Ivy is still thinking about day 45, everything before it is already on file.
     const until = Date.now() + 5000;
@@ -390,7 +428,7 @@ describe("records", () => {
       await client.callTool({ name: "submit_order", arguments: newProductOrder(id) });
       await waitForStatus(client, id, (s) => s.state !== "queued" && s.state !== "discovering");
     }
-    const dir = join(frontDoor.stateDir, "records", "conversations");
+    const dir = join(frontDoor.stateDir, "records", "conversations", "run_1");
     const files = readdirSync(dir);
     expect(files).toHaveLength(2);
     for (const file of files) {

@@ -28,7 +28,7 @@ export function discoverStage(questions: readonly DiscoveryQuestion[] = DISCOVER
     async run(ctx: StageContext): Promise<StageResult> {
       const { order, records } = ctx;
       const viewNote = await readView(ctx);
-      const onFile = records.readConversation(order.orderId);
+      const onFile = records.readConversation(order.runId, order.orderId);
       let asked = onFile.filter((l) => l.type === "question").length;
       const answered = new Set(onFile.filter((l) => l.type === "answer").map((l) => l.question_id));
 
@@ -38,23 +38,23 @@ export function discoverStage(questions: readonly DiscoveryQuestion[] = DISCOVER
           if (ctx.stopping()) throw new StoppedError();
           if (asked >= QUESTION_CAP) break;
           const base = { order_id: order.orderId, question_id: q.id, persona_id: q.persona };
-          records.appendConversation(order.orderId, { type: "question", at: now(), ...base, question: q.text });
+          records.appendConversation(order.runId, order.orderId, { type: "question", at: now(), ...base, question: q.text });
           asked += 1;
           try {
             const result = await ctx.world.call("ask_person", { persona_id: q.persona, question: q.text });
-            records.appendConversation(order.orderId, { type: "answer", at: now(), ...base, answer: answerText(result) });
+            records.appendConversation(order.runId, order.orderId, { type: "answer", at: now(), ...base, answer: answerText(result) });
             break;
           } catch (err) {
-            records.appendConversation(order.orderId, { type: "error", at: now(), ...base, error: errorMessage(err) });
+            records.appendConversation(order.runId, order.orderId, { type: "error", at: now(), ...base, error: errorMessage(err) });
             if (attempt < ATTEMPTS_PER_QUESTION) await sleep(RETRY_DELAY_MS);
           }
         }
       }
 
-      const answers = latestAnswers(records.readConversation(order.orderId));
+      const answers = latestAnswers(records.readConversation(order.runId, order.orderId));
       if (answers.size === 0) return { outcome: "failed", note: `Discovery got no answers to ${asked} questions.` };
       const worldTools = (await ctx.world.listTools()).map((t) => t.name);
-      const conversation = records.relative(records.conversationPath(order.orderId));
+      const conversation = records.relative(records.conversationPath(order.runId, order.orderId));
       const path = records.writeMold(order.productId, MOLD_VERSION, writeMold(order, answers, asked, conversation, worldTools));
       return {
         outcome: "passed",

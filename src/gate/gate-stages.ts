@@ -90,7 +90,7 @@ const failed = (note: string): StageResult => ({ outcome: "failed", note });
  */
 async function withdrawUnfinishedRelease({ versions, desks }: GateOptions, ctx: StageContext): Promise<void> {
   const { productId, orderId } = ctx.order;
-  const version = versions.versionOf(orderId);
+  const version = versions.versionOf(productId, orderId);
   if (version === undefined || versions.live(productId) !== version) return;
   versions.setLive(productId, undefined);
   await desks.stop(productId, version);

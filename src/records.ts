@@ -3,7 +3,7 @@ import { dirname, join, relative } from "node:path";
 
 /**
  * The harness's records on disk, appended as things happen:
- * `ledger/<product_id>.jsonl` (one line per stage run), `conversations/<order_id>.jsonl`
+ * `ledger/<product_id>.jsonl` (one line per stage run), `conversations/<run_id>/<order_id>.jsonl`
  * (every discovery question and answer), `molds/<product_id>/<version>.md`,
  * `world/<run_id>/<name>.json` (what the world answered: its tool lists, `view`, the smoke test's reads;
  * never a token or URL), `webhooks/<product_id>.jsonl` (each verified webhook to the app) and
@@ -16,8 +16,9 @@ export class Records {
     return join(this.dir, "ledger", `${safeName(productId)}.jsonl`);
   }
 
-  conversationPath(orderId: string): string {
-    return join(this.dir, "conversations", `${safeName(orderId)}.jsonl`);
+  /** Per run: Sim Hours reuses `order_id` across runs, and each run's discovery asks afresh (ADR 0007). */
+  conversationPath(runId: string, orderId: string): string {
+    return join(this.dir, "conversations", safeName(runId), `${safeName(orderId)}.jsonl`);
   }
 
   moldPath(productId: string, moldVersion: string): string {
@@ -62,12 +63,12 @@ export class Records {
     appendJsonLine(this.ledgerPath(productId), line);
   }
 
-  appendConversation(orderId: string, line: ConversationLine): void {
-    appendJsonLine(this.conversationPath(orderId), line);
+  appendConversation(runId: string, orderId: string, line: ConversationLine): void {
+    appendJsonLine(this.conversationPath(runId, orderId), line);
   }
 
-  readConversation(orderId: string): ConversationLine[] {
-    return readJsonLines(this.conversationPath(orderId)) as ConversationLine[];
+  readConversation(runId: string, orderId: string): ConversationLine[] {
+    return readJsonLines(this.conversationPath(runId, orderId)) as ConversationLine[];
   }
 
   writeMold(productId: string, moldVersion: string, markdown: string): string {

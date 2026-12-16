@@ -1,3 +1,4 @@
+import { ensureTable } from "../state-tables.js";
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 
@@ -58,15 +59,20 @@ interface OrderRow {
   release_json: string | null;
 }
 
-/** Orders keyed by `order_id`, in the harness state store. */
+/**
+ * Orders keyed by `run_id` and `order_id`, in the harness state store (ADR 0007): Sim Hours sends the
+ * same `order_id` on every run of a scenario, and each run is a new order.
+ */
 export class OrderStore {
   readonly #db: DatabaseSync;
 
   constructor(db: DatabaseSync) {
     this.#db = db;
-    db.exec(`
-      CREATE TABLE IF NOT EXISTS orders (
-        order_id      TEXT PRIMARY KEY,
+    ensureTable(
+      db,
+      "orders",
+      `CREATE TABLE orders (
+        order_id      TEXT NOT NULL,
         run_id        TEXT NOT NULL,
         kind          TEXT NOT NULL,
         product_id    TEXT NOT NULL,
@@ -79,12 +85,13 @@ export class OrderStore {
         note          TEXT NOT NULL,
         release_json  TEXT,
         received_at   TEXT NOT NULL,
-        updated_at    TEXT NOT NULL
-      );
-    `);
+        updated_at    TEXT NOT NULL,
+        PRIMARY KEY (run_id, order_id)
+      )`,
+    );
   }
 
-  /** Record the order unless its `order_id` is already known. True when this call recorded it. */
+  /** Record the order unless this run already sent its `order_id`. True when this call recorded it. */
   insertIfNew(input: SubmitOrderInput, productId: string): boolean {
     const now = new Date().toISOString();
     const result = this.#db
@@ -129,8 +136,19 @@ export class OrderStore {
     return row?.product_id;
   }
 
+  /** The newest run's order with this id: `order_status` names only the `order_id`. */
   get(orderId: string): Order | undefined {
-    const row = this.#db.prepare("SELECT * FROM orders WHERE order_id = ?").get(orderId) as OrderRow | undefined;
+    const row = this.#db
+      .prepare("SELECT * FROM orders WHERE order_id = ? ORDER BY received_at DESC, rowid DESC LIMIT 1")
+      .get(orderId) as OrderRow | undefined;
+    return row && fromRow(row);
+  }
+
+  /** One run's order. */
+  getInRun(runId: string, orderId: string): Order | undefined {
+    const row = this.#db.prepare("SELECT * FROM orders WHERE run_id = ? AND order_id = ?").get(runId, orderId) as
+      | OrderRow
+      | undefined;
     return row && fromRow(row);
   }
 
@@ -142,11 +160,11 @@ export class OrderStore {
     return rows.map(fromRow);
   }
 
-  update(orderId: string, change: { state: OrderState; stage: string | null; note: string; release?: unknown }): void {
+  update(order: { runId: string; orderId: string }, change: { state: OrderState; stage: string | null; note: string; release?: unknown }): void {
     this.#db
       .prepare(
         `UPDATE orders SET state = ?, stage = ?, note = ?, release_json = COALESCE(?, release_json), updated_at = ?
-          WHERE order_id = ?`,
+          WHERE run_id = ? AND order_id = ?`,
       )
       .run(
         change.state,
@@ -154,7 +172,8 @@ export class OrderStore {
         change.note,
         change.release === undefined ? null : JSON.stringify(change.release),
         new Date().toISOString(),
-        orderId,
+        order.runId,
+        order.orderId,
       );
   }
 }

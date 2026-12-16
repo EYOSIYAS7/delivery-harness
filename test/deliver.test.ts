@@ -103,6 +103,30 @@ describe("deliver", () => {
     expect(routed("req_4")).toBe(1);
   });
 
+  it("routes a request_id again when a later run (a new product) sends it", async () => {
+    await deliver(delivery("req_reused"));
+    const submitted = await client.callTool({
+      name: "submit_order",
+      arguments: {
+        order_id: "ord_deliver",
+        run_id: "run_deliver_2",
+        kind: "new_product",
+        client_name: "Halden Trail",
+        request_text: "A returns desk.",
+        world: { mcp_url: WORLD_URL, factory_token: FACTORY_TOKEN, app_token: APP_TOKEN, expires_at: "2026-12-17T00:00:00Z" },
+        virtual_now: "2026-12-13T23:00:00Z",
+      },
+    });
+    const secondProduct = (submitted.structuredContent as { product_id: string }).product_id;
+    expect(secondProduct).not.toBe(productId);
+    const status = await waitForStatus(client, "ord_deliver", (s) => s.state === "live" || s.state === "failed", 20_000);
+    expect(status.state).toBe("live");
+
+    const answer = await deliver(delivery("req_reused", { product_id: secondProduct }));
+    expect(answer).toMatchObject({ request_id: "req_reused", status: "deferred", served_by_version: "1.0.0" });
+    expect(routed("req_reused")).toBe(2);
+  }, 30_000);
+
   it("rejects a delivery for a product the harness does not know, with a reason", async () => {
     const answer = await deliver(delivery("req_5", { product_id: "made-up-product" }));
     expect(answer).toEqual({ request_id: "req_5", status: "rejected", summary: expect.stringMatching(/no live version/i) });

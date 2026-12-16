@@ -1,3 +1,4 @@
+import { ensureTable } from "../state-tables.js";
 import type { DatabaseSync } from "node:sqlite";
 
 /**
@@ -10,33 +11,42 @@ export class VersionStore {
 
   constructor(db: DatabaseSync) {
     this.#db = db;
-    db.exec(`
-      CREATE TABLE IF NOT EXISTS versions (
+    ensureTable(
+      db,
+      "versions",
+      `CREATE TABLE versions (
         product_id  TEXT NOT NULL,
         version     TEXT NOT NULL,
         number      INTEGER NOT NULL,
-        order_id    TEXT NOT NULL UNIQUE,
+        order_id    TEXT NOT NULL,
         commit_sha  TEXT NOT NULL,
         created_at  TEXT NOT NULL,
-        PRIMARY KEY (product_id, version)
-      );
-      CREATE TABLE IF NOT EXISTS live_versions (
+        PRIMARY KEY (product_id, version),
+        UNIQUE (product_id, order_id)
+      )`,
+    );
+    ensureTable(
+      db,
+      "live_versions",
+      `CREATE TABLE live_versions (
         product_id  TEXT PRIMARY KEY,
         version     TEXT NOT NULL,
         updated_at  TEXT NOT NULL
-      );
-    `);
+      )`,
+    );
   }
 
-  /** The version an order was given, if it has reached deploy. */
-  versionOf(orderId: string): string | undefined {
-    const row = this.#db.prepare("SELECT version FROM versions WHERE order_id = ?").get(orderId) as { version: string } | undefined;
+  /** The version a product's order was given, if it has reached deploy. */
+  versionOf(productId: string, orderId: string): string | undefined {
+    const row = this.#db.prepare("SELECT version FROM versions WHERE product_id = ? AND order_id = ?").get(productId, orderId) as
+      | { version: string }
+      | undefined;
     return row?.version;
   }
 
   /** The version an order builds: the one it was given before (after a restart), else the product's next. */
   versionFor(productId: string, orderId: string, commit: string): string {
-    const known = this.versionOf(orderId);
+    const known = this.versionOf(productId, orderId);
     if (known) return known;
     const { next } = this.#db
       .prepare("SELECT COALESCE(MAX(number), 0) + 1 AS next FROM versions WHERE product_id = ?")
