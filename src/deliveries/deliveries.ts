@@ -98,6 +98,32 @@ export class Deliveries {
     }
   }
 
+  /**
+   * Hand an app event (an `approval.decided` webhook) to the product's live version. The webhook is
+   * acknowledged at once (Sim Hours wants 2xx within 10 s); the desk settles it in the background and
+   * deduplicates it itself (on the approval), so a retried or duplicate webhook changes nothing.
+   */
+  forwardEvent(productId: string, event: { type: string | null; data: unknown; webhookId: string }): void {
+    const { versions, desks, log } = this.#options;
+    const version = versions.live(productId);
+    const url = version && desks.url(productId, version);
+    if (!version || !url) {
+      log(`webhook ${productId}: ${event.type ?? "event"} not handed on, no live version is running`);
+      return;
+    }
+    fetch(`${url}/event`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ type: event.type ?? "", data: event.data ?? {}, webhook_id: event.webhookId }),
+      signal: AbortSignal.timeout(DESK_TIMEOUT_MS),
+    })
+      .then(async (response) => {
+        const answer = (await response.json().catch(() => ({}))) as { status?: string; summary?: string; error?: string };
+        log(`webhook ${productId}: ${event.type ?? "event"} ${event.webhookId} → ${version}: ${answer.status ?? response.status} ${answer.summary ?? answer.error ?? ""}`.slice(0, 600));
+      })
+      .catch((err: unknown) => log(`webhook ${productId}: ${event.type ?? "event"} ${event.webhookId} → ${version} failed (${errorMessage(err)})`));
+  }
+
   #record(input: DeliverInput, answer: DeliverAnswer, answered: DeliveryLine["answered"]): DeliverAnswer {
     this.#line(input, { served_by_version: answer.served_by_version ?? null, status: answer.status }, answered);
     return answer;

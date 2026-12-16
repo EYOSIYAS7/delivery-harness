@@ -26,6 +26,8 @@ export interface RelayOptions {
   records: Records;
   db: DatabaseSync;
   log: (line: string) => void;
+  /** Hands a recorded webhook (e.g. `approval.decided`) to the app. */
+  onWebhook?: (productId: string, event: { type: string | null; data: unknown; webhookId: string }) => void;
   /** Test hook: how long a poll waits. */
   waitS?: number;
 }
@@ -173,7 +175,9 @@ export class RelayConnection {
       case "webhook": {
         const webhook = extractWebhook(item);
         const productId = webhook.productId ?? (webhook.runId ? this.#options.orders.productOfRun(webhook.runId) : undefined);
-        recordWebhook(this.#options.records, this.#options.log, productId ?? "unknown-product", webhook.webhookId, parseEnvelope(webhook.envelope));
+        const event = parseEnvelope(webhook.envelope);
+        recordWebhook(this.#options.records, this.#options.log, productId ?? "unknown-product", webhook.webhookId, event);
+        if (productId) this.#options.onWebhook?.(productId, { type: event.type, data: event.data, webhookId: webhook.webhookId });
         return { output: { received: true } };
       }
       default:

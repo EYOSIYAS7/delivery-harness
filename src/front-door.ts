@@ -143,7 +143,7 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
   });
 
   // The app's webhook URL: events from the world, signed with that product's order's webhook secret.
-  // Acting on them is ticket 08; for now each verified event is recorded and acknowledged.
+  // Each verified event is recorded, acknowledged at once, and handed to the live version (ticket 08).
   app.post("/webhooks/:productId", async (c) => {
     const productId = c.req.param("productId");
     const secret = orderStore.webhookSecretOf(productId);
@@ -160,7 +160,9 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
       log(`webhook ${productId}: refused unsigned or badly signed webhook (${check.reason})`);
       return c.json({ error: "invalid webhook signature" }, 401);
     }
-    recordWebhook(records, log, productId, check.webhookId, parseRawEnvelope(rawBody));
+    const event = parseRawEnvelope(rawBody);
+    recordWebhook(records, log, productId, check.webhookId, event);
+    deliveries.forwardEvent(productId, { type: event.type, data: event.data, webhookId: check.webhookId });
     return c.json({ received: true });
   });
 
@@ -180,7 +182,15 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
   orders.resumeUnfinished();
 
   const relay = options.relay
-    ? new RelayConnection({ ...options.relay, tools, orders: orderStore, records, db, log })
+    ? new RelayConnection({
+        ...options.relay,
+        tools,
+        orders: orderStore,
+        records,
+        db,
+        log,
+        onWebhook: (productId, event) => deliveries.forwardEvent(productId, event),
+      })
     : undefined;
   relay?.start();
 

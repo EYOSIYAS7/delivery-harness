@@ -13,7 +13,7 @@ import { parseArgs } from "node:util";
 import type { WorldTool } from "../world/world-client.js";
 import type { TicketReading } from "./decide.js";
 import { checkDecisions } from "./decision-examples.js";
-import { TicketDecisions, TicketDesk, type Delivery, type DeskServicesClient } from "./handle-ticket.js";
+import { TicketDecisions, TicketDesk, type AppEvent, type Delivery, type DeskServicesClient } from "./handle-ticket.js";
 import { openProductStore } from "./product-store.js";
 
 const SCAFFOLDING = "Interim reference desk: hand-written scaffolding in the harness repository, not a harness-built product.";
@@ -35,7 +35,7 @@ if (positionals[0] === "check") {
   }
   const db = openProductStore(store, version);
   const services = servicesFromEnv(product);
-  const desk = services ? new TicketDesk({ services, decisions: new TicketDecisions(db), version }) : undefined;
+  const desk = services ? new TicketDesk({ productId: product, services, decisions: new TicketDecisions(db), version }) : undefined;
 
   const server = createServer((req, res) => {
     if (req.method === "GET" && req.url === "/health") {
@@ -53,6 +53,19 @@ if (positionals[0] === "check") {
         .catch(() => {
           res.writeHead(400, { "content-type": "application/json" });
           res.end(JSON.stringify({ error: "the delivery is not JSON" }));
+        });
+      return;
+    }
+    if (req.method === "POST" && req.url === "/event") {
+      readJson(req)
+        .then(async (event) => {
+          const answer = desk ? await desk.event(event as AppEvent) : { status: "deferred", summary: "The desk has no services; the event was not acted on." };
+          res.writeHead(200, { "content-type": "application/json" });
+          res.end(JSON.stringify(answer));
+        })
+        .catch((err: unknown) => {
+          res.writeHead(500, { "content-type": "application/json" });
+          res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }));
         });
       return;
     }

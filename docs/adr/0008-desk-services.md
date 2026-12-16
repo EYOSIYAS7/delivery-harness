@@ -27,7 +27,12 @@ call a real model.
   to a person (not R9's "ask the customer").
 - One ticket decision per ticket in the product store (`ticket_decisions`); state-changing calls carry
   `<product>:k1:<action>:<ticket>:<line>` keys, never a request id or webhook id.
-- Above the approval limit (R10) no money moves and the delivery answers `deferred` until ticket 08.
+- Above the approval limit (R10) the desk calls `teamchat_request_approval` (channel `refund-approvals`,
+  then `#refund-approvals` if that is unknown), notes the ticket, stores the decision as a pending approval
+  and answers `deferred`. `approval.decided` arrives as a webhook (relay item or `/webhooks/<product>`,
+  acknowledged at once and handed to the live version's `POST /event`) or as a delivery; approved carries the
+  stored decision out, rejected hands the ticket to a person. Duplicates are settled once, by approval id.
+- Before any side effect the desk claims the ticket in the shared product store (`ticket_claims`, 90 s lease).
 
 Practice run 01a27eb1: Nemotron Ultra with thinking timed out (20 s) on every ticket; Super and Lightning
 with thinking off answered in under 1 s, so Super with thinking off is the default.

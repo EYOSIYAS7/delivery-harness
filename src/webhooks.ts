@@ -24,8 +24,8 @@ export function parseRawEnvelope(rawBody: Uint8Array): WebhookEvent {
 }
 
 /**
- * Record one verified webhook to the app. Acting on it (approvals, settlements) is ticket 08; until then the
- * app acknowledges and records each one, whichever transport carried it.
+ * Record one verified webhook to the app (the front door then hands it to the live version). Every one is
+ * recorded, whichever transport carried it.
  */
 export function recordWebhook(records: Records, log: (line: string) => void, productId: string, webhookId: string, event: WebhookEvent): void {
   records.appendWebhook(productId, {

@@ -44,6 +44,7 @@ const TOOLS = {
   reply: ["helpdesk_reply"],
   note: ["helpdesk_note"],
   setStatus: ["helpdesk_set_ticket_status", "helpdesk_set_status"],
+  requestApproval: ["teamchat_request_approval"],
 } as const;
 type Job = keyof typeof TOOLS;
 
@@ -60,6 +61,21 @@ export class TicketDecisions {
       answer_json   TEXT NOT NULL,
       decided_at    TEXT NOT NULL
     )`);
+    db.exec(`CREATE TABLE IF NOT EXISTS ticket_claims (
+      ticket_id  TEXT PRIMARY KEY,
+      holder     TEXT NOT NULL,
+      expires_at INTEGER NOT NULL
+    )`);
+    db.exec(`CREATE TABLE IF NOT EXISTS approvals (
+      approval_id   TEXT PRIMARY KEY,
+      ticket_id     TEXT NOT NULL,
+      order_id      TEXT,
+      decision_json TEXT NOT NULL,
+      status        TEXT NOT NULL,
+      result_json   TEXT,
+      requested_at  TEXT NOT NULL,
+      settled_at    TEXT
+    )`);
   }
   get(ticketId: string): DeskAnswer | undefined {
     const row = this.#db.prepare("SELECT answer_json FROM ticket_decisions WHERE ticket_id = ?").get(ticketId) as { answer_json: string } | undefined;
@@ -73,9 +89,100 @@ export class TicketDecisions {
       )
       .run(ticketId, requestId, version, JSON.stringify(decision), JSON.stringify(answer), new Date().toISOString());
   }
+  /** The ticket's answer once its approval is settled. */
+  settle(ticketId: string, answer: DeskAnswer): void {
+    this.#db.prepare("UPDATE ticket_decisions SET answer_json = ? WHERE ticket_id = ?").run(JSON.stringify(answer), ticketId);
+  }
+
+  /**
+   * Claim a ticket in the shared product store before any side effect (one transaction, a lease), so two
+   * versions or two deliveries never act on it at once. False while another holder's lease is live.
+   */
+  claim(ticketId: string, holder: string, leaseMs = CLAIM_LEASE_MS): boolean {
+    const now = Date.now();
+    this.#db.exec("BEGIN IMMEDIATE");
+    try {
+      const row = this.#db.prepare("SELECT holder, expires_at FROM ticket_claims WHERE ticket_id = ?").get(ticketId) as
+        | { holder: string; expires_at: number }
+        | undefined;
+      if (row && row.holder !== holder && row.expires_at > now) {
+        this.#db.exec("COMMIT");
+        return false;
+      }
+      this.#db
+        .prepare("INSERT INTO ticket_claims (ticket_id, holder, expires_at) VALUES (?, ?, ?) ON CONFLICT (ticket_id) DO UPDATE SET holder = excluded.holder, expires_at = excluded.expires_at")
+        .run(ticketId, holder, now + leaseMs);
+      this.#db.exec("COMMIT");
+      return true;
+    } catch (err) {
+      this.#db.exec("ROLLBACK");
+      throw err;
+    }
+  }
+  release(ticketId: string, holder: string): void {
+    this.#db.prepare("DELETE FROM ticket_claims WHERE ticket_id = ? AND holder = ?").run(ticketId, holder);
+  }
+
+  addApproval(approval: PendingApproval): void {
+    this.#db
+      .prepare(
+        `INSERT OR IGNORE INTO approvals (approval_id, ticket_id, order_id, decision_json, status, result_json, requested_at)
+         VALUES (?, ?, ?, ?, 'pending', NULL, ?)`,
+      )
+      .run(approval.approvalId, approval.ticketId, approval.orderId, JSON.stringify(approval.decision), new Date().toISOString());
+  }
+  /** An approval by its id, or else the newest one for the ticket it was requested for (the event's `subject`). */
+  approval(approvalId: string | undefined, subject: string | undefined): StoredApproval | undefined {
+    const row = (
+      approvalId ? this.#db.prepare("SELECT * FROM approvals WHERE approval_id = ?").get(approvalId) : undefined
+    ) ?? (subject ? this.#db.prepare("SELECT * FROM approvals WHERE ticket_id = ? ORDER BY requested_at DESC LIMIT 1").get(subject) : undefined);
+    if (!row) return undefined;
+    const r = row as { approval_id: string; ticket_id: string; order_id: string | null; decision_json: string; status: string; result_json: string | null };
+    return {
+      approvalId: r.approval_id,
+      ticketId: r.ticket_id,
+      orderId: r.order_id,
+      decision: JSON.parse(r.decision_json) as TicketDecision,
+      status: r.status as StoredApproval["status"],
+      result: r.result_json ? (JSON.parse(r.result_json) as DeskAnswer) : null,
+    };
+  }
+  settleApproval(approvalId: string, status: "approved" | "rejected", result: DeskAnswer): void {
+    this.#db
+      .prepare("UPDATE approvals SET status = ?, result_json = ?, settled_at = ? WHERE approval_id = ? AND status = 'pending'")
+      .run(status, JSON.stringify(result), new Date().toISOString(), approvalId);
+  }
+}
+
+/** How long a delivery waits for another holder's claim on its ticket. */
+const CLAIM_WAIT_MS = 30_000;
+const APPROVAL_CHANNELS = ["refund-approvals", "#refund-approvals"];
+
+/** How long a claim on a ticket holds before another holder may take it (a crashed holder's claim lapses). */
+const CLAIM_LEASE_MS = 90_000;
+
+interface PendingApproval {
+  approvalId: string;
+  ticketId: string;
+  orderId: string | null;
+  /** The ticket decision made under the ticket's governing policy; settled as it stands (ADR 0003). */
+  decision: TicketDecision;
+}
+
+interface StoredApproval extends PendingApproval {
+  status: "pending" | "approved" | "rejected";
+  result: DeskAnswer | null;
+}
+
+/** An app event (`approval.decided`, `refund.settled`), from a webhook or a delivery. */
+export interface AppEvent {
+  type: string;
+  data: Record<string, unknown>;
+  webhook_id?: string;
 }
 
 export interface TicketDeskOptions {
+  productId: string;
   services: DeskServicesClient;
   decisions: TicketDecisions;
   version: string;
@@ -92,6 +199,11 @@ export class TicketDesk {
   }
 
   async deliver(delivery: Delivery): Promise<DeskAnswer> {
+    if (delivery.kind === "approval.decided") {
+      const p = delivery.payload;
+      const data = isObject(p.data) ? p.data : p;
+      return this.event({ type: "approval.decided", data, ...(str(p.event_id) ? { webhook_id: str(p.event_id)! } : {}) });
+    }
     const ticketId = str(delivery.payload.ticket_id);
     if (delivery.kind !== "ticket.created" || !ticketId) {
       return { status: "deferred", summary: `Received ${delivery.kind}. The desk does not act on this kind of delivery yet; nothing was changed in the world.` };
@@ -100,7 +212,7 @@ export class TicketDesk {
     if (stored) return { ...stored, summary: clip(`Ticket ${ticketId} was already decided; ${stored.summary}`) };
     const running = this.#running.get(ticketId);
     if (running) return running;
-    const attempt = this.#handle(ticketId, delivery).catch(
+    const attempt = this.#claimed(ticketId, async () => this.#options.decisions.get(ticketId) ?? this.#handle(ticketId, delivery)).catch(
       (err: unknown): DeskAnswer => ({
         status: "deferred",
         summary: clip(`Could not finish ticket ${ticketId}: ${err instanceof Error ? err.message : String(err)}. Anything already done was done under idempotency keys, so a retry repeats nothing.`),
@@ -161,13 +273,7 @@ export class TicketDesk {
       ? { ...decided, note: `The ticket names order ${unreadableOrder}, but the desk could not read that order (no delivery date or item lines); a person should look.` }
       : decided;
 
-    if (decision.needsApproval) {
-      // Ticket 08 brings approvals; until then money above the limit is not moved.
-      return {
-        status: "deferred",
-        summary: clip(`Ticket ${ticketId}: ${decision.action} of ${formatDollars(decision.amountCents ?? 0)} waits for approval (R10); no money moved yet. ${decision.note}`),
-      };
-    }
+    if (decision.needsApproval) return this.#requestApproval(world, delivery, ticketId, order, decision);
 
     const done = await this.#carryOut(world, delivery.product_id, ticketId, order, decision);
     const answer: DeskAnswer = {
@@ -181,6 +287,124 @@ export class TicketDesk {
     };
     decisions.put(ticketId, delivery.request_id, version, decision, answer);
     return answer;
+  }
+
+  /** Run `work` holding the ticket's claim in the shared store; wait (bounded) while another holder has it. */
+  async #claimed<T>(ticketId: string, work: () => Promise<T>): Promise<T> {
+    const { decisions } = this.#options;
+    const deadline = Date.now() + CLAIM_WAIT_MS;
+    while (!decisions.claim(ticketId, this.#holder)) {
+      if (Date.now() > deadline) throw new Error(`ticket ${ticketId} is claimed by another worker`);
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    try {
+      return await work();
+    } finally {
+      decisions.release(ticketId, this.#holder);
+    }
+  }
+
+  readonly #holder = `${process.pid}:${Math.random().toString(36).slice(2)}`;
+
+  /** R10: ask in #refund-approvals, note the ticket, store the decision to settle later, answer deferred. No money moves. */
+  async #requestApproval(world: LiveWorld, delivery: Delivery, ticketId: string, order: OrderFacts | null, decision: TicketDecision): Promise<DeskAnswer> {
+    const key = (action: string) => `${delivery.product_id}:${KEY_VERSION}:${action}:${ticketId}:all`.slice(0, 200);
+    const amount = decision.amountCents ?? 0;
+    const reason = clip(`Ticket ${ticketId}${order ? `, order ${order.orderId}` : ""}: ${decision.action.replaceAll("_", " ")} of ${formatDollars(amount)} is above the approval limit (R10). ${decision.note}`);
+    let response: unknown;
+    let lastError: unknown;
+    // The contract names the channel without '#'; the brief writes '#refund-approvals'.
+    for (const channel of APPROVAL_CHANNELS) {
+      try {
+        response = await world.run("requestApproval", { channel, subject: ticketId, amount, reason, idempotency_key: key("approval") });
+        lastError = undefined;
+        break;
+      } catch (err) {
+        lastError = err;
+        if (!/channel/i.test(err instanceof Error ? err.message : String(err))) break;
+      }
+    }
+    if (lastError) throw lastError;
+    const approvalId = isObject(response) ? (str(response.approval_id) ?? str(response.id) ?? str(response.request_id)) : undefined;
+    if (world.offers("note")) {
+      await world.run("note", { ticket_id: ticketId, text: reason, note: reason, idempotency_key: key("note-approval") });
+    }
+    this.#options.decisions.addApproval({ approvalId: approvalId ?? `ticket:${ticketId}`, ticketId, orderId: order?.orderId ?? null, decision });
+    const answer: DeskAnswer = {
+      status: "deferred",
+      summary: clip(`Ticket ${ticketId}: ${decision.action.replaceAll("_", " ")} of ${formatDollars(amount)} waits for approval (R10)${approvalId ? ` ${approvalId}` : ""} in #refund-approvals; no money moved yet. ${decision.note}`),
+    };
+    this.#options.decisions.put(ticketId, delivery.request_id, this.#options.version, decision, answer);
+    return answer;
+  }
+
+  /**
+   * An app event. `approval.decided` settles its approval once: approved carries the stored decision out
+   * (money, reply, status); rejected hands the ticket to a person. A duplicate (same approval, any webhook id,
+   * any order) returns the first result and changes nothing.
+   */
+  async event(event: AppEvent): Promise<DeskAnswer> {
+    if (event.type !== "approval.decided") return { status: "handled", summary: `Recorded ${event.type}; nothing to do.` };
+    const approvalId = str(event.data.approval_id);
+    const subject = str(event.data.subject);
+    const decided = str(event.data.decision);
+    const found = this.#options.decisions.approval(approvalId, subject);
+    if (!found) return { status: "handled", summary: `No pending approval ${approvalId ?? subject ?? "(no id)"} is known to this desk; nothing was changed.` };
+    if (found.status !== "pending" && found.result) return { ...found.result, summary: clip(`Approval ${found.approvalId} was already settled; ${found.result.summary}`) };
+    if (decided !== "approved" && decided !== "rejected") return { status: "deferred", summary: `Approval ${found.approvalId}: unknown decision ${decided ?? "(none)"}; nothing was changed.` };
+
+    const running = this.#running.get(found.ticketId);
+    if (running) await running.catch(() => undefined);
+    const attempt = this.#claimed(found.ticketId, async () => {
+      const again = this.#options.decisions.approval(found.approvalId, undefined);
+      if (again && again.status !== "pending" && again.result) return again.result;
+      return this.#settle(found, decided, str(event.data.by));
+    });
+    this.#running.set(found.ticketId, attempt);
+    try {
+      return await attempt;
+    } finally {
+      this.#running.delete(found.ticketId);
+    }
+  }
+
+  async #settle(approval: StoredApproval, decided: "approved" | "rejected", by: string | undefined): Promise<DeskAnswer> {
+    const { services, decisions } = this.#options;
+    const world = new LiveWorld(services, await services.tools());
+    const productId = this.#productId;
+    const decision = approval.decision;
+    const amount = formatDollars(decision.amountCents ?? 0);
+    const order = approval.orderId ? ({ orderId: approval.orderId, lines: [] } as unknown as OrderFacts) : null;
+    let settled: TicketDecision;
+    if (decided === "approved") {
+      settled = decision;
+    } else {
+      settled = {
+        ...decision,
+        action: "hand_to_person",
+        amountCents: null,
+        ticketStatus: "with_person",
+        label: null,
+        note: `Approval ${approval.approvalId} for the ${decision.action.replaceAll("_", " ")} of ${amount} was rejected${by ? ` by ${by}` : ""}; a person should take this ticket. ${decision.note}`,
+        reply: "",
+      };
+    }
+    const done = await this.#carryOut(world, productId, approval.ticketId, order, settled);
+    const answer: DeskAnswer = {
+      status: "handled",
+      summary: clip(
+        decided === "approved"
+          ? `Ticket ${approval.ticketId}: approval ${approval.approvalId} approved${by ? ` by ${by}` : ""}; ${decision.action.replaceAll("_", " ")} ${amount} (${decision.clauses.join(", ")}); ticket ${decision.ticketStatus.replaceAll("_", " ")}. Done: ${done.join(", ") || "nothing in the world"}.`
+          : `Ticket ${approval.ticketId}: approval ${approval.approvalId} for ${amount} rejected${by ? ` by ${by}` : ""}; handed to a person. Done: ${done.join(", ") || "nothing in the world"}.`,
+      ),
+    };
+    decisions.settleApproval(approval.approvalId, decided, answer);
+    decisions.settle(approval.ticketId, answer);
+    return answer;
+  }
+
+  get #productId(): string {
+    return this.#options.productId;
   }
 
   async #returnsInLast90Days(world: LiveWorld, ticket: NormalTicket, order: OrderFacts | null, virtualNow: string): Promise<number> {

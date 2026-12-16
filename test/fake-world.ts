@@ -97,6 +97,14 @@ const DESK_TOOLS: WorldTool[] = [
     inputSchema: { type: "object", properties: { ticket_id: { type: "string" }, text: { type: "string" }, idempotency_key: KEY }, required: ["idempotency_key", "text", "ticket_id"] },
   },
   {
+    name: "teamchat_request_approval",
+    inputSchema: {
+      type: "object",
+      properties: { channel: { type: "string" }, subject: { type: "string" }, amount: { type: "integer" }, reason: { type: "string" }, idempotency_key: KEY },
+      required: ["amount", "channel", "idempotency_key", "reason", "subject"],
+    },
+  },
+  {
     name: "helpdesk_set_status",
     inputSchema: {
       type: "object",
@@ -181,9 +189,12 @@ export function createFakeWorld(options: FakeWorldOptions = {}): FakeWorld {
             const order = options.desk.orders[String(args.order_id)];
             return order ? envelope(order) : { ok: true, data: { status: "error", replayed: false, response: { error: "order_not_found" }, tool }, error: null };
           }
+          if (tool === "teamchat_request_approval" && args.channel !== "refund-approvals") {
+            return { ok: true, data: { status: "error", replayed: false, response: { error: "channel_unknown" }, tool }, error: null };
+          }
           const key = `${tool}|${String(args.idempotency_key)}`;
           if (deskKeys.has(key)) return envelope(deskKeys.get(key), true);
-          const result = { id: `${tool}_${effects.length + 1}` };
+          const result = tool === "teamchat_request_approval" ? { approval_id: `apr_${effects.length + 1}`, status: "pending" } : { id: `${tool}_${effects.length + 1}` };
           deskKeys.set(key, result);
           effects.push({ tool, args });
           return envelope(result);

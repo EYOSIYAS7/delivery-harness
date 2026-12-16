@@ -107,6 +107,11 @@ describe("the relay transport", () => {
     expect(hook.output).toEqual({ received: true });
     const hooks = readFileSync(join(frontDoor.stateDir, "records", "webhooks", `${productId}.jsonl`), "utf8");
     expect(JSON.parse(hooks.trim().split("\n").at(-1)!)).toMatchObject({ webhook_id: "msg_wh_1", type: "approval.decided", event_id: "apr_9" });
+    // …and handed to the live version, which knows no approval apr_9 and so changes nothing.
+    const deadline = Date.now() + 10_000;
+    const handed = () => frontDoor.logLines.find((l) => l.includes(`webhook ${productId}: approval.decided msg_wh_1 → 1.0.0`));
+    while (!handed() && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(handed()).toMatch(/handled No pending approval apr_9/);
   }, 40_000);
 
   it("answers invalid input and unknown kinds with an error code", async () => {
