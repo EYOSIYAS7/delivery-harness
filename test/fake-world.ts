@@ -68,6 +68,11 @@ export interface FakeWorldOptions {
   postsWithoutIds?: boolean;
   /** Tools this world does not offer (left out of its tool list, and refused when called). */
   withoutTools?: string[];
+  /**
+   * Team chat answers in Sim Hours' envelope, `{ ok, data: { status, replayed, response }, error }`, as the
+   * real world does, with only these channels known (others answer `channel_unknown` inside the envelope).
+   */
+  simHoursTeamchat?: { channels: string[] };
 }
 
 export interface FakeWorld {
@@ -134,6 +139,16 @@ export function createFakeWorld(options: FakeWorldOptions = {}): FakeWorld {
         if (tool === "payments_get_order") {
           if (args.order_id !== PRACTICE_ORDER.order_id) throw new WorldCallError(tool, `no order ${String(args.order_id)}`);
           return PRACTICE_ORDER;
+        }
+        if (tool === "teamchat_post" && options.simHoursTeamchat) {
+          const key = `${token}|${String(args.idempotency_key)}`;
+          const replayed = posts.has(key) && !options.ignoresIdempotencyKeys;
+          if (!replayed) posts.set(key, { message_id: `msg_${nextMessage++}` });
+          const response = options.simHoursTeamchat.channels.includes(String(args.channel))
+            ? posts.get(key)!
+            : { error: "channel_unknown" };
+          const status = "error" in response ? "error" : "ok";
+          return { ok: true, data: { status, replayed, response, tool }, error: null, grade: null };
         }
         if (tool === "teamchat_post") {
           if (String(args.channel).startsWith("#")) throw new WorldCallError(tool, "channel_unknown");

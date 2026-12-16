@@ -160,24 +160,19 @@ async function practiceSmoke(options: GateOptions, ctx: StageContext): Promise<S
     const first = await world.call("teamchat_post", post);
     const second = await world.call("teamchat_post", post);
     answers.teamchat_post = [first, second];
-    const firstId = postId(first);
-    const secondId = postId(second);
-    if (firstId === undefined || secondId === undefined) {
+    const repeat = judgeRepeat(first, second);
+    if (repeat.verdict === "unknown") {
       return failed(
         `Practice smoke test: could not tell whether a repeated idempotency key was acted on once; team chat answered ` +
           `${JSON.stringify(first).slice(0, 120)} and ${JSON.stringify(second).slice(0, 120)} with no post id.`,
       );
     }
-    if (firstId !== secondId) {
-      return failed(
-        `Practice smoke test: a repeated idempotency key was acted on twice (team chat posts ${String(firstId)} and ${String(secondId)}).`,
-      );
-    }
+    if (repeat.verdict === "twice") return failed(`Practice smoke test: a repeated idempotency key was acted on twice (${repeat.detail}).`);
     let skipped = offered.has("policy_list") ? "" : " No policy pages read: the world offers no policy_list.";
     if (!options.smokeQuery) skipped += " No order read: no practice customer is set (HARNESS_SMOKE_QUERY).";
     const readNote = read.length > 0 ? `read ${read.join(" and ")}; ` : "";
     return passed(
-      `Practice smoke test passed: ${readNote}a team chat post repeated with its idempotency key was acted on once.${skipped}`,
+      `Practice smoke test passed: ${readNote}a team chat post repeated with its idempotency key was acted on once (${repeat.detail}).${skipped}`,
     );
   } finally {
     records.writeWorld(order.runId, "smoke", answers);
@@ -287,9 +282,48 @@ function firstString(value: unknown, key: string): string | undefined {
 }
 
 /** The id of a team chat post, under whichever name the world uses for it. */
-function postId(result: unknown): string | undefined {
-  if (!result || typeof result !== "object") return undefined;
-  const r = result as Record<string, unknown>;
+/**
+ * Sim Hours wraps a service answer as `{ ok, data: { status, replayed, response }, error }`; older fakes answer
+ * the response bare. Returns the inner response and, when the world states it, whether this answer was replayed.
+ */
+function unwrap(result: unknown): { response: unknown; replayed?: boolean; error?: string } {
+  if (!result || typeof result !== "object") return { response: result };
+  const data = (result as Record<string, unknown>).data;
+  if (!data || typeof data !== "object" || !("response" in data)) return { response: result };
+  const d = data as Record<string, unknown>;
+  const inner = d.response as Record<string, unknown> | null;
+  const error = inner && typeof inner === "object" && typeof inner.error === "string" ? inner.error : undefined;
+  return {
+    response: inner,
+    ...(typeof d.replayed === "boolean" ? { replayed: d.replayed } : {}),
+    ...(error !== undefined ? { error } : {}),
+  };
+}
+
+function postId(response: unknown): string | undefined {
+  if (!response || typeof response !== "object") return undefined;
+  const r = response as Record<string, unknown>;
   for (const key of ["message_id", "post_id", "id"]) if (typeof r[key] === "string" || typeof r[key] === "number") return String(r[key]);
   return undefined;
+}
+
+/**
+ * Was a call repeated with the same idempotency key acted on once? The world's own `replayed` flag decides
+ * when it gives one (true even when the post itself failed, e.g. `channel_unknown`); otherwise the post ids.
+ */
+function judgeRepeat(first: unknown, second: unknown): { verdict: "once" | "twice" | "unknown"; detail: string } {
+  const a = unwrap(first);
+  const b = unwrap(second);
+  const postError = a.error !== undefined ? `; the post itself answered ${a.error}` : "";
+  if (a.replayed === false && b.replayed !== undefined) {
+    return b.replayed
+      ? { verdict: "once", detail: `the world marked the repeat replayed${postError}` }
+      : { verdict: "twice", detail: `the world did not mark the repeat replayed${postError}` };
+  }
+  const firstId = postId(a.response);
+  const secondId = postId(b.response);
+  if (firstId === undefined || secondId === undefined) return { verdict: "unknown", detail: "no post id" };
+  return firstId === secondId
+    ? { verdict: "once", detail: `both answers name post ${firstId}` }
+    : { verdict: "twice", detail: `team chat posts ${firstId} and ${secondId}` };
 }

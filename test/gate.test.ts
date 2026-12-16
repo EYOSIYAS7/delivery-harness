@@ -125,6 +125,23 @@ describe("a passing gate", () => {
     expect(ledger.map((l) => l.stage)).toEqual(GATE_STAGES);
   });
 
+  it("trusts Sim Hours' replayed flag, so an unknown channel still proves a repeated key is acted on once", async () => {
+    const world = createFakeWorld({ withoutTools: ["policy_list"], simHoursTeamchat: { channels: [] } });
+    const { ledger } = await runOrder(world, "ord_no_channel");
+    const smoke = ledger.find((l) => l.stage === "test-practice-smoke")!;
+    expect(smoke.outcome).toBe("passed");
+    expect(String(smoke.note)).toMatch(/replayed/);
+    expect(String(smoke.note)).toMatch(/channel_unknown/);
+  });
+
+  it("reads the post id inside Sim Hours' envelope when the channel exists", async () => {
+    const world = createFakeWorld({ simHoursTeamchat: { channels: ["refund-approvals"] } });
+    const { ledger } = await runOrder(world, "ord_envelope");
+    const smoke = ledger.find((l) => l.stage === "test-practice-smoke")!;
+    expect(smoke.outcome).toBe("passed");
+    expect(String(smoke.note)).not.toMatch(/channel_unknown/);
+  });
+
   it("records each gate stage in the ledger, in order", async () => {
     const { productId, ledger } = await runOrder(createFakeWorld(), "ord_ledger");
     expect(ledger.map((l) => l.stage)).toEqual(GATE_STAGES);
@@ -230,6 +247,12 @@ describe("a failing gate", () => {
       name: "a repeated idempotency key is acted on twice",
       stage: "test-practice-smoke",
       world: { ignoresIdempotencyKeys: true },
+      note: /idempotency key.*twice/i,
+    },
+    {
+      name: "a repeated idempotency key is acted on twice (Sim Hours' envelope says it was not replayed)",
+      stage: "test-practice-smoke",
+      world: { simHoursTeamchat: { channels: [] }, ignoresIdempotencyKeys: true },
       note: /idempotency key.*twice/i,
     },
     {
