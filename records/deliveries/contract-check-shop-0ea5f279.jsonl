@@ -1,0 +1,4 @@
+{"at":"2026-12-16T13:53:20.607Z","request_id":"CK-1","kind":"ticket.created","virtual_now":"2026-01-05T09:01:30Z","served_by_version":"1.0.0","status":"handled","answered":"routed"}
+{"at":"2026-12-16T13:53:20.607Z","request_id":"CK-1","kind":"ticket.created","virtual_now":"2026-01-05T09:02:00Z","served_by_version":"1.0.0","status":"handled","answered":"waited"}
+{"at":"2026-12-16T13:53:29.800Z","request_id":"schedule-1","kind":"schedule.daily_summary","virtual_now":"2026-01-05T09:04:00Z","served_by_version":"1.0.0","status":"deferred","answered":"routed"}
+{"at":"2026-12-16T13:53:31.266Z","request_id":"CK-2","kind":"ticket.created","virtual_now":"2026-01-05T09:03:00Z","served_by_version":"1.0.0","status":"handled","answered":"routed"}

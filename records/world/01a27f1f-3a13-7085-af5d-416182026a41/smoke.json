@@ -1,0 +1,30 @@
+{
+  "teamchat_post": [
+    {
+      "ok": true,
+      "data": {
+        "status": "error",
+        "replayed": false,
+        "response": {
+          "error": "channel_unknown"
+        },
+        "tool": "teamchat_post"
+      },
+      "error": null,
+      "grade": null
+    },
+    {
+      "ok": true,
+      "data": {
+        "status": "error",
+        "replayed": true,
+        "response": {
+          "error": "channel_unknown"
+        },
+        "tool": "teamchat_post"
+      },
+      "error": null,
+      "grade": null
+    }
+  ]
+}
