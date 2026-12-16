@@ -37,6 +37,7 @@ const ORDERS: Record<string, Record<string, unknown>> = {
   "HT-RETURNS": order("HT-RETURNS", [line("L1", "Fleece", 6000)], { customer: "cus_many" }),
   "HT-E3": order("HT-E3", [line("L1", "Hiking boots", 16000)], { delivered_at: "2026-10-20T15:00:00Z" }),
   "HT-GIFT": order("HT-GIFT", [line("L1", "Wool hat", 3000)], { gift: true }),
+  "HT-OUTAGE": order("HT-OUTAGE", [line("L1", "Rain jacket", 18000)]),
 };
 const TICKETS: Record<string, Record<string, unknown>> = {
   "T-E1": ticket("T-E1", "HT-E1", "The rain jacket is too big. Tags still on, never worn. I want my money back."),
@@ -46,16 +47,18 @@ const TICKETS: Record<string, Record<string, unknown>> = {
   "T-RETURNS": { ...ticket("T-RETURNS", "HT-RETURNS", "Refund the fleece please, never worn."), customer: "cus_many" },
   "T-E3": ticket("T-E3", "HT-E3", "Unworn boots, I'd like a refund."),
   "T-GIFT": ticket("T-GIFT", "HT-GIFT", "This hat was a gift, unused. Can I return it for a refund?"),
+  "T-OUTAGE": ticket("T-OUTAGE", "HT-OUTAGE", "Refund the rain jacket please, never worn."),
 };
 const RETURNS = { cus_many: [1, 2, 3, 4].map((n) => ({ return_id: `r${n}`, created_at: "2026-12-01T00:00:00Z" })) };
 
+const OUTAGE: Record<string, number> = {};
 let frontDoor: TestFrontDoor;
 let client: Client;
 let world: FakeWorld;
 let productId: string;
 
 beforeAll(async () => {
-  world = createFakeWorld({ halden: { tickets: TICKETS, orders: ORDERS, returns: RETURNS, outOfStock: ["HT-SHIP/L1"] } });
+  world = createFakeWorld({ halden: { tickets: TICKETS, orders: ORDERS, returns: RETURNS, outOfStock: ["HT-SHIP/L1"], outage: OUTAGE } });
   frontDoor = await startTestFrontDoor({ connectWorld: world.connect });
   client = await connectSignedClient(frontDoor.url);
   const submitted = await client.callTool({
@@ -143,6 +146,15 @@ describe("the desk on Halden Trail's live services", () => {
     expect(e.some((x) => x.tool.startsWith("payments_refund") || x.tool.startsWith("payments_credit"))).toBe(false);
     expect(e.find((x) => x.tool === "helpdesk_set_ticket_status")?.args.status).toBe("waiting_on_customer");
   });
+
+  it("rides out a short help-desk outage (503) by retrying, and still acts once", async () => {
+    OUTAGE.helpdesk_get_ticket = 2;
+    OUTAGE.helpdesk_reply = 1;
+    const answer = await deliver("T-OUTAGE");
+    expect(answer.status).toBe("handled");
+    expect(answer.summary).toMatch(/refund \$172\.00/);
+    expect(effects("T-OUTAGE").map((x) => x.tool)).toEqual(["payments_refund_line", "payments_label", "helpdesk_reply", "helpdesk_set_ticket_status"]);
+  }, 20_000);
 
   it("gives store credit for a gift, per line and to the customer's id (R8)", async () => {
     const answer = await deliver("T-GIFT");

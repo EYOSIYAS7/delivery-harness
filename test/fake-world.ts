@@ -96,6 +96,8 @@ export interface FakeWorldOptions {
     orders: Record<string, Record<string, unknown>>;
     returns?: Record<string, Array<Record<string, unknown>>>;
     outOfStock?: string[];
+    /** Per tool, how many calls answer 503 before the service is back (the help-desk outage). */
+    outage?: Record<string, number>;
   };
 }
 
@@ -257,6 +259,10 @@ export function createFakeWorld(options: FakeWorldOptions = {}): FakeWorld {
           const h = options.halden;
           const ok = (response: unknown, replayed = false) => ({ ok: true, data: { status: "ok", replayed, response, tool }, error: null });
           const err = (code: string) => ({ ok: true, data: { status: "error", replayed: false, response: { error: code }, tool }, error: null });
+          if ((h.outage?.[tool] ?? 0) > 0) {
+            h.outage![tool]! -= 1;
+            return { ok: false, data: null, error: { code: "service_unavailable", status: 503, message: "help desk is down" } };
+          }
           if (tool === "helpdesk_get_ticket") return h.tickets[String(args.ticket_id)] ? ok(h.tickets[String(args.ticket_id)]) : err("ticket_not_found");
           if (tool === "payments_get_order") return h.orders[String(args.order_id)] ? ok(h.orders[String(args.order_id)]) : err("order_not_found");
           if (tool === "helpdesk_customer_returns") return ok({ customer: args.customer, days: args.days, returns: h.returns?.[String(args.customer)] ?? [] });

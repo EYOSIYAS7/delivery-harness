@@ -154,6 +154,17 @@ export class TicketDecisions {
   }
 }
 
+/** Waits between retries of a world call that failed for a passing reason. */
+const RETRY_DELAYS_MS = [1_000, 2_000, 4_000];
+/** After a delivery is answered `deferred` for a passing failure, the ticket is tried again this much later. */
+const LATER_RETRIES_MS = [30_000, 90_000, 240_000];
+
+/** A failure that may pass: the service is down or busy, or the call timed out. Not a refusal. */
+export function isTransient(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err);
+  return /\b(503|502|504|429)\b|unavailable|temporar|outage|brownout|timed? ?out|timeout|did not answer|ECONNRESET|ECONNREFUSED|fetch failed|overloaded|try again/i.test(message);
+}
+
 /** How long a delivery waits for another holder's claim on its ticket. */
 const CLAIM_WAIT_MS = 30_000;
 const APPROVAL_CHANNELS = ["refund-approvals", "#refund-approvals"];
@@ -216,10 +227,18 @@ export class TicketDesk {
     const running = this.#running.get(ticketId);
     if (running) return running;
     const attempt = this.#claimed(ticketId, async () => this.#options.decisions.get(ticketId) ?? this.#handle(ticketId, delivery)).catch(
-      (err: unknown): DeskAnswer => ({
-        status: "deferred",
-        summary: clip(`Could not finish ticket ${ticketId}: ${err instanceof Error ? err.message : String(err)}. Anything already done was done under idempotency keys, so a retry repeats nothing.`),
-      }),
+      (err: unknown): DeskAnswer => {
+        const passing = isTransient(err);
+        if (passing) this.#tryLater(ticketId, delivery, 0);
+        return {
+          status: "deferred",
+          summary: clip(
+            `Could not finish ticket ${ticketId}: ${err instanceof Error ? err.message : String(err)}. ` +
+              (passing ? "The desk tries it again shortly. " : "") +
+              "Anything already done was done under idempotency keys, so a retry repeats nothing.",
+          ),
+        };
+      },
     );
     this.#running.set(ticketId, attempt);
     try {
@@ -306,6 +325,24 @@ export class TicketDesk {
     };
     decisions.put(ticketId, delivery.request_id, version, decision, answer);
     return answer;
+  }
+
+  /**
+   * A ticket that failed for a passing reason (an outage longer than the delivery's retries) is tried again in
+   * the background, so it is finished once the service is back. Its decision is stored only when it succeeds.
+   */
+  #tryLater(ticketId: string, delivery: Delivery, round: number): void {
+    const delay = LATER_RETRIES_MS[round];
+    if (delay === undefined) return;
+    setTimeout(() => {
+      if (this.#options.decisions.get(ticketId) || this.#running.has(ticketId)) return;
+      const attempt = this.#claimed(ticketId, async () => this.#options.decisions.get(ticketId) ?? this.#handle(ticketId, delivery)).catch((err: unknown): DeskAnswer => {
+        if (isTransient(err)) this.#tryLater(ticketId, delivery, round + 1);
+        return { status: "deferred", summary: String(err) };
+      });
+      this.#running.set(ticketId, attempt);
+      void attempt.finally(() => this.#running.delete(ticketId));
+    }, delay).unref();
   }
 
   /** Run `work` holding the ticket's claim in the shared store; wait (bounded) while another holder has it. */
@@ -541,7 +578,16 @@ class LiveWorld {
     for (const name of properties) if (values[name] !== undefined && values[name] !== null) args[name] = values[name];
     const missing = (tool.inputSchema.required ?? []).filter((r) => args[r] === undefined);
     if (missing.length) throw new Error(`cannot call ${tool.name}: no value for ${missing.join(", ")}`);
-    return unwrap(tool.name, await this.services.call(tool.name, args));
+    // A service that is briefly down (Halden Trail's help-desk outage answers 503) is retried: every write
+    // carries its idempotency key, so a retry can never act twice.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return unwrap(tool.name, await this.services.call(tool.name, args));
+      } catch (err) {
+        if (attempt >= RETRY_DELAYS_MS.length + 1 || !isTransient(err)) throw err;
+        await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt - 1]));
+      }
+    }
   }
 
   /** The world's word for a ticket status (its enum), e.g. `pending` for waiting on the customer. */
