@@ -115,6 +115,16 @@ describe("a passing gate", () => {
     expect(world.connections.filter((c) => c.token === APP_TOKEN)).toHaveLength(1);
   });
 
+  it("skips the policy pages when the world offers no policy_list, and still passes the smoke test", async () => {
+    const world = createFakeWorld({ withoutTools: ["policy_list"] });
+    const { ledger } = await runOrder(world, "ord_no_policy");
+    expect(world.callsTo("policy_list")).toHaveLength(0);
+    const smoke = ledger.find((l) => l.stage === "test-practice-smoke")!;
+    expect(smoke.outcome).toBe("passed");
+    expect(String(smoke.note)).toMatch(/no policy_list/);
+    expect(ledger.map((l) => l.stage)).toEqual(GATE_STAGES);
+  });
+
   it("records each gate stage in the ledger, in order", async () => {
     const { productId, ledger } = await runOrder(createFakeWorld(), "ord_ledger");
     expect(ledger.map((l) => l.stage)).toEqual(GATE_STAGES);

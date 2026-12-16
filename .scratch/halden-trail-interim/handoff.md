@@ -1,6 +1,6 @@
 # Handoff: Halden Trail interim (2026-12-15 evening, after 05b, the relay and a passing Check contract)
 
-Deadline: **Wed 2026-12-16 20:00 UTC** (23:00 Addis), the marked Halden Trail run in Sim Hours. 3 graded attempts, none used. **Never start a graded run (assignment) without the developer asking.**
+Deadline: **Wed 2026-12-16 20:00 UTC** (23:00 Addis), the marked Halden Trail run in Sim Hours. 5 graded agent attempts, none used (my_agent_scenarios, 2026-12-16). **Never start a graded run (assignment) without the developer asking.**
 Spec: `spec.md` (updated for the published contract). Tickets: `issues/NN-*.md`. Sources outside the repo, in `../briefs/`: `factory-contract-v1.md` (the contract, wins over the spec), `halden-trail-world.md` (World Viewer: services, arguments, quirks; tool names differ from the contract page), `brief-updates-2026-12-15.md`, the Week 2 brief `trp2_week_2_the_verified_delivery_harness.md` (worked example: people, R1–R12, E1–E10, change order, shift), `trp2_week_2_final_submissions_and_rubrics.md` (Saturday).
 
 ## Where things stand

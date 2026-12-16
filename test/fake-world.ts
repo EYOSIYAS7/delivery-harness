@@ -66,6 +66,8 @@ export interface FakeWorldOptions {
   ignoresIdempotencyKeys?: boolean;
   /** Team chat answers `{ ok: true }` with no post id, so a repeat cannot be told from a new post. */
   postsWithoutIds?: boolean;
+  /** Tools this world does not offer (left out of its tool list, and refused when called). */
+  withoutTools?: string[];
 }
 
 export interface FakeWorld {
@@ -90,7 +92,7 @@ export const PRACTICE_ORDER = {
 };
 
 export function createFakeWorld(options: FakeWorldOptions = {}): FakeWorld {
-  const tools = TOOLS;
+  const tools = TOOLS.filter((t) => !options.withoutTools?.includes(t.name));
   const calls: WorldCall[] = [];
   const connections: Array<{ url: string; token: string }> = [];
   // Team chat posts by idempotency key, per token (practice and live copies are separate).

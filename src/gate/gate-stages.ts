@@ -134,8 +134,12 @@ async function practiceSmoke(options: GateOptions, ctx: StageContext): Promise<S
   const answers: Record<string, unknown> = {};
   const read: string[] = [];
   try {
-    answers.policy_list = await world.call("policy_list", {});
-    read.push("the policy pages");
+    // Not every world has policy pages (the contract-check world has none).
+    const offered = new Set((await world.listTools()).map((t) => t.name));
+    if (offered.has("policy_list")) {
+      answers.policy_list = await world.call("policy_list", {});
+      read.push("the policy pages");
+    }
 
     if (options.smokeQuery) {
       const found = await world.call("payments_find_orders", { query: options.smokeQuery });
@@ -169,9 +173,11 @@ async function practiceSmoke(options: GateOptions, ctx: StageContext): Promise<S
         `Practice smoke test: a repeated idempotency key was acted on twice (team chat posts ${String(firstId)} and ${String(secondId)}).`,
       );
     }
-    const skipped = options.smokeQuery ? "" : " No order read: no practice customer is set (HARNESS_SMOKE_QUERY).";
+    let skipped = offered.has("policy_list") ? "" : " No policy pages read: the world offers no policy_list.";
+    if (!options.smokeQuery) skipped += " No order read: no practice customer is set (HARNESS_SMOKE_QUERY).";
+    const readNote = read.length > 0 ? `read ${read.join(" and ")}; ` : "";
     return passed(
-      `Practice smoke test passed: read ${read.join(" and ")}; a team chat post repeated with its idempotency key was acted on once.${skipped}`,
+      `Practice smoke test passed: ${readNote}a team chat post repeated with its idempotency key was acted on once.${skipped}`,
     );
   } finally {
     records.writeWorld(order.runId, "smoke", answers);
