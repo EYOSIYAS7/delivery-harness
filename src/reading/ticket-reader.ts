@@ -8,8 +8,8 @@ export interface TicketText {
   subject: string;
   text: string;
   customerEmail: string | null;
-  /** The order's lines (id and name), when the order is known. */
-  lines: Array<{ lineId: string; name: string }>;
+  /** The order's lines (id and name, and a kit's parts), when the order is known. */
+  lines: Array<{ lineId: string; name: string; kitParts?: Array<{ partId: string; name: string }> }>;
 }
 
 /** Turns a ticket's words into facts (ADR 0004). Never decides, never computes an amount. */
@@ -108,8 +108,10 @@ Never decide what the shop should do and never compute money. Reply with one JSO
  "condition": "unused"|"used"|"unknown", "defect": boolean, "damaged_on_arrival": boolean, "wrong_item": boolean,
  "injury_or_safety": boolean, "legal_threat": boolean, "order_number": string|null, "email": string|null}
 Rules: "items" names only line_ids from the order lines given, and is empty when the order has one line or the customer
-does not say which; "condition" is "unused" only when the customer says the item is unused or unworn; "defect" means it
-failed in use, "damaged_on_arrival" means it arrived damaged; "injury_or_safety" is true for any injury, burn, fire or
+does not say which, unless the customer returns one part of a kit; "kit_part_id" is one of the kit part ids listed for
+that line when the customer returns only that part, else null; "condition" is "unused" only when the customer says the item is unused or unworn; "defect" means it
+failed in use, "damaged_on_arrival" means it arrived damaged; "wrong_item" means the shop sent a different item from the
+one ordered (a size or fit the customer chose that does not suit is not a wrong item); "injury_or_safety" is true for any injury, burn, fire or
 safety risk; "legal_threat" for lawyers, suing or court; "confident" is false when the ticket is ambiguous, mixes
 requests, or you are unsure of any fact above. Copy order numbers and emails exactly as written, else null.`;
 
@@ -135,7 +137,10 @@ export function modelReader(options: ModelReaderOptions): TicketReader {
   return {
     name: model,
     async read(ticket) {
-      const lines = ticket.lines.map((l) => `- ${l.lineId}: ${l.name}`).join("\n") || "(order not known)";
+      const lines =
+        ticket.lines
+          .map((l) => `- ${l.lineId}: ${l.name}${l.kitParts?.length ? ` (kit parts: ${l.kitParts.map((p) => `${p.partId} = ${p.name}`).join(", ")})` : ""}`)
+          .join("\n") || "(order not known)";
       const response = await doFetch(`${baseUrl}/chat/completions`, {
         method: "POST",
         headers: { authorization: `Bearer ${options.apiKey}`, "content-type": "application/json" },

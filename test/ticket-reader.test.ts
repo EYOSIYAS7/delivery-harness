@@ -67,6 +67,18 @@ describe("the model reader", () => {
     });
   });
 
+  it("shows the model a kit's parts with their ids, so it can name the one returned (E9)", async () => {
+    let prompt = "";
+    const capture = (async (_url: string, init: RequestInit) => {
+      prompt = String(init.body);
+      return new Response(JSON.stringify({ choices: [{ message: { content: GOOD.replace('"kit_part_id":null', '"kit_part_id":"pan"') } }] }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const reader = modelReader({ apiKey: "k", fetch: capture });
+    const kitTicket = { ...ticket("I'm sending back the pan from the cook kit"), lines: [{ lineId: "L1", name: "Cook kit", kitParts: [{ partId: "pot", name: "Pot" }, { partId: "pan", name: "Pan" }] }] };
+    expect((await reader.read(kitTicket)).items).toEqual([{ lineId: "L1", kitPartId: "pan" }]);
+    expect(prompt).toContain("L1: Cook kit (kit parts: pot = Pot, pan = Pan)");
+  });
+
   it("fails on an answer that is not the reading schema", async () => {
     const reader = modelReader({ apiKey: "k", fetch: modelAnswer('{"wanted_outcome":"refund"}') });
     await expect(reader.read(ticket("refund please"))).rejects.toThrow(/schema/);

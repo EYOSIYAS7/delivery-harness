@@ -133,6 +133,11 @@ function decideAction(input: DecisionInput, items: ReturnedItem[] | null): Decis
 
   if (reading.injuryOrSafety) return handToPerson(["R11"], "Injury or safety incident reported (R11). No refund decision taken.");
   if (reading.legalThreat) return handToPerson(["R11"], "Legal threat in the ticket (R11). No refund decision taken.");
+  // R9 (E6): with no order found and no order number given, the customer is asked, however unsure the rest of the
+  // reading is (an email alone matched no order); nothing else is done, so nothing can go wrong.
+  if (!order && reading.orderNumber === null) {
+    return noMoney("ask_customer", ["R9"], "No order number or matching email (R9); asked the customer for one.");
+  }
   if (!reading.confident) return handToPerson([], "The ticket reading is uncertain; a person should read this ticket.");
 
   if (!order || !identifies(reading, order)) {
@@ -165,7 +170,8 @@ function decideAction(input: DecisionInput, items: ReturnedItem[] | null): Decis
   const finalSale = items.filter((i) => i.line.finalSale).length;
   if (finalSale === items.length) return decline(["R4"], "final_sale", "Final-sale item, not defective (R4).");
   if (finalSale > 0) return handToPerson([], "The return mixes final-sale items (R4) with returnable ones.");
-  if (reading.condition === "unknown") return handToPerson([], "Could not tell whether the items are unused.");
+  // A gift recipient gets store credit only (R8); E7's recipient does not say the fleece is unused and still gets it.
+  if (reading.condition === "unknown" && !order.gift) return handToPerson([], "Could not tell whether the items are unused.");
   const window = fullRefundWindowDays(order, policy);
   if (reading.condition === "used") {
     return decline([day <= window ? "R1" : "R2"], "not_unused", `Item used and not defective; day ${day} (R1, R2 need unused items).`);
@@ -213,12 +219,24 @@ function returnedItems(reading: TicketReading, order: OrderFacts): ReturnedItem[
     const onlyLine = order.lines.length === 1 ? order.lines[0] : undefined;
     return onlyLine ? [{ line: onlyLine, kitPart: undefined, missingParts: false }] : null;
   }
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const partOf = (line: OrderLine, id: string) => line.kitParts?.find((p) => same(p.partId, id) || same(p.name, id));
   const items: ReturnedItem[] = [];
   for (const named of reading.items) {
-    const line = order.lines.find((l) => l.lineId === named.lineId);
-    if (!line) return null;
-    const kitPart = named.kitPartId === undefined ? undefined : line.kitParts?.find((p) => p.partId === named.kitPartId);
-    if (named.kitPartId !== undefined && !kitPart) return null;
+    let line = order.lines.find((l) => l.lineId === named.lineId);
+    let kitPart: KitPart | undefined;
+    if (!line) {
+      // A kit part named in place of its line (E9: "the pan"), or the one line of a one-line order.
+      line = order.lines.find((l) => partOf(l, named.lineId));
+      kitPart = line ? partOf(line, named.lineId) : undefined;
+      if (!line && order.lines.length === 1 && reading.items.length === 1) line = order.lines[0];
+      if (!line) return null;
+    }
+    if (named.kitPartId !== undefined && line.kitParts?.length) {
+      kitPart = partOf(line, named.kitPartId);
+      if (!kitPart) return null;
+    }
+    // A part named on a line that is no kit (TK-115: "the sole") is the whole item.
     items.push({ line, kitPart, missingParts: named.missingParts ?? false });
   }
   return items;
@@ -314,7 +332,8 @@ function moneyDecision(
   let amountCents = basis.ourError ? amount.itemsCents + shippingCents : Math.max(0, amount.itemsCents - policy.labelFeeCents);
   const bonusCents = basis.late && action !== "refund" ? percentOf(amountCents, policy.lateCreditBonusPercent) : 0;
   amountCents += bonusCents;
-  const needsApproval = amountCents > policy.approvalLimitCents;
+  // R10 is about a refund or credit: an offer moves no money, so it waits for no approval.
+  const needsApproval = action !== "credit_or_exchange_offer" && amountCents > policy.approvalLimitCents;
   const clauses: Clause[] = [
     ...when(amount.kitShare, "R12"),
     ...ruleClauses,

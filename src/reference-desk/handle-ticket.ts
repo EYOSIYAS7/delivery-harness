@@ -271,7 +271,11 @@ export class TicketDesk {
       subject: ticket.subject,
       text: ticket.text,
       customerEmail: ticket.customerEmail ?? order?.customerEmail ?? null,
-      lines: (order?.lines ?? []).map((l) => ({ lineId: l.lineId, name: l.name })),
+      lines: (order?.lines ?? []).map((l) => ({
+        lineId: l.lineId,
+        name: l.name,
+        ...(l.kitParts?.length ? { kitParts: l.kitParts.map((p) => ({ partId: p.partId, name: p.name })) } : {}),
+      })),
     });
     // The delivery names the order; that identifies it even when the customer's words do not (R9 is about the customer).
     if (order && reading.orderNumber !== order.orderId && orderId === order.orderId) reading.orderNumber = order.orderId;
@@ -279,6 +283,8 @@ export class TicketDesk {
     // customer failing to identify it (R9), so a person looks rather than the customer being asked again.
     if (orderId && !order) {
       reading.confident = false;
+      // The order is named but unreadable: that is for a person, not R9's question to the customer.
+      reading.orderNumber ??= orderId;
       unreadableOrder = orderId;
     }
 
