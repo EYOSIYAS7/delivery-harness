@@ -16,7 +16,7 @@ call a real model.
   `POST /world/call` (made by the harness with the product's newest order's app token) and `POST /read`.
   Each desk gets the services' URL and a per-start secret in its environment; it holds no world token
   and no model key (`NVIDIA_API_KEY` is removed from its environment).
-- Ticket reading is a `TicketReader` (`src/reading/`). With `NVIDIA_API_KEY` set, Nemotron Ultra on
+- Ticket reading is a `TicketReader` (`src/reading/`). With `NVIDIA_API_KEY` set, Nemotron Super (thinking off) on
   NVIDIA's API catalogue reads first (OpenAI-compatible chat, JSON checked against the reading schema,
   12 s timeout) and the keyword reader takes over whenever it fails; without a key, the keyword reader
   alone. `TICKET_READER_MODEL` overrides the model.
@@ -28,6 +28,9 @@ call a real model.
 - One ticket decision per ticket in the product store (`ticket_decisions`); state-changing calls carry
   `<product>:k1:<action>:<ticket>:<line>` keys, never a request id or webhook id.
 - Above the approval limit (R10) no money moves and the delivery answers `deferred` until ticket 08.
+
+Practice run 01a27eb1: Nemotron Ultra with thinking timed out (20 s) on every ticket; Super and Lightning
+with thinking off answered in under 1 s, so Super with thinking off is the default.
 
 ## Consequences
 

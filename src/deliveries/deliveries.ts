@@ -7,7 +7,7 @@ import type { DeskProcesses } from "../versions/desk-processes.js";
 import type { VersionStore } from "../versions/version-store.js";
 
 /** How long the live version has to answer one delivery. Halden Trail allows 120 s, the contract's default is 60 s. */
-const DESK_TIMEOUT_MS = 45_000;
+const DESK_TIMEOUT_MS = 50_000;
 const MAX_SUMMARY = 2000;
 
 export const DELIVERY_STATUSES = ["handled", "deferred", "rejected"] as const;

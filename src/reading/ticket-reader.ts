@@ -119,16 +119,18 @@ export interface ModelReaderOptions {
   baseUrl?: string;
   model?: string;
   timeoutMs?: number;
+  /** Let the model think before answering. Off by default: with it, NVIDIA's free models take 10–30 s, without it under 1 s. */
+  thinking?: boolean;
   fetch?: typeof fetch;
 }
 
 /**
- * A model reader over an OpenAI-compatible chat API (NVIDIA's API catalogue by default, Nemotron Ultra).
+ * A model reader over an OpenAI-compatible chat API (NVIDIA's API catalogue by default, Nemotron Super with thinking off).
  * Its answer must match the reading schema and may only name the order's own lines, or the read fails.
  */
 export function modelReader(options: ModelReaderOptions): TicketReader {
   const baseUrl = (options.baseUrl ?? "https://integrate.api.nvidia.com/v1").replace(/\/+$/, "");
-  const model = options.model ?? "nvidia/nemotron-3-ultra-550b-a55b";
+  const model = options.model ?? "nvidia/nemotron-3.5-super-vl-120b-a12b";
   const doFetch = options.fetch ?? fetch;
   return {
     name: model,
@@ -141,6 +143,7 @@ export function modelReader(options: ModelReaderOptions): TicketReader {
           model,
           temperature: 0,
           max_tokens: 1200,
+          chat_template_kwargs: { enable_thinking: options.thinking ?? false },
           messages: [
             { role: "system", content: SYSTEM_PROMPT },
             {

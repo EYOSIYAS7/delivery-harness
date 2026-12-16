@@ -121,9 +121,15 @@ export class TicketDesk {
     if (!world.offers("getTicket")) {
       return { status: "deferred", summary: `Received the delivery for ticket ${ticketId}, but this world offers no way to read tickets; nothing was changed in the world.` };
     }
-    const ticket = normaliseTicket(await world.run("getTicket", { ticket_id: ticketId }), ticketId);
-    const orderId = str(delivery.payload.order_id) ?? ticket.orderId;
-    const order = orderId ? await world.firstAnswer("getOrder", { order_id: orderId }, normaliseOrder) : null;
+    // The delivery usually names the order, so the ticket and the order are fetched together (each world call is a round trip to Sim Hours).
+    const namedOrder = str(delivery.payload.order_id);
+    const [rawTicket, namedOrderFacts] = await Promise.all([
+      world.run("getTicket", { ticket_id: ticketId }),
+      namedOrder ? world.firstAnswer("getOrder", { order_id: namedOrder }, normaliseOrder) : Promise.resolve(null),
+    ]);
+    const ticket = normaliseTicket(rawTicket, ticketId);
+    const orderId = namedOrder ?? ticket.orderId;
+    const order = namedOrder ? namedOrderFacts : orderId ? await world.firstAnswer("getOrder", { order_id: orderId }, normaliseOrder) : null;
     let unreadableOrder: string | undefined;
 
     const reading = await services.read({
