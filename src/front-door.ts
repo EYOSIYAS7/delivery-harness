@@ -19,6 +19,8 @@ import type { ConnectWorld } from "./world/world-client.js";
 import { DeskProcesses } from "./versions/desk-processes.js";
 import { VersionStore } from "./versions/version-store.js";
 import { errorMessage } from "./errors.js";
+import { DeskServices } from "./desk-services/desk-services.js";
+import { keywordReader, type TicketReader } from "./reading/ticket-reader.js";
 
 export interface FrontDoorOptions {
   /** The `whsec_` registration secret Sim Hours signs calls with. Never logged. */
@@ -54,6 +56,8 @@ export interface FrontDoorOptions {
    * listens locally.
    */
   relay?: { url: string; key: string; connect: ConnectWorld; waitS?: number };
+  /** Reads tickets for the desks (ADR 0004). Defaults to the keyword reader. */
+  ticketReader?: TicketReader;
 }
 
 export interface FrontDoor {
@@ -70,13 +74,21 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
   const db = openHarnessStore(options.dbPath);
   const webhookIds = new WebhookIdGuard(db);
   const versions = new VersionStore(db);
+  const orderStore = new OrderStore(db);
+  const deskServices = new DeskServices({
+    liveWorldOf: (productId) => orderStore.liveWorldOf(productId),
+    connectWorld: options.connectWorld,
+    reader: options.ticketReader ?? keywordReader,
+    log,
+  });
+  await deskServices.start();
   const desks = new DeskProcesses({
     command: options.deskCommand,
     productsDir: options.productsDir ?? join(dirname(options.dbPath), "products"),
     log,
+    services: () => deskServices.address,
   });
   const records = new Records(options.recordsDir);
-  const orderStore = new OrderStore(db);
   const gate = {
     versions,
     desks,
@@ -89,7 +101,7 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
     smokeQuery: options.smokeQuery ?? "",
     connectWorld: options.connectWorld,
   };
-  const deliveries = new Deliveries({ db, versions, desks, log });
+  const deliveries = new Deliveries({ db, versions, desks, log, records });
   const orders = new OrderPipeline({
     store: orderStore,
     records,
@@ -183,6 +195,7 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
       await relay?.close();
       await orders.close();
       await desks.stopAll();
+      await deskServices.close();
       await new Promise<void>((resolve, reject) => {
         server.close((err) => (err ? reject(err) : resolve()));
       });

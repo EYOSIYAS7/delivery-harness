@@ -128,6 +128,16 @@ export class OrderStore {
     return undefined;
   }
 
+  /** The live world of a product's newest order: its MCP URL and the **app** token. */
+  liveWorldOf(productId: string): { url: string; token: string } | undefined {
+    const row = this.#db
+      .prepare("SELECT world_json FROM orders WHERE product_id = ? ORDER BY received_at DESC, rowid DESC LIMIT 1")
+      .get(productId) as { world_json: string } | undefined;
+    if (!row) return undefined;
+    const world = JSON.parse(row.world_json) as Order["world"];
+    return { url: world.mcp_url, token: world.app_token };
+  }
+
   /** The product a run's orders belong to. */
   productOfRun(runId: string): string | undefined {
     const row = this.#db.prepare("SELECT product_id FROM orders WHERE run_id = ? ORDER BY received_at LIMIT 1").get(runId) as

@@ -2,6 +2,7 @@ import { ensureTable } from "../state-tables.js";
 import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { errorMessage } from "../errors.js";
+import type { DeliveryLine, Records } from "../records.js";
 import type { DeskProcesses } from "../versions/desk-processes.js";
 import type { VersionStore } from "../versions/version-store.js";
 
@@ -38,6 +39,8 @@ export interface DeliveriesOptions {
   versions: VersionStore;
   desks: DeskProcesses;
   log: (line: string) => void;
+  /** Where every delivery is appended to its run's delivery file. */
+  records?: Records;
 }
 
 /**
@@ -73,12 +76,12 @@ export class Deliveries {
     const stored = this.#stored(input.product_id, input.request_id);
     if (stored) {
       this.#options.log(`deliver ${input.request_id}: repeat, answered from storage`);
-      return stored;
+      return this.#record(input, stored, "stored");
     }
     const running = this.#inFlight.get(key);
     if (running) {
       this.#options.log(`deliver ${input.request_id}: repeat while the first attempt runs; waiting for it`);
-      return running;
+      return this.#record(input, await running, "waited");
     }
     const attempt = this.#route(input).then((answer) => {
       this.#store(input, answer);
@@ -86,9 +89,32 @@ export class Deliveries {
     });
     this.#inFlight.set(key, attempt);
     try {
-      return await attempt;
+      return this.#record(input, await attempt, "routed");
+    } catch (err) {
+      this.#line(input, { served_by_version: null, status: "error" }, "failed");
+      throw err;
     } finally {
       this.#inFlight.delete(key);
+    }
+  }
+
+  #record(input: DeliverInput, answer: DeliverAnswer, answered: DeliveryLine["answered"]): DeliverAnswer {
+    this.#line(input, { served_by_version: answer.served_by_version ?? null, status: answer.status }, answered);
+    return answer;
+  }
+
+  #line(input: DeliverInput, result: { served_by_version: string | null; status: string }, answered: DeliveryLine["answered"]): void {
+    try {
+      this.#options.records?.appendDelivery(input.product_id, {
+        at: new Date().toISOString(),
+        request_id: input.request_id,
+        kind: input.kind,
+        virtual_now: input.virtual_now,
+        ...result,
+        answered,
+      });
+    } catch (err) {
+      this.#options.log(`deliver ${input.request_id}: could not append to the delivery file (${errorMessage(err)})`);
     }
   }
 

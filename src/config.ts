@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FrontDoorOptions } from "./front-door.js";
+import { keywordReader, modelReader, readerChain } from "./reading/ticket-reader.js";
 import { connectMcpWorld } from "./world/world-client.js";
 
 const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
@@ -45,6 +46,10 @@ export function frontDoorOptionsFromEnv(env: Record<string, string | undefined>)
     commit,
     checkSource: () => sourceMismatch(commit, recordsDir),
     publicUrl: env.HARNESS_PUBLIC_URL ?? "",
+    // Nemotron reads tickets when a key is set; the keyword reader takes over whenever it cannot.
+    ticketReader: env.NVIDIA_API_KEY
+      ? readerChain([modelReader({ apiKey: env.NVIDIA_API_KEY, ...(env.TICKET_READER_MODEL ? { model: env.TICKET_READER_MODEL } : {}) }), keywordReader], (line) => console.log(line))
+      : keywordReader,
     smokeQuery: env.HARNESS_SMOKE_QUERY ?? "",
     ...(relayKey
       ? { relay: { url: env.SIMHOURS_RELAY_URL || DEFAULT_RELAY_URL, key: relayKey, connect: connectMcpWorld } }

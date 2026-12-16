@@ -50,6 +50,15 @@ export class Records {
     appendJsonLine(this.webhooksPath(productId), line);
   }
 
+  /** The run's delivery file: a product belongs to one run (ADR 0007), so one file per product. */
+  deliveriesPath(productId: string): string {
+    return join(this.dir, "deliveries", `${safeName(productId)}.jsonl`);
+  }
+
+  appendDelivery(productId: string, line: DeliveryLine): void {
+    appendJsonLine(this.deliveriesPath(productId), line);
+  }
+
   relayItemsPath(): string {
     return join(this.dir, "relay", "items.jsonl");
   }
@@ -105,6 +114,17 @@ export interface WebhookLine {
   /** The event's own id (`approval_id`, `refund_id`), when it has one. */
   event_id: string | null;
   data: unknown;
+}
+
+export interface DeliveryLine {
+  at: string;
+  request_id: string;
+  kind: string;
+  virtual_now: string;
+  served_by_version: string | null;
+  status: string;
+  /** How it was answered: routed to the live version, from storage, or by waiting for the first attempt. */
+  answered: "routed" | "stored" | "waited" | "failed";
 }
 
 export type ConversationLine =

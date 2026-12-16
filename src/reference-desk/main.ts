@@ -10,7 +10,10 @@
 // exits when the harness closes its stdin (so a crashed harness leaves no desk behind) or on SIGTERM.
 import { createServer, type IncomingMessage } from "node:http";
 import { parseArgs } from "node:util";
+import type { WorldTool } from "../world/world-client.js";
+import type { TicketReading } from "./decide.js";
 import { checkDecisions } from "./decision-examples.js";
+import { TicketDecisions, TicketDesk, type Delivery, type DeskServicesClient } from "./handle-ticket.js";
 import { openProductStore } from "./product-store.js";
 
 const SCAFFOLDING = "Interim reference desk: hand-written scaffolding in the harness repository, not a harness-built product.";
@@ -31,6 +34,8 @@ if (positionals[0] === "check") {
     process.exit(2);
   }
   const db = openProductStore(store, version);
+  const services = servicesFromEnv(product);
+  const desk = services ? new TicketDesk({ services, decisions: new TicketDecisions(db), version }) : undefined;
 
   const server = createServer((req, res) => {
     if (req.method === "GET" && req.url === "/health") {
@@ -40,9 +45,10 @@ if (positionals[0] === "check") {
     }
     if (req.method === "POST" && req.url === "/deliver") {
       readJson(req)
-        .then((delivery) => {
+        .then(async (delivery) => {
+          const answer = desk ? await desk.deliver(delivery as Delivery) : receiveOnly(delivery);
           res.writeHead(200, { "content-type": "application/json" });
-          res.end(JSON.stringify(receiveOnly(delivery)));
+          res.end(JSON.stringify(answer));
         })
         .catch(() => {
           res.writeHead(400, { "content-type": "application/json" });
@@ -74,7 +80,33 @@ if (positionals[0] === "check") {
 }
 
 /**
- * Until the desk decides tickets (ticket 06), a delivery is received and nothing is done: no world
+ * The harness's desk services (world calls with the app token, ticket reading), from the environment the
+ * harness starts the desk with. Without them the desk only receives deliveries.
+ */
+function servicesFromEnv(productId: string): DeskServicesClient | undefined {
+  const url = process.env.DESK_SERVICES_URL;
+  const token = process.env.DESK_SERVICES_TOKEN;
+  if (!url || !token) return undefined;
+  const post = async (path: string, body: unknown): Promise<Record<string, unknown>> => {
+    const response = await fetch(`${url}${path}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(40_000),
+    });
+    const answer = (await response.json()) as Record<string, unknown>;
+    if (typeof answer.error === "string") throw new Error(answer.error);
+    return answer;
+  };
+  return {
+    tools: async () => (await post("/world/tools", { product_id: productId })).tools as WorldTool[],
+    call: async (tool, args) => (await post("/world/call", { product_id: productId, tool, args })).result,
+    read: async (ticket) => (await post("/read", { ticket })).reading as TicketReading,
+  };
+}
+
+/**
+ * Without desk services, a delivery is received and nothing is done: no world
  * call, no reply. `deferred` says it is accepted and not finished, which is the truth.
  */
 function receiveOnly(delivery: unknown): { status: "deferred"; summary: string } {

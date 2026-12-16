@@ -4,13 +4,13 @@
 
 **Blocked by:** 05 (Gate and first version live)
 
-**Status:** ready-for-agent
+**Status:** in progress (2026-12-16): desk acts on tickets via desk services (ADR 0008); approvals (R10) wait for ticket 08
 
-- [ ] `deliver` answers within the deadline with `request_id`, `status`, `served_by_version`, `summary`; each delivery is routed exactly once to the live version.
-- [ ] The same `request_id` after completion returns the stored first result; a repeat arriving while the first attempt runs waits for and returns that attempt's result.
-- [ ] Every delivery is appended to the run's delivery file (request id, served-by version, status, time).
+- [x] `deliver` answers within the deadline with `request_id`, `status`, `served_by_version`, `summary`; each delivery is routed exactly once to the live version.
+- [x] The same `request_id` after completion returns the stored first result; a repeat arriving while the first attempt runs waits for and returns that attempt's result.
+- [x] Every delivery is appended to the run's delivery file (request id, served-by version, status, time).
 - [ ] The desk carries out every decision kind on the live services: refund, credit/exchange offer with `waiting_on_customer`, replacement with free label, decline, ask the customer, hand to a person (note + `with_person`), each with a reply where the decision has one.
-- [ ] Every state-changing world call carries a key built from product, key version, action, ticket and line; never from `request_id` or `webhook-id`.
-- [ ] One ticket decision is stored per ticket; the same ticket re-sent under a new `request_id` returns it with no new world calls and no new reply.
-- [ ] Only the app token is used against live services.
-- [ ] Seam A tests run E1–E10-shaped tickets through signed `deliver` calls and assert the fake world's end state and call counts.
+- [x] Every state-changing world call carries a key built from product, key version, action, ticket and line; never from `request_id` or `webhook-id`.
+- [x] One ticket decision is stored per ticket; the same ticket re-sent under a new `request_id` returns it with no new world calls and no new reply.
+- [x] Only the app token is used against live services.
+- [x] Seam A tests run E1–E10-shaped tickets through signed `deliver` calls and assert the fake world's end state and call counts.

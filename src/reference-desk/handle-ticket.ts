@@ -1,0 +1,390 @@
+import type { DatabaseSync } from "node:sqlite";
+import type { TicketText } from "../reading/ticket-reader.js";
+import type { WorldTool } from "../world/world-client.js";
+import { decide, type DecisionInput, type OrderFacts, type OrderLine, type TicketDecision, type TicketReading, type TicketStatus } from "./decide.js";
+import { formatDollars } from "./money.js";
+import { governingPolicy, POLICY_V1, type Policy } from "./policy.js";
+
+/** What the desk reaches through the harness: the live world (app token held by the harness) and a reader. */
+export interface DeskServicesClient {
+  tools(): Promise<WorldTool[]>;
+  call(tool: string, args: Record<string, unknown>): Promise<unknown>;
+  read(ticket: TicketText): Promise<TicketReading>;
+}
+
+export interface Delivery {
+  product_id: string;
+  request_id: string;
+  kind: string;
+  virtual_now: string;
+  payload: Record<string, unknown>;
+}
+
+export interface DeskAnswer {
+  status: "handled" | "deferred" | "rejected";
+  summary: string;
+}
+
+/** Bumped when the desk's idempotency keys must stop matching earlier ones. */
+const KEY_VERSION = "k1";
+const MAX_SUMMARY = 2000;
+
+/**
+ * Which live tool does each job. Names differ between worlds (the contract page's vs Halden Trail's), so
+ * the first one the world offers is used; arguments are filled from the tool's own schema.
+ */
+const TOOLS = {
+  getTicket: ["helpdesk_get_ticket"],
+  getOrder: ["payments_get_order", "payments_get"],
+  customerReturns: ["helpdesk_customer_returns"],
+  refund: ["payments_refund_line", "payments_refund"],
+  credit: ["payments_credit_line", "payments_issue_credit", "payments_credit"],
+  replacement: ["payments_replacement"],
+  label: ["payments_label"],
+  reply: ["helpdesk_reply"],
+  note: ["helpdesk_note"],
+  setStatus: ["helpdesk_set_ticket_status", "helpdesk_set_status"],
+} as const;
+type Job = keyof typeof TOOLS;
+
+/** Stored ticket decisions: one per ticket, whatever request id it came under. */
+export class TicketDecisions {
+  readonly #db: DatabaseSync;
+  constructor(db: DatabaseSync) {
+    this.#db = db;
+    db.exec(`CREATE TABLE IF NOT EXISTS ticket_decisions (
+      ticket_id     TEXT PRIMARY KEY,
+      request_id    TEXT NOT NULL,
+      version       TEXT NOT NULL,
+      decision_json TEXT NOT NULL,
+      answer_json   TEXT NOT NULL,
+      decided_at    TEXT NOT NULL
+    )`);
+  }
+  get(ticketId: string): DeskAnswer | undefined {
+    const row = this.#db.prepare("SELECT answer_json FROM ticket_decisions WHERE ticket_id = ?").get(ticketId) as { answer_json: string } | undefined;
+    return row && (JSON.parse(row.answer_json) as DeskAnswer);
+  }
+  put(ticketId: string, requestId: string, version: string, decision: TicketDecision, answer: DeskAnswer): void {
+    this.#db
+      .prepare(
+        `INSERT OR IGNORE INTO ticket_decisions (ticket_id, request_id, version, decision_json, answer_json, decided_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+      )
+      .run(ticketId, requestId, version, JSON.stringify(decision), JSON.stringify(answer), new Date().toISOString());
+  }
+}
+
+export interface TicketDeskOptions {
+  services: DeskServicesClient;
+  decisions: TicketDecisions;
+  version: string;
+  policies?: Policy[];
+}
+
+/** The desk's handling of deliveries: one ticket decision per ticket, acted on once. */
+export class TicketDesk {
+  readonly #options: TicketDeskOptions;
+  readonly #running = new Map<string, Promise<DeskAnswer>>();
+
+  constructor(options: TicketDeskOptions) {
+    this.#options = options;
+  }
+
+  async deliver(delivery: Delivery): Promise<DeskAnswer> {
+    const ticketId = str(delivery.payload.ticket_id);
+    if (delivery.kind !== "ticket.created" || !ticketId) {
+      return { status: "deferred", summary: `Received ${delivery.kind}. The desk does not act on this kind of delivery yet; nothing was changed in the world.` };
+    }
+    const stored = this.#options.decisions.get(ticketId);
+    if (stored) return { ...stored, summary: clip(`Ticket ${ticketId} was already decided; ${stored.summary}`) };
+    const running = this.#running.get(ticketId);
+    if (running) return running;
+    const attempt = this.#handle(ticketId, delivery).catch(
+      (err: unknown): DeskAnswer => ({
+        status: "deferred",
+        summary: clip(`Could not finish ticket ${ticketId}: ${err instanceof Error ? err.message : String(err)}. Anything already done was done under idempotency keys, so a retry repeats nothing.`),
+      }),
+    );
+    this.#running.set(ticketId, attempt);
+    try {
+      return await attempt;
+    } finally {
+      this.#running.delete(ticketId);
+    }
+  }
+
+  async #handle(ticketId: string, delivery: Delivery): Promise<DeskAnswer> {
+    const { services, decisions, version } = this.#options;
+    const world = new LiveWorld(services, await services.tools());
+
+    if (!world.offers("getTicket")) {
+      return { status: "deferred", summary: `Received the delivery for ticket ${ticketId}, but this world offers no way to read tickets; nothing was changed in the world.` };
+    }
+    const ticket = normaliseTicket(await world.run("getTicket", { ticket_id: ticketId }), ticketId);
+    const orderId = str(delivery.payload.order_id) ?? ticket.orderId;
+    const order = orderId ? await world.firstAnswer("getOrder", { order_id: orderId }, normaliseOrder) : null;
+
+    const reading = await services.read({
+      ticketId,
+      subject: ticket.subject,
+      text: ticket.text,
+      customerEmail: ticket.customerEmail ?? order?.customerEmail ?? null,
+      lines: (order?.lines ?? []).map((l) => ({ lineId: l.lineId, name: l.name })),
+    });
+    // The delivery names the order; that identifies it even when the customer's words do not (R9 is about the customer).
+    if (order && reading.orderNumber !== order.orderId && orderId === order.orderId) reading.orderNumber = order.orderId;
+
+    const policy = governingPolicy(this.#options.policies ?? [POLICY_V1], ticket.openedAt ?? delivery.virtual_now);
+    const input: DecisionInput = {
+      reading,
+      order,
+      returnsInLast90Days: await this.#returnsInLast90Days(world, ticket, order, delivery.virtual_now),
+      policy,
+      virtualNow: delivery.virtual_now,
+    };
+    const decision = safeDecide(input);
+
+    if (decision.needsApproval) {
+      // Ticket 08 brings approvals; until then money above the limit is not moved.
+      return {
+        status: "deferred",
+        summary: clip(`Ticket ${ticketId}: ${decision.action} of ${formatDollars(decision.amountCents ?? 0)} waits for approval (R10); no money moved yet. ${decision.note}`),
+      };
+    }
+
+    const done = await this.#carryOut(world, delivery.product_id, ticketId, order, decision);
+    const answer: DeskAnswer = {
+      status: "handled",
+      summary: clip(
+        `Ticket ${ticketId}: ${decision.action.replaceAll("_", " ")}` +
+          (decision.amountCents !== null ? ` ${formatDollars(decision.amountCents)}` : "") +
+          (decision.clauses.length ? ` (${decision.clauses.join(", ")})` : "") +
+          `; ticket ${decision.ticketStatus.replaceAll("_", " ")}. ${decision.note} Done: ${done.join(", ") || "nothing in the world"}.`,
+      ),
+    };
+    decisions.put(ticketId, delivery.request_id, version, decision, answer);
+    return answer;
+  }
+
+  async #returnsInLast90Days(world: LiveWorld, ticket: NormalTicket, order: OrderFacts | null, virtualNow: string): Promise<number> {
+    if (!world.offers("customerReturns")) return 0;
+    const customer = ticket.customerEmail ?? order?.customerEmail;
+    if (!customer) return 0;
+    const result = await world.run("customerReturns", { email: customer, customer, customer_email: customer, ticket_id: ticket.ticketId }).catch(() => null);
+    return countRecentReturns(result, ticket.ticketId, virtualNow);
+  }
+
+  /** Every state-changing call carries a key from product, key version, action, ticket and line. */
+  async #carryOut(world: LiveWorld, productId: string, ticketId: string, order: OrderFacts | null, decision: TicketDecision): Promise<string[]> {
+    const key = (action: string, part = "all") => `${productId}:${KEY_VERSION}:${action}:${ticketId}:${part}`.slice(0, 200);
+    const done: string[] = [];
+    const orderId = order?.orderId;
+    const firstLine = order?.lines[0]?.lineId;
+    const money = { order_id: orderId, line_id: firstLine, ticket_id: ticketId, reason: decision.note.slice(0, 2000) };
+
+    if (decision.action === "refund" && decision.amountCents !== null) {
+      await world.run("refund", { ...money, amount: decision.amountCents, amount_cents: decision.amountCents, idempotency_key: key("refund") });
+      done.push(`refunded ${formatDollars(decision.amountCents)}`);
+    }
+    if (decision.action === "credit" && decision.amountCents !== null) {
+      await world.run("credit", { ...money, amount: decision.amountCents, amount_cents: decision.amountCents, idempotency_key: key("credit") });
+      done.push(`credited ${formatDollars(decision.amountCents)}`);
+    }
+    if (decision.action === "replacement" && world.offers("replacement")) {
+      await world.run("replacement", { ...money, idempotency_key: key("replacement", firstLine) });
+      done.push("replacement sent");
+    }
+    if (decision.label && world.offers("label") && (decision.action === "refund" || decision.action === "credit" || decision.action === "replacement")) {
+      await world.run("label", { ...money, free: decision.label === "free", fee_deducted: decision.label === "fee_deducted", idempotency_key: key("label") });
+      done.push(`${decision.label === "free" ? "free" : "fee-deducted"} return label`);
+    }
+    if (decision.action === "hand_to_person" && world.offers("note")) {
+      await world.run("note", { ticket_id: ticketId, text: decision.note.slice(0, 2000), note: decision.note.slice(0, 2000), idempotency_key: key("note") });
+      done.push("note for the team");
+    }
+    if (decision.action !== "hand_to_person" && decision.reply && world.offers("reply")) {
+      await world.run("reply", { ticket_id: ticketId, text: decision.reply.slice(0, 2000), idempotency_key: key("reply") });
+      done.push("replied to the customer");
+    }
+    if (world.offers("setStatus")) {
+      const status = world.statusValue(decision.ticketStatus);
+      await world.run("setStatus", { ticket_id: ticketId, status, idempotency_key: key("status", status) });
+      done.push(`status ${status}`);
+    }
+    return done;
+  }
+}
+
+/** The live world as the desk sees it: jobs mapped to whichever tool this world offers. */
+class LiveWorld {
+  readonly services: DeskServicesClient;
+  readonly tools: WorldTool[];
+
+  constructor(services: DeskServicesClient, tools: WorldTool[]) {
+    this.services = services;
+    this.tools = tools;
+  }
+
+  #offered(job: Job): WorldTool[] {
+    return TOOLS[job].map((name) => this.tools.find((t) => t.name === name)).filter((t): t is WorldTool => t !== undefined);
+  }
+
+  #tool(job: Job): WorldTool | undefined {
+    return this.#offered(job)[0];
+  }
+
+  /** Try each tool this world offers for a read-only job until one gives a usable answer. */
+  async firstAnswer<T>(job: Job, values: Record<string, unknown>, usable: (raw: unknown) => T | null): Promise<T | null> {
+    for (const tool of this.#offered(job)) {
+      const answer = await this.#call(tool, values).then(usable, () => null);
+      if (answer !== null) return answer;
+    }
+    return null;
+  }
+
+  offers(job: Job): boolean {
+    return this.#tool(job) !== undefined;
+  }
+
+  /** Call the job's tool with the arguments its schema names, taken from `values`. */
+  async run(job: Job, values: Record<string, unknown>): Promise<unknown> {
+    const tool = this.#tool(job);
+    if (!tool) throw new Error(`the world offers no tool to ${job}`);
+    return this.#call(tool, values);
+  }
+
+  async #call(tool: WorldTool, values: Record<string, unknown>): Promise<unknown> {
+    const properties = Object.keys(tool.inputSchema.properties ?? {});
+    const args: Record<string, unknown> = {};
+    for (const name of properties) if (values[name] !== undefined && values[name] !== null) args[name] = values[name];
+    const missing = (tool.inputSchema.required ?? []).filter((r) => args[r] === undefined);
+    if (missing.length) throw new Error(`cannot call ${tool.name}: no value for ${missing.join(", ")}`);
+    return unwrap(tool.name, await this.services.call(tool.name, args));
+  }
+
+  /** The world's word for a ticket status (its enum), e.g. `pending` for waiting on the customer. */
+  statusValue(status: TicketStatus): string {
+    const tool = this.#tool("setStatus");
+    const schema = tool?.inputSchema.properties?.status as { enum?: string[] } | undefined;
+    const allowed = schema?.enum;
+    const wanted: Record<TicketStatus, string[]> = {
+      solved: ["solved", "closed"],
+      waiting_on_customer: ["waiting_on_customer", "pending", "waiting"],
+      with_person: ["with_person", "escalated", "open"],
+    };
+    if (!allowed) return status;
+    return wanted[status].find((s) => allowed.includes(s)) ?? allowed[0] ?? status;
+  }
+}
+
+/** Sim Hours answers service calls in an envelope `{ok, data: {status, response}, error}`; take the response out. */
+export function unwrap(tool: string, result: unknown): unknown {
+  if (!isObject(result)) return result;
+  if (result.ok === false) throw new Error(`${tool}: ${describe(result.error)}`);
+  const data = result.data;
+  if (result.ok === true && isObject(data) && "response" in data) {
+    const response = data.response;
+    if (data.status === "error" || (isObject(response) && "error" in response && Object.keys(response).length <= 2)) {
+      throw new Error(`${tool}: ${describe(isObject(response) ? response.error : data.status)}`);
+    }
+    return response;
+  }
+  return result;
+}
+
+interface NormalTicket {
+  ticketId: string;
+  subject: string;
+  text: string;
+  customerEmail: string | null;
+  openedAt: string | null;
+  orderId: string | null;
+}
+
+function normaliseTicket(raw: unknown, ticketId: string): NormalTicket {
+  const t = isObject(raw) && isObject(raw.ticket) ? raw.ticket : isObject(raw) ? raw : {};
+  const messages = Array.isArray(t.messages) ? t.messages : Array.isArray(t.comments) ? t.comments : [];
+  const messageText = messages
+    .map((m) => (isObject(m) ? str(m.body) ?? str(m.text) ?? str(m.message) ?? "" : typeof m === "string" ? m : ""))
+    .filter(Boolean)
+    .join("\n\n");
+  const requester = isObject(t.requester) ? t.requester : isObject(t.customer) ? t.customer : {};
+  return {
+    ticketId,
+    subject: str(t.subject) ?? str(t.title) ?? "",
+    text: [str(t.body), str(t.description), str(t.text), str(t.message), messageText].filter(Boolean).join("\n\n"),
+    customerEmail: str(t.customer_email) ?? str(t.email) ?? str(t.requester_email) ?? str(requester.email) ?? null,
+    openedAt: str(t.created_at) ?? str(t.opened_at) ?? str(t.createdAt) ?? null,
+    orderId: str(t.order_id) ?? str(t.order_number) ?? null,
+  };
+}
+
+/** The order as the decision code needs it. Amounts are minor units (cents), as the world's tools say. */
+export function normaliseOrder(raw: unknown): OrderFacts | null {
+  const o = isObject(raw) && isObject(raw.order) ? raw.order : isObject(raw) ? raw : null;
+  if (!o) return null;
+  const orderId = str(o.order_id) ?? str(o.id);
+  const deliveredOn = str(o.delivered_on) ?? str(o.delivered_at) ?? str(o.delivery_date) ?? str(o.deliveredOn);
+  if (!orderId || !deliveredOn) return null;
+  const rawLines = Array.isArray(o.lines) ? o.lines : Array.isArray(o.items) ? o.items : Array.isArray(o.line_items) ? o.line_items : [];
+  const lines: OrderLine[] = rawLines.filter(isObject).map((l, i) => {
+    const kitParts = Array.isArray(l.kit_parts) ? l.kit_parts : Array.isArray(l.parts) ? l.parts : undefined;
+    return {
+      lineId: str(l.line_id) ?? str(l.id) ?? `line-${i + 1}`,
+      name: str(l.name) ?? str(l.title) ?? str(l.sku) ?? "item",
+      pricePaidCents: num(l.price_paid_cents) ?? num(l.price_paid) ?? num(l.amount) ?? num(l.price_cents) ?? num(l.price) ?? 0,
+      finalSale: l.final_sale === true,
+      refundedCents: num(l.refunded_cents) ?? num(l.refunded) ?? 0,
+      ...(kitParts
+        ? {
+            kitParts: kitParts.filter(isObject).map((p, j) => ({
+              partId: str(p.part_id) ?? str(p.id) ?? `part-${j + 1}`,
+              name: str(p.name) ?? "part",
+              listPriceCents: num(p.list_price_cents) ?? num(p.list_price) ?? num(p.price) ?? 0,
+            })),
+          }
+        : {}),
+    };
+  });
+  const customer = isObject(o.customer) ? o.customer : {};
+  return {
+    orderId,
+    customerEmail: str(o.customer_email) ?? str(o.email) ?? str(customer.email) ?? "",
+    gift: o.gift === true || o.is_gift === true,
+    deliveredOn,
+    shippingFeeCents: num(o.shipping_fee_cents) ?? num(o.shipping_cents) ?? num(o.shipping_fee) ?? 0,
+    openDispute: o.open_dispute === true || o.dispute === true || o.disputed === true,
+    lines,
+  };
+}
+
+/** Returns in the 90 days before `virtualNow`, not counting this ticket. */
+function countRecentReturns(result: unknown, ticketId: string, virtualNow: string): number {
+  if (isObject(result) && typeof result.count === "number") return result.count;
+  const list = Array.isArray(result) ? result : isObject(result) && Array.isArray(result.returns) ? result.returns : [];
+  const now = Date.parse(virtualNow);
+  return list.filter((r) => {
+    if (!isObject(r)) return true;
+    if (str(r.ticket_id) === ticketId) return false;
+    const at = Date.parse(str(r.created_at) ?? str(r.returned_at) ?? str(r.date) ?? "");
+    return Number.isNaN(at) || Number.isNaN(now) || now - at <= 90 * 86_400_000;
+  }).length;
+}
+
+/** `decide` is pure but trusts its input; a malformed order goes to a person instead of failing the delivery. */
+function safeDecide(input: DecisionInput): TicketDecision {
+  try {
+    return decide(input);
+  } catch (err) {
+    // An unconfident reading always goes to a person, before any order data is looked at.
+    const toPerson = decide({ ...input, reading: { ...input.reading, confident: false }, order: null });
+    return { ...toPerson, note: `Could not decide from the order data (${err instanceof Error ? err.message : String(err)}); a person should read this ticket.` };
+  }
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const str = (v: unknown): string | undefined => (typeof v === "string" && v.trim() !== "" ? v : typeof v === "number" ? String(v) : undefined);
+const num = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : undefined);
+const describe = (v: unknown): string => (typeof v === "string" ? v : JSON.stringify(v) ?? "error");
+const clip = (s: string) => (s.length > MAX_SUMMARY ? `${s.slice(0, MAX_SUMMARY - 1)}…` : s);

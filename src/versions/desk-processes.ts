@@ -16,6 +16,8 @@ export interface DeskProcessesOptions {
   /** Where each product's store lives: `<productsDir>/<product_id>.db` (ADR 0002). */
   productsDir: string;
   log: (line: string) => void;
+  /** The harness's desk services, handed to each `serve` process in its environment (never on its command line). */
+  services?: () => { url: string; token: string } | undefined;
 }
 
 
@@ -144,7 +146,11 @@ export class DeskProcesses {
   #spawn(args: string[], stdin: "ignore" | "pipe"): ChildProcess {
     const [cmd, ...prefix] = this.#options.command;
     if (!cmd) throw new Error("no command to run the reference desk");
-    return spawn(cmd, [...prefix, ...args], { stdio: [stdin, "pipe", "pipe"] });
+    const services = this.#options.services?.();
+    const env: NodeJS.ProcessEnv = { ...process.env, ...(services ? { DESK_SERVICES_URL: services.url, DESK_SERVICES_TOKEN: services.token } : {}) };
+    // The desk reaches the world only through the harness: it gets no world token and no reader key.
+    delete env.NVIDIA_API_KEY;
+    return spawn(cmd, [...prefix, ...args], { stdio: [stdin, "pipe", "pipe"], env });
   }
 
   async stopAll(): Promise<void> {

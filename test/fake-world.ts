@@ -73,7 +73,38 @@ export interface FakeWorldOptions {
    * real world does, with only these channels known (others answer `channel_unknown` inside the envelope).
    */
   simHoursTeamchat?: { channels: string[] };
+  /**
+   * The live desk's services, shaped as the contract-check world's app tools are: tickets, orders, refunds,
+   * credits, replies and statuses, each answered in Sim Hours' envelope. Repeats of an idempotency key change nothing.
+   */
+  desk?: { tickets: Record<string, Record<string, unknown>>; orders: Record<string, Record<string, unknown>> };
 }
+
+const KEY = { type: "string", minLength: 1, maxLength: 200 };
+const DESK_TOOLS: WorldTool[] = [
+  { name: "helpdesk_get_ticket", inputSchema: { type: "object", properties: { ticket_id: { type: "string" } }, required: ["ticket_id"] } },
+  { name: "payments_get", inputSchema: { type: "object", properties: { order_id: { type: "string" } }, required: ["order_id"] } },
+  ...(["payments_refund", "payments_issue_credit"] as const).map((name) => ({
+    name,
+    inputSchema: {
+      type: "object",
+      properties: { order_id: { type: "string" }, amount: { type: "integer" }, reason: { type: "string" }, idempotency_key: KEY },
+      required: ["amount", "idempotency_key", "order_id", "reason"],
+    },
+  })),
+  {
+    name: "helpdesk_reply",
+    inputSchema: { type: "object", properties: { ticket_id: { type: "string" }, text: { type: "string" }, idempotency_key: KEY }, required: ["idempotency_key", "text", "ticket_id"] },
+  },
+  {
+    name: "helpdesk_set_status",
+    inputSchema: {
+      type: "object",
+      properties: { ticket_id: { type: "string" }, status: { type: "string", enum: ["open", "pending", "solved", "closed"] }, idempotency_key: KEY },
+      required: ["idempotency_key", "status", "ticket_id"],
+    },
+  },
+];
 
 export interface FakeWorld {
   connect: ConnectWorld;
@@ -83,6 +114,8 @@ export interface FakeWorld {
   questions(): Array<{ persona_id: string; question: string; token: string }>;
   /** The calls made to one tool, in order. */
   callsTo(tool: string): WorldCall[];
+  /** State-changing desk calls the world acted on (a repeated key is not counted again), by tool. */
+  effects: Array<{ tool: string; args: Record<string, unknown> }>;
 }
 
 /** The practice copy's one order, as `payments_get_order` reports it (field names assumed). */
@@ -97,7 +130,9 @@ export const PRACTICE_ORDER = {
 };
 
 export function createFakeWorld(options: FakeWorldOptions = {}): FakeWorld {
-  const tools = TOOLS.filter((t) => !options.withoutTools?.includes(t.name));
+  const tools = [...TOOLS, ...(options.desk ? DESK_TOOLS : [])].filter((t) => !options.withoutTools?.includes(t.name));
+  const effects: Array<{ tool: string; args: Record<string, unknown> }> = [];
+  const deskKeys = new Map<string, unknown>();
   const calls: WorldCall[] = [];
   const connections: Array<{ url: string; token: string }> = [];
   // Team chat posts by idempotency key, per token (practice and live copies are separate).
@@ -134,6 +169,24 @@ export function createFakeWorld(options: FakeWorldOptions = {}): FakeWorld {
           if (token !== FACTORY_TOKEN) throw new WorldCallError(tool, "practice_reset takes the factory token");
           for (const key of [...posts.keys()]) if (key.startsWith(`${token}|`)) posts.delete(key);
           return { ok: true };
+        }
+        if (options.desk && DESK_TOOLS.some((t) => t.name === tool)) {
+          if (token !== APP_TOKEN) throw new WorldCallError(tool, "the live services take the app token");
+          const envelope = (response: unknown, replayed = false) => ({ ok: true, data: { status: "ok", replayed, response, tool }, error: null });
+          if (tool === "helpdesk_get_ticket") {
+            const ticket = options.desk.tickets[String(args.ticket_id)];
+            return ticket ? envelope(ticket) : { ok: true, data: { status: "error", replayed: false, response: { error: "ticket_not_found" }, tool }, error: null };
+          }
+          if (tool === "payments_get") {
+            const order = options.desk.orders[String(args.order_id)];
+            return order ? envelope(order) : { ok: true, data: { status: "error", replayed: false, response: { error: "order_not_found" }, tool }, error: null };
+          }
+          const key = `${tool}|${String(args.idempotency_key)}`;
+          if (deskKeys.has(key)) return envelope(deskKeys.get(key), true);
+          const result = { id: `${tool}_${effects.length + 1}` };
+          deskKeys.set(key, result);
+          effects.push({ tool, args });
+          return envelope(result);
         }
         if (tool === "payments_find_orders") return { order_ids: args.query === PRACTICE_CUSTOMER ? [PRACTICE_ORDER.order_id] : [] };
         if (tool === "payments_get_order") {
@@ -173,6 +226,7 @@ export function createFakeWorld(options: FakeWorldOptions = {}): FakeWorld {
         .filter((c) => c.tool === "ask_person")
         .map((c) => ({ persona_id: String(c.args.persona_id), question: String(c.args.question), token: c.token })),
     callsTo: (tool) => calls.filter((c) => c.tool === tool),
+    effects,
   };
 }
 
