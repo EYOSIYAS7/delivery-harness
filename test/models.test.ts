@@ -302,6 +302,24 @@ describe("the router", () => {
     expect(budget.check("openrouter")).toMatchObject({ ok: false });
   });
 
+  it("moves to the next route when a reply fails the caller's check, booking the refused reply", async () => {
+    const budget = new RouteBudget({});
+    const router = new ModelRouter({ chat: { examiner: [fakeChat("nv", "nvidia", async () => "{broken", 0), fakeChat("or", "openrouter", async () => "{}")] }, agent: {}, budget });
+    const result = await router.chat("examiner", ask, (r) => { JSON.parse(r.text); });
+    expect(result.text).toBe("{}");
+    expect(result.route).toBe("or");
+    expect(result.skipped).toHaveLength(1);
+    expect(result.skipped[0]).toMatchObject({ route: "nv" });
+    expect(result.skipped[0]!.reason).toMatch(/reply refused: .*JSON/);
+    expect(result.rejected.map((r) => r.route)).toEqual(["nv"]);
+    expect(budget.spent("openrouter")).toBeCloseTo(0.01);
+  });
+
+  it("fails when every route's reply fails the caller's check", async () => {
+    const router = new ModelRouter({ chat: { examiner: [fakeChat("nv", "nvidia", async () => "nope")] }, agent: {}, budget: new RouteBudget({}) });
+    await expect(router.chat("examiner", ask, () => { throw new Error("not JSON"); })).rejects.toThrow(/no route could answer stage examiner.*nv: reply refused: not JSON/);
+  });
+
   it("fails when every route of a stage is out", async () => {
     const router = new ModelRouter({ chat: { discovery: [fakeChat("or", "openrouter", async () => { throw new Error("down"); })] }, agent: {}, budget: new RouteBudget({}) });
     await expect(router.chat("discovery", ask)).rejects.toThrow(/no route could answer stage discovery.*or: down/);

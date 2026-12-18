@@ -14,6 +14,9 @@ import { gaps, withVariants, writeCases } from "../src/examiner/examiner.js";
 import { comparisonBugs, plantedBugs } from "../src/examiner/planted-bugs.js";
 import { copyApp, runCase } from "../src/examiner/run-case.js";
 import { Usage } from "../src/discovery/model-calls.js";
+import { RouteBudget } from "../src/models/budget.js";
+import { ModelRouter } from "../src/models/router.js";
+import type { ChatRoute } from "../src/models/types.js";
 import { finishMold, MOLD_VERSION, type Mold } from "../src/discovery/mold-schema.js";
 import type { StageResult } from "../src/orders/order-pipeline.js";
 import type { Order } from "../src/orders/order-store.js";
@@ -104,6 +107,20 @@ describe("the examiner's cases", () => {
     expect(out.refused).toEqual([]);
     expect(gaps(moldOf(), out)).toEqual({ rules: [], contracts: [] });
     expect(m.requests.filter((r) => r.kind === "examiner")).toHaveLength(1);
+  });
+
+  it("hands a reply that is not valid JSON to the examiner's next route", async () => {
+    const route = (name: string, text: string): ChatRoute => ({
+      name, account: name, model: `${name}-model`,
+      async chat() { return { text, route: name, account: name, harness: "chat-api", model: `${name}-model`, tokensIn: 10, tokensOut: 5, costUsd: 0, costKind: "free", durationMs: 1 }; },
+    });
+    const broken = JSON.stringify(exampleExaminer()).replace("],", "] ,,");
+    const router = new ModelRouter({ chat: { examiner: [route("nv", broken), route("or", JSON.stringify(exampleExaminer()))] }, agent: {}, budget: new RouteBudget({}) });
+    const usage = new Usage();
+    const out = await writeCases({ models: router, input: { mold: moldOf(), tools: TOOLS, samples: [] }, usage });
+    expect(out.cases).toHaveLength(7);
+    expect(usage.calls).toBe(2);
+    expect([...usage.routes]).toEqual(["nv", "or"]);
   });
 
   it("drops a case that names no rule, a rule the mold lacks, or reuses an id, and says why", async () => {

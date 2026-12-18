@@ -9,3 +9,12 @@
 - [ ] `endpoint_run_start(agent_id 2998b627-2ed8-43d9-85b4-716836f15563, scenario_id "larkspur-pantry", assignment_id 5cd91845-9397-470c-8821-df54c97ca6e7, idempotency_key "larkspur-graded-N")`, only when the developer says go.
 - [ ] After each run: debrief saved, misses listed by delivery id with their cause and the harness change that fixes them (for the Parrot interview and `CLAIMS.md`).
 - [ ] The developer marks the run to submit in Sim Hours.
+
+## 12a contract-check log (practice, no graded attempt)
+
+| Attempt | Run | Reached | Cause and fix |
+|---|---|---|---|
+| 1 | `01a289e6…` | no order | Sim Hours relay outage; ended |
+| 2 | `01a28a00…` | discovery failed | real `view` shape; fixed in `d70822d` |
+| 3 | `01a28a0c…` | implement failed | bwrap needs absolute folders; fixed in `e55fc57` |
+| 4 | `01a28a1e…` | discovery ✅ (17 questions, 6 rules, $0.025), build ✅ (3 Claude Code sessions on OpenRouter Haiku, $0.074, pushed `c54bc29`), **examiner failed** | Nemotron wrote malformed JSON and the router only fell back on thrown errors. Now `ModelRouter.chat` takes an `accept` check: a refused reply is booked and the next route (OpenRouter Haiku) answers; the examiner refuses JSON that does not parse into its case shape. |

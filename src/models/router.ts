@@ -35,8 +35,23 @@ export class ModelRouter {
     return this.#options.budget;
   }
 
-  chat(stage: string, request: ChatRequest): Promise<ChatResult & { stage: string; skipped: Skipped[] }> {
-    return this.#tryChain(stage, this.#options.chat[stage], (route) => route.chat(request), () => true);
+  /**
+   * A stage's chat call. `accept`, when given, checks each reply (it throws to refuse one, e.g. JSON that does not
+   * parse): a refused reply is booked and the next route is tried. The refused replies come back in `rejected` so the
+   * caller's ledger line counts their tokens and cost too.
+   */
+  async chat(stage: string, request: ChatRequest, accept?: (reply: ChatResult) => void): Promise<ChatResult & { stage: string; skipped: Skipped[]; rejected: ChatResult[] }> {
+    const rejected: ChatResult[] = [];
+    const result = await this.#tryChain(stage, this.#options.chat[stage], (route) => route.chat(request), () => true, (reply) => {
+      if (!accept) return;
+      try {
+        accept(reply);
+      } catch (err) {
+        rejected.push(reply);
+        throw new Error(`reply refused: ${errorMessage(err)}`);
+      }
+    });
+    return { ...result, rejected };
   }
 
   agent(stage: string, request: AgentRequest): Promise<AgentResult & { stage: string; skipped: Skipped[] }> {
@@ -53,6 +68,7 @@ export class ModelRouter {
     routes: readonly R[] | undefined,
     call: (route: R, remainingUsd: number) => Promise<T>,
     enough: (remainingUsd: number) => boolean,
+    accept: (result: T) => void = () => {},
   ): Promise<T & { stage: string; skipped: Skipped[] }> {
     if (!routes?.length) throw new Error(`no routes for stage ${stage}`);
     const { budget, log } = this.#options;
@@ -66,6 +82,7 @@ export class ModelRouter {
       try {
         const result = await call(route, allowed.remainingUsd);
         budget.record(route.account, result.costUsd);
+        accept(result);
         return { ...result, stage, skipped };
       } catch (err) {
         if (err instanceof RouteExhaustedError) budget.retire(route.account, errorMessage(err));

@@ -8,7 +8,8 @@ import { CONTRACT_CHECKS, parseCheckCase, type CheckCase, type ContractCheck } f
 export const EXAMINER_STAGE = "examiner";
 
 export interface ExaminerModels {
-  chat(stage: string, request: ChatRequest): Promise<ChatResult & { stage: string }>;
+  /** `accept` refuses a reply (by throwing) so the next route is tried; refused replies come back in `rejected`. */
+  chat(stage: string, request: ChatRequest, accept?: (reply: ChatResult) => void): Promise<ChatResult & { stage: string; rejected?: ChatResult[] }>;
 }
 
 const SYSTEM = `You are the examiner in a software harness. A builder has written an app from a client's mold. You write the checks that decide whether the app may go live. The builder will never see your checks. Write them from the mold and the world's tools only, never from any app code.
@@ -82,9 +83,14 @@ export async function writeCases(options: { models: ExaminerModels; input: Exami
   const collected: ExaminerOutput = { cases: [], untestable: [], notApplicable: [], refused: [] };
   let ask = blocks;
   for (let round = 0; round < 2; round += 1) {
-    const reply = await models.chat(EXAMINER_STAGE, { messages: [{ role: "system", content: SYSTEM }, { role: "user", content: ask }], maxTokens: 12_000, temperature: 0.2 });
+    // A reply whose JSON does not parse into the case shape goes to the examiner's next route (Nemotron slips; seen on a real run).
+    let parsed!: ReturnType<typeof outputSchema.parse>;
+    const reply = await models.chat(EXAMINER_STAGE, { messages: [{ role: "system", content: SYSTEM }, { role: "user", content: ask }], maxTokens: 12_000, temperature: 0.2 }, (r) => {
+      parsed = outputSchema.parse(extractJson(r.text));
+    });
+    for (const r of reply.rejected ?? []) usage.add(r);
     usage.add(reply);
-    const parsed = outputSchema.parse(extractJson(reply.text));
+    parsed ??= outputSchema.parse(extractJson(reply.text));
     for (const raw of parsed.cases) {
       try {
         const c = parseCheckCase(raw);
