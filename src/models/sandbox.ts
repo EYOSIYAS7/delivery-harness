@@ -13,6 +13,8 @@ export interface SandboxOptions {
   hide: readonly string[];
   /** Keep the network (a Claude Code session needs it; the product's own tests do not). */
   network: boolean;
+  /** Further folders put back writable after the hidden ones (a deployed product's store folder). */
+  writable?: readonly string[];
 }
 
 /** Folders in the developer's home that hold keys, hidden from every builder session. */
@@ -30,6 +32,7 @@ export function bwrapArgs(cwd: string, options: SandboxOptions): string[] {
     ...options.hide.flatMap((path) => ["--tmpfs", path]),
     // After the hidden folders: the working folder sits inside the harness's, and is the one thing put back, writable.
     "--bind", cwd, cwd,
+    ...(options.writable ?? []).flatMap((path) => ["--bind", path, path]),
     "--chdir", cwd,
     "--die-with-parent",
     "--unshare-pid",

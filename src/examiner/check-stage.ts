@@ -170,6 +170,11 @@ export function checkStage(options: CheckOptions): Stage {
         }
         const caught = bugs.filter((b) => b.caught).length;
         const tried = bugs.filter((b) => !b.skipped).length;
+        // The gate releases only this commit: the one the checks passed on, after any repairs.
+        const head = (await gitHead(appDir)).trim();
+        const buildFile = records.buildPath(order.productId, order.runId);
+        const record = JSON.parse(readFileSync(buildFile, "utf8")) as Record<string, unknown>;
+        writeFileSync(buildFile, `${JSON.stringify({ ...record, commit: head, checked_commit: head, checks: { cases: cases.length, passed: true, repair_rounds: rounds, planted_caught: caught, planted_tried: tried } }, null, 2)}\n`);
         return {
           outcome: "passed",
           note: `All ${cases.length} checks pass (${out.cases.length} written by the examiner, the rest derived), ${rounds} repair rounds${flaky ? `, ${flaky} needed a second run` : ""}. Planted bugs caught: ${options.plantedBugs === false ? "not run" : `${caught} of ${tried}`}. Checks kept at ${checksPath}, outside the product repository.`,
@@ -181,6 +186,11 @@ export function checkStage(options: CheckOptions): Stage {
       }
     },
   };
+}
+
+async function gitHead(dir: string): Promise<string> {
+  const { execFile } = await import("node:child_process");
+  return new Promise((resolve, reject) => execFile("git", ["rev-parse", "HEAD"], { cwd: dir }, (err, out) => (err ? reject(err) : resolve(out))));
 }
 
 function copyFresh(options: CheckOptions, productId: string, round: number, appDir: string): string {

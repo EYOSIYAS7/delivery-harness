@@ -21,6 +21,7 @@ export class VersionStore {
         order_id    TEXT NOT NULL,
         commit_sha  TEXT NOT NULL,
         created_at  TEXT NOT NULL,
+        product_dir TEXT,
         PRIMARY KEY (product_id, version),
         UNIQUE (product_id, order_id)
       )`,
@@ -56,6 +57,19 @@ export class VersionStore {
       .prepare("INSERT INTO versions (product_id, version, number, order_id, commit_sha, created_at) VALUES (?, ?, ?, ?, ?, ?)")
       .run(productId, version, next, orderId, commit, new Date().toISOString());
     return version;
+  }
+
+  /** Where a built version's code is checked out (its product repository at its commit), when it is a built product. */
+  setProductDir(productId: string, version: string, dir: string): void {
+    this.#db.prepare("UPDATE versions SET product_dir = ? WHERE product_id = ? AND version = ?").run(dir, productId, version);
+  }
+
+  /** The checkout a built version runs from; undefined for the reference desk's versions. */
+  productDir(productId: string, version: string): string | undefined {
+    const row = this.#db.prepare("SELECT product_dir FROM versions WHERE product_id = ? AND version = ?").get(productId, version) as
+      | { product_dir: string | null }
+      | undefined;
+    return row?.product_dir ?? undefined;
   }
 
   live(productId: string): string | undefined {

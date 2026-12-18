@@ -67,6 +67,8 @@ export async function startTestFrontDoor(
     repos: new LocalRepos(join(dir, "repos")),
     // Planted bugs have their own tests; the many order tests would pay for them every time.
     plantedBugs: false,
+    // The Halden refund behaviour these tests drive lives in the reference desk; built-product tests ask for "built".
+    deploy: "reference",
     ...overrides,
   };
   const frontDoor = await startFrontDoor(options);

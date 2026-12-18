@@ -75,6 +75,12 @@ export interface FrontDoorOptions {
   buildsDir?: string;
   /** `bwrap` arguments that wrap the product's own test run (no network); unset: run it directly. */
   buildSandbox?: (cwd: string) => string[];
+  /** What an order's gate puts live: the built product (default) or the interim reference desk (ADR 0001). */
+  deploy?: "built" | "reference";
+  /** Where each deployed version's own checkout goes (default `<state folder>/versions`). */
+  versionsDir?: string;
+  /** `bwrap` arguments for a deployed built product: its checkout, and the folder of its store (writable). Unset: run it directly. */
+  deploySandbox?: (dir: string, store: string) => string[];
   /** Where the examiner's checks are kept (default `<state folder>/checks`): outside the product repository and the builder's sandbox. */
   checksDir?: string;
   /** `bwrap` arguments (network kept) that wrap a built app while the gate runs it; unset: run it directly. */
@@ -118,6 +124,10 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
       const path = records.policiesPath(productId, version);
       return existsSync(path) ? path : undefined;
     },
+    built: (productId, version) => {
+      const dir = versions.productDir(productId, version);
+      return dir ? { dir, ...(options.deploySandbox ? { sandbox: options.deploySandbox } : {}) } : undefined;
+    },
   });
   const buildsDir = options.buildsDir ?? join(dirname(options.dbPath), "builds");
   const gate = {
@@ -126,6 +136,9 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
     repoUrl: options.identity.repo_url,
     commit: options.commit,
     checkSource: options.checkSource,
+    buildsDir: options.buildsDir ?? join(dirname(options.dbPath), "builds"),
+    versionsDir: options.versionsDir ?? join(dirname(options.dbPath), "versions"),
+    deploy: options.deploy ?? ("built" as const),
     healthWaitMs: options.healthWaitMs ?? 10_000,
     publicUrl: options.publicUrl.replace(/\/+$/, ""),
     transport: options.relay ? ("relay" as const) : ("https" as const),

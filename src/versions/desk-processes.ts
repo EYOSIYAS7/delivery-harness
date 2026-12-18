@@ -20,6 +20,11 @@ export interface DeskProcessesOptions {
   services?: () => { url: string; token: string } | undefined;
   /** A version's policies file, when it has one (a version without runs policy v1). */
   policiesFile?: (productId: string, version: string) => string | undefined;
+  /**
+   * How to run a version that is a built product: its checkout (the process starts there with `src/main.ts`) and,
+   * when set, the `bwrap` arguments that wrap it. A version this does not know runs the reference desk.
+   */
+  built?: (productId: string, version: string) => { dir: string; sandbox?: (dir: string, store: string) => string[] } | undefined;
 }
 
 
@@ -30,8 +35,8 @@ interface RunningDesk {
 }
 
 /**
- * The reference desk's processes: one child process per version, each on its own localhost port,
- * all versions of a product sharing that product's store (ADRs 0001, 0002).
+ * The desks' processes: one child process per version, each on its own localhost port, all versions of a product
+ * sharing that product's store (ADRs 0001, 0002). A version is either the reference desk or a built product's checkout.
  */
 export class DeskProcesses {
   readonly #options: DeskProcessesOptions;
@@ -70,11 +75,10 @@ export class DeskProcesses {
   async start(productId: string, version: string): Promise<string> {
     await this.stop(productId, version);
     // stdin stays open: the desk exits when it closes, so a crashed harness leaves none behind.
-    const policies = this.#options.policiesFile?.(productId, version);
-    const child = this.#spawn(
-      ["serve", "--product", productId, "--version", version, "--store", this.productStorePath(productId), ...(policies ? ["--policies", policies] : [])],
-      "pipe",
-    );
+    const built = this.#options.built?.(productId, version);
+    const policies = built ? undefined : this.#options.policiesFile?.(productId, version);
+    const serve = ["serve", "--product", productId, "--version", version, "--store", this.productStorePath(productId), ...(policies ? ["--policies", policies] : [])];
+    const child = built ? this.#spawnBuilt(built, serve) : this.#spawn(serve, "pipe");
     const key = keyOf(productId, version);
     let stderr = "";
     child.stderr!.on("data", (chunk: Buffer) => (stderr = (stderr + chunk.toString()).slice(-2000)));
@@ -105,7 +109,7 @@ export class DeskProcesses {
     }).catch(async (err: unknown) => {
       child.kill("SIGKILL");
       await exited;
-      throw new Error(`the reference desk ${version} did not start: ${errorMessage(err)}`);
+      throw new Error(`${built ? "the built product" : "the reference desk"} ${version} did not start: ${errorMessage(err)}`);
     });
 
     const url = `http://127.0.0.1:${port}`;
@@ -157,6 +161,21 @@ export class DeskProcesses {
     // The desk reaches the world only through the harness: it gets no world token and no reader key.
     delete env.NVIDIA_API_KEY;
     return spawn(cmd, [...prefix, ...args], { stdio: [stdin, "pipe", "pipe"], env });
+  }
+
+  /** A built product: `node src/main.ts serve …` in its checkout, with only what a desk needs in its environment. */
+  #spawnBuilt(built: { dir: string; sandbox?: (dir: string, store: string) => string[] }, serve: string[]): ChildProcess {
+    const services = this.#options.services?.();
+    const env: Record<string, string> = {};
+    for (const key of ["PATH", "HOME", "LANG", "LC_ALL", "TMPDIR"]) if (process.env[key] !== undefined) env[key] = process.env[key]!;
+    if (services) {
+      env.DESK_SERVICES_URL = services.url;
+      env.DESK_SERVICES_TOKEN = services.token;
+    }
+    const command = [process.execPath, "--disable-warning=ExperimentalWarning", "src/main.ts", ...serve];
+    const store = serve[serve.indexOf("--store") + 1]!;
+    const argv = built.sandbox ? ["bwrap", ...built.sandbox(built.dir, store), "--", ...command] : command;
+    return spawn(argv[0]!, argv.slice(1), { cwd: built.dir, stdio: ["pipe", "pipe", "pipe"], env });
   }
 
   async stopAll(): Promise<void> {

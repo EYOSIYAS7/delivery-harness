@@ -2,7 +2,7 @@
 
 **Deadline: Sat 2026-12-19 20:00 UTC** (Final 1 run, Final 3 code; Final 2 sandbox is cancelled). About 31 hours left at writing.
 
-**👉 Next step:** issue **09** (deploy the built version: a desk process per version from the product repo, release record naming repo and commit), then 10, 12a. 03, 04, 07 and 08 (a and b) are done (see their issue files); 07's first real build waits for the developer (`HARNESS_SUBSCRIPTION=claude-code` in `.env`, `/usage` before and after) or the OpenRouter key. Ask the developer before starting; they like a short ordered task list first, answers in tables, one task at a time.
+**👉 Next step:** issue **10** (a change order on a built app: a Claude Code edit, tests, a new version beside the old one), then 12a. 03, 04, 07, 08 (a and b) and 09 are done (see their issue files); 07's first real build waits for the developer (`HARNESS_SUBSCRIPTION=claude-code` in `.env`, `/usage` before and after) or the OpenRouter key. Ask the developer before starting; they like a short ordered task list first, answers in tables, one task at a time.
 
 Spec: `spec.md`. Issues: `issues/NN-*.md` (status lines are current). Briefs outside the repo in `../briefs/`: `larkspur-pantry.md` (scenario briefing), `larkspur-world.md` (World Viewer: all six services, every tool, the quirks), `trp2_week_2_final_submissions_and_rubrics.md`, `factory-contract-v1.md`, `Session-2-MCP-Clients.pdf` (course slides on MCP clients: retries, keys, untrusted text; our code already matches them).
 
@@ -19,7 +19,7 @@ Spec: `spec.md`. Issues: `issues/NN-*.md` (status lines are current). Briefs out
 | 03 Fake Larkspur world | ✅ `c1b00fc` | `test/fake-larkspur-world.ts`, `test/larkspur-world.test.ts` |
 | 04 Discovery for any client | ✅ (this update's commit) | `src/discovery/`: opening reads, model planner (≤45 of 60), mold.json+md validated against the conversation; scripted model in tests; opt-in real-model smoke |
 | 07 Build stage | ✅ (this update's commit) | `src/build/`: repository, issues, per-issue Claude Code sessions in a bubblewrap sandbox, commits as the App, per-commit ledger lines, product tests before the gate. Tested with a scripted builder and local git; not yet with real Claude Code or GitHub |
-| 09, 10, 11, 12, 13, 14, 01 | open | See `spec.md` "Order of work" and the detailed list below. |
+| 10, 11, 12, 13, 14, 01 | open | See `spec.md` "Order of work" and the detailed list below. |
 
 ## Remaining work, in order (estimates)
 

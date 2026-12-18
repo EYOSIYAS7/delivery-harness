@@ -4,8 +4,11 @@ import type { OrderState } from "../orders/order-store.js";
 import type { DeskProcesses } from "../versions/desk-processes.js";
 import type { VersionStore } from "../versions/version-store.js";
 import type { ConnectWorld } from "../world/world-client.js";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { dirname, join } from "node:path";
+import { promisify } from "node:util";
+import { safeName } from "../records.js";
 import { applyChange, invalidChange, patternPolicyReader, type PolicyReader } from "../reading/policy-reader.js";
 import { POLICY_V1, type Policy } from "../reference-desk/policy.js";
 
@@ -38,6 +41,11 @@ export interface GateOptions {
   policyReader?: PolicyReader;
   /** Where a version's policies (JSON, oldest first) are kept; a version with no file runs policy v1. */
   policiesPath: (productId: string, version: string) => string;
+  /** Where the build stage left each product's working copy (`<buildsDir>/<product>`), and where each deployed version's own checkout goes. */
+  buildsDir: string;
+  versionsDir: string;
+  /** What goes live: the product the build stage made (default), or the interim reference desk (ADR 0001; kept for its own tests and the oracle). */
+  deploy: "built" | "reference";
   /** How long the old version keeps running after a switch, for deliveries already routed to it. */
   drainMs?: number;
 }
@@ -68,9 +76,10 @@ export function gateStages(options: GateOptions): Stage[] {
   return [
     stoppableStage("build", "building", async (ctx) => {
       await withdrawUnfinishedRelease(options, ctx);
-      return buildStage(options);
+      const built = builtOf(options, ctx);
+      return built ? builtStage(options, built) : buildStage(options);
     }),
-    stoppableStage("test-decisions", "testing", async () => decisionTests(options.desks)),
+    stoppableStage("test-decisions", "testing", async (ctx) => (builtOf(options, ctx) ? passed(BUILT_TESTS_NOTE) : decisionTests(options.desks))),
     stoppableStage("test-practice-reset", "testing", async (ctx) => {
       await ctx.world.call("practice_reset", {});
       return passed("Practice services reset.");
@@ -122,6 +131,68 @@ function buildStage({ commit, repoUrl, checkSource, publicUrl, transport }: Gate
   const mismatch = checkSource();
   if (mismatch) return refuse(mismatch);
   return passed(`No build: the reference desk (interim scaffolding) runs from harness commit ${commit}.`);
+}
+
+const BUILT_TESTS_NOTE = "A built product has no reference decision tests: its own tests passed in the build stage and the examiner's checks in the check stage.";
+
+/** What the build and check stages left for this order's product, when it is a built product. */
+export interface BuiltProduct {
+  repo_url: string;
+  branch: string;
+  /** The product commit the checks passed on. */
+  commit: string;
+  tests_passed: boolean;
+  checked_commit?: string;
+  checks?: { cases: number; passed: boolean; repair_rounds: number; planted_caught: number; planted_tried: number };
+  dir: string;
+}
+
+function builtOf({ buildsDir, deploy }: GateOptions, ctx: StageContext): BuiltProduct | undefined {
+  if (deploy === "reference") return undefined;
+  const file = ctx.records.buildPath(ctx.order.productId, ctx.order.runId);
+  if (!existsSync(file)) return undefined;
+  const record = JSON.parse(readFileSync(file, "utf8")) as Omit<BuiltProduct, "dir">;
+  return { ...record, dir: join(buildsDir, safeName(ctx.order.productId)) };
+}
+
+const git = promisify(execFile);
+
+/** A built product may be released only at the commit its checks passed on, pushed, and unchanged since. */
+async function builtStage(options: GateOptions, built: BuiltProduct): Promise<StageResult> {
+  const refuse = (why: string) => failed(`Refusing to release: ${why}.`);
+  const { transport, publicUrl } = options;
+  if (!built.tests_passed) return refuse("the product's own tests did not pass in the build stage");
+  if (!built.checked_commit || built.checked_commit !== built.commit) return refuse("the examiner's checks have not passed on this commit");
+  try {
+    const head = (await git("git", ["rev-parse", "HEAD"], { cwd: built.dir })).stdout.trim();
+    if (head !== built.commit) return refuse(`the product's working copy is at ${head.slice(0, 7)}, not the checked commit ${built.commit.slice(0, 7)}`);
+    const dirty = (await git("git", ["status", "--porcelain"], { cwd: built.dir })).stdout.trim();
+    if (dirty) return refuse("the product's working copy has changes that were not committed");
+  } catch (err) {
+    return refuse(`the product's working copy could not be read (${errorMessage(err)})`);
+  }
+  if (transport === "https" && !publicUrl.startsWith("https://")) {
+    return failed("Refusing to release: the harness has no public https address (set HARNESS_PUBLIC_URL), so the release record could not name a webhook URL or health endpoint Sim Hours can reach.");
+  }
+  return passed(`The built product ${built.repo_url} at ${built.commit.slice(0, 7)} passed its tests and its checks; it will run from that commit.`);
+}
+
+async function checkout(options: GateOptions, built: BuiltProduct, productId: string, version: string): Promise<string> {
+  const dir = join(options.versionsDir, safeName(productId), safeName(version));
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dirname(dir), { recursive: true });
+  await git("git", ["clone", "-q", "--no-hardlinks", built.dir, dir]);
+  await git("git", ["-c", "advice.detachedHead=false", "checkout", "-q", built.commit], { cwd: dir });
+  return dir;
+}
+
+function builtNotes(built: BuiltProduct, ctx: StageContext, harnessCommit: string): string {
+  const c = built.checks;
+  return (
+    `Built by the delivery harness (harness commit ${harnessCommit.slice(0, 7)}) from the mold for order ${ctx.order.orderId}, run ${ctx.order.runId}; ` +
+    `branch ${built.branch}. Gate: the product's own tests passed` +
+    (c ? `; ${c.cases} examiner checks passed after ${c.repair_rounds} repair rounds; planted bugs caught ${c.planted_caught} of ${c.planted_tried}.` : ".")
+  );
 }
 
 async function decisionTests(desks: DeskProcesses): Promise<StageResult> {
@@ -191,9 +262,19 @@ async function practiceSmoke(options: GateOptions, ctx: StageContext): Promise<S
   }
 }
 
-async function startAndCheckHealth({ versions, desks, commit, healthWaitMs }: GateOptions, ctx: StageContext): Promise<StageResult> {
+async function startAndCheckHealth(options: GateOptions, ctx: StageContext): Promise<StageResult> {
+  const { versions, desks, commit, healthWaitMs } = options;
   const { productId, orderId } = ctx.order;
-  const version = versions.versionFor(productId, orderId, commit);
+  const built = builtOf(options, ctx);
+  const version = versions.versionFor(productId, orderId, built?.commit ?? commit);
+  if (built) {
+    try {
+      // The version runs from a checkout of its own, at the commit the gate passed: later runs and repairs cannot move it.
+      versions.setProductDir(productId, version, await checkout(options, built, productId, version));
+    } catch (err) {
+      return failed(`Version ${version} could not be checked out at ${built.commit.slice(0, 7)}: ${errorMessage(err)}.`);
+    }
+  }
   const url = await desks.start(productId, version);
   const until = Date.now() + healthWaitMs;
   let problem = await desks.health(productId, version);
@@ -211,7 +292,8 @@ async function startAndCheckHealth({ versions, desks, commit, healthWaitMs }: Ga
 async function release(options: GateOptions, ctx: StageContext): Promise<StageResult> {
   const { versions, desks, repoUrl, commit, publicUrl, transport } = options;
   const { productId, orderId } = ctx.order;
-  const version = versions.versionFor(productId, orderId, commit);
+  const built = builtOf(options, ctx);
+  const version = versions.versionFor(productId, orderId, built?.commit ?? commit);
   const problem = await desks.health(productId, version);
   if (problem) {
     await desks.stop(productId, version);
@@ -219,7 +301,9 @@ async function release(options: GateOptions, ctx: StageContext): Promise<StageRe
   }
 
   const product = encodeURIComponent(productId);
-  const record: ReleaseRecord = { product_id: productId, version, repo_url: repoUrl, commit_sha: commit, notes: RELEASE_NOTES };
+  const record: ReleaseRecord = built
+    ? { product_id: productId, version, repo_url: built.repo_url, commit_sha: built.commit, notes: builtNotes(built, ctx, commit) }
+    : { product_id: productId, version, repo_url: repoUrl, commit_sha: commit, notes: RELEASE_NOTES };
   if (transport === "https") {
     record.webhook_url = `${publicUrl}/webhooks/${product}`;
     record.endpoints = { health: `${publicUrl}/health/${product}` };

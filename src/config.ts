@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { isAbsolute, relative, resolve } from "node:path";
+import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FrontDoorOptions } from "./front-door.js";
 import { keywordReader, modelReader, readerChain } from "./reading/ticket-reader.js";
@@ -66,6 +66,9 @@ export function frontDoorOptionsFromEnv(env: Record<string, string | undefined>)
       : {}),
     ...(env.HARNESS_SANDBOX !== "off" && bwrapAvailable()
       ? { checkSandbox: (cwd: string) => bwrapArgs(cwd, { hide: [resolve(fileURLToPath(new URL("..", import.meta.url))), ...secretFolders()], network: true }) }
+      : {}),
+    ...(env.HARNESS_SANDBOX !== "off" && bwrapAvailable()
+      ? { deploySandbox: (dir: string, store: string) => bwrapArgs(dir, { hide: [resolve(fileURLToPath(new URL("..", import.meta.url))), ...secretFolders()], network: true, writable: [dirname(store)] }) }
       : {}),
     ...(env.HARNESS_BUILD_LIMIT_MIN ? { buildLimitMs: Number(env.HARNESS_BUILD_LIMIT_MIN) * 60_000 } : {}),
     ...(relayKey
