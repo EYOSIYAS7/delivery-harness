@@ -4,15 +4,21 @@
 
 **Blocked by:** 02 (Model routes), 03 (Fake Larkspur world), 06 (App runtime)
 
-**Status:** ready-for-agent
+**Status:** done (08a and 08b)
 
-- [ ] Case format validated by code; a case naming no rule is rejected; `coverage.md` lists every mold rule with its checks (a rule with none fails the gate unless marked untestable with a reason).
-- [ ] Planted bugs from code, no model: flip a comparison, shift an amount by one minor unit, drop an idempotency key, skip the approval call. `checks-report.json` records each bug and which checks caught it; a ledger line per gate run.
-- [ ] A failing gate gives the builder the failing checks' names and rules only, for at most two repair rounds, then fails the order.
-- [ ] Practice smoke test against the real practice copy (factory token), then `practice_reset`.
-- [ ] Seam C test: a fixed small app plus planted bugs; asserts the expected catches.
-- [ ] For Halden Trail, the reference desk serves as the oracle: generated cases are run against it and disagreements recorded (used by 11).
+- [x] Case format validated by code; a case naming no rule is rejected; `coverage.md` lists every mold rule with its checks (a rule with none fails the gate unless marked untestable with a reason).
+- [x] Planted bugs from code, no model: flip a comparison, shift an amount by one minor unit, drop an idempotency key, skip the approval call. `checks-report.json` records each bug and which checks caught it; a ledger line per gate run.
+- [x] A failing gate gives the builder the failing checks' names and rules only, for at most two repair rounds, then fails the order.
+- [x] Practice smoke test against the real practice copy (factory token), then `practice_reset`.
+- [x] Seam C test: a fixed small app plus planted bugs; asserts the expected catches.
+- [x] For Halden Trail, the reference desk serves as the oracle: generated cases are run against it and disagreements recorded (used by 11).
 
 ## Comments
 
 **2026-12-18, part 08a done:** `src/examiner/`: `check-case.ts` (the case format, validated with zod; a case must name its rule and expect something; `money` is set when it expects or forbids a refund or credit), `case-world.ts` (answers reads from the case's fixtures, `not_found` otherwise; records each write once per idempotency key; checks arguments against the tool schema; plays errors such as `503` or `exceeds_remaining` a set number of times), `judge.ts` (pass/fail with plain-words failures, which are all the builder will ever see), `check-services.ts` (the desk-services interface backed by a case world). 13 tests, including the example product passing a case end to end. Next for 08b: the examiner writing cases from the mold, fixed contract checks, running the app process per case, money cases twice, planted bugs, the gate.
+
+**2026-12-18, part 08b done:** `src/examiner/`: `examiner.ts` (the examiner, stage `examiner`, writes cases from the mold, the tool schemas and the opening samples as data blocks; cases the format refuses are dropped and named; one more ask for rules and contract checks still missing; `withVariants` derives, by code, a *repeat* (the last step sent again), an *outage* (the first read fails once with a 503) and a *lost answer* (the first write is carried out and its reply times out) for every case that writes, so money is always checked sent twice), `run-case.ts` (the built app as its own process per case, optionally inside `bwrap` with the network kept for localhost; steps sent over `/deliver` and `/event`), `planted-bugs.ts` (7 bugs from code: retry key changes, amount +1, approval never asked, approval settled twice under a new key, event handled twice under a new key, no retry, a flipped comparison in `src/product.ts`), `check-stage.ts` (stage `check`, state testing, between `implement` and the gate). The stage: examiner → coverage check (a rule with no check and no reason, or a contract check neither written nor marked not applicable, fails the gate) → every case against a fresh copy of the app (a failing case is run once more before the builder hears of it; how many needed that second run is counted in the report as `second_runs_needed`) → failing names and rules to the builder, an issue and a commit as the App, at most two rounds → planted bugs on copies → `checks-report.json`. Checks and `coverage.md` are kept in `<state>/checks/<product>/<version>/`, outside the product repository and outside the builder's sandbox; a copy of the report and cases goes to `records/checks/` after the gate. The reference desk (Halden Trail only) runs the same cases as an oracle; disagreements go in the report and never decide the gate. `CheckServices` gained `/read` (keyword reader) for it.
+
+Two real finds by the tests: (1) a planted bug is only a test of the checks if the world cannot absorb it, since the world dedupes by key, so the "settled twice" and "event twice" bugs also change the key; (2) a bug that stops the app starting is caught by every check and proves nothing, so the report marks it `skipped` and the Seam C test asserts each bugged app still starts.
+
+Not done here: the gate still starts the *reference desk*, not the built app, for the live bring-up (09); no real examiner model has been run yet (NVIDIA), only the scripted one, so the first real examiner output is unseen; the fixed contract checks come from the examiner's prompt, not from harness-written cases, so a weak examiner can mark one "not applicable" with a reason (recorded in the coverage file and report).

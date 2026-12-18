@@ -171,7 +171,7 @@ export function implementStage(options: BuildOptions): Stage {
   };
 }
 
-interface SessionRecord {
+export interface SessionRecord {
   issue: number;
   commit: string | null;
   outcome: string;
@@ -182,9 +182,9 @@ interface SessionRecord {
   agentError?: string;
 }
 
-async function runSession(a: {
+export async function runSession(a: {
   ctx: StageContext;
-  options: BuildOptions;
+  options: Pick<BuildOptions, "repos" | "agents" | "maxTurns" | "sessionBudgetUsd">;
   dir: string;
   author: Author;
   repoName: string;

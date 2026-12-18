@@ -2,7 +2,7 @@
 // three discovery prompts (next question, sample reads, the mold) from what the prompt's data blocks carry.
 import { RouteBudget } from "../src/models/budget.js";
 import { ModelRouter } from "../src/models/router.js";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AgentRequest, AgentResult, AgentRoute, ChatRequest, ChatResult, ChatRoute } from "../src/models/types.js";
 
@@ -33,6 +33,10 @@ export interface ScriptedOptions {
   mold?: (data: PromptData, call: number, repairing: boolean) => object | string;
   /** Tokens and cost each call reports. */
   usage?: { tokensIn: number; tokensOut: number; costUsd: number };
+  /** The examiner: the JSON it answers (default: one case per mold rule that the default product passes, no contract check applies). */
+  examiner?: (mold: { rules: Array<{ id: string; title: string }> }, call: number, raw: string) => object | string;
+  /** What the app's own model reads reply (default "ok"). */
+  reader?: (request: ChatRequest) => string;
   /** The builder: what each `implement` session writes into its folder (default: a small valid product and test). */
   build?: {
     write?: (cwd: string, call: number, request: AgentRequest) => void | Promise<void>;
@@ -48,7 +52,7 @@ export interface ScriptedModels {
   /** Every `implement` session requested. */
   sessions: AgentRequest[];
   /** Every request sent, with the kind of prompt it was. */
-  requests: Array<{ kind: "plan" | "samples" | "mold"; request: ChatRequest }>;
+  requests: Array<{ kind: "plan" | "samples" | "mold" | "examiner"; request: ChatRequest }>;
 }
 
 export function block<T>(raw: string, tag: string, fallback: T): T {
@@ -88,11 +92,27 @@ export function defaultMold(data: PromptData): object {
   };
 }
 
+/** The cases a default product passes: one per rule, and every contract check marked not applicable. */
+export function defaultExaminer(mold: { rules: Array<{ id: string; title: string }> }): object {
+  return {
+    cases: mold.rules.map((r) => ({
+      id: `${r.id}-handled`,
+      rule: r.id,
+      title: `${r.title} is handled`,
+      steps: [{ deliver: { kind: "ticket.created", payload: { ticket_id: "T-1", order_id: "O-1" }, virtual_now: "2026-12-14T09:00:00Z" } }],
+      expect: { answers: [{ step: 0, status: "handled", summaryMatch: "Handled" }] },
+    })),
+    untestable: [],
+    not_applicable: ["approval_before_money", "exceeds_remaining", "minor_units", "merged_ticket", "hidden_instruction", "scheduled_job"].map((contract) => ({ contract, reason: "the scripted test mold has none" })),
+  };
+}
+
 export function scriptedModels(options: ScriptedOptions = {}): ScriptedModels {
   const requests: ScriptedModels["requests"] = [];
   const usage = options.usage ?? { tokensIn: 100, tokensOut: 50, costUsd: 0.001 };
   let planCalls = 0;
   let moldCalls = 0;
+  let examinerCalls = 0;
   const route: ChatRoute = {
     name: "scripted/discovery",
     account: "scripted",
@@ -102,7 +122,12 @@ export function scriptedModels(options: ScriptedOptions = {}): ScriptedModels {
       const raw = request.messages.find((m) => m.role === "user")?.content ?? "";
       const data = parse(raw);
       let text: string;
-      if (system.includes("You pick a few sample reads")) {
+      if (system.includes("You are the examiner")) {
+        requests.push({ kind: "examiner", request });
+        const mold = block<{ rules: Array<{ id: string; title: string }> }>(raw, "mold", { rules: [] });
+        const answer = options.examiner ? options.examiner(mold, examinerCalls++, raw) : defaultExaminer(mold);
+        text = typeof answer === "string" ? answer : JSON.stringify(answer);
+      } else if (system.includes("You pick a few sample reads")) {
         requests.push({ kind: "samples", request });
         text = JSON.stringify({ calls: options.samples?.(data) ?? [] });
       } else if (system.includes("You write the mold")) {
@@ -110,6 +135,9 @@ export function scriptedModels(options: ScriptedOptions = {}): ScriptedModels {
         const repairing = raw.includes("Your previous mold was refused");
         const body = options.mold ? options.mold(data, moldCalls++, repairing) : defaultMold(data);
         text = typeof body === "string" ? body : JSON.stringify(body);
+      } else if (!system.includes("You lead discovery")) {
+        // The app's own model reading a ticket (stage "reader").
+        text = options.reader ? options.reader(request) : "ok";
       } else {
         requests.push({ kind: "plan", request });
         const call = planCalls++;
@@ -145,14 +173,15 @@ export function scriptedModels(options: ScriptedOptions = {}): ScriptedModels {
       } satisfies AgentResult;
     },
   };
-  return { router: new ModelRouter({ chat: { discovery: [route] }, agent: { implement: [builder] }, budget: new RouteBudget({}) }), requests, sessions };
+  return { router: new ModelRouter({ chat: { discovery: [route], examiner: [route], reader: [route] }, agent: { implement: [builder] }, budget: new RouteBudget({}) }), requests, sessions };
 }
 
 /** A small valid product and a test for it, written once (later sessions add a file of their own). */
 export function defaultProduct(cwd: string, call: number): void {
   mkdirSync(join(cwd, "src"), { recursive: true });
   mkdirSync(join(cwd, "test"), { recursive: true });
-  if (call === 0) {
+  // The first session of each build replaces the stub the harness committed; later sessions add tests only.
+  if (readFileSync(join(cwd, "src", "product.ts"), "utf8").includes("Not built yet")) {
     writeFileSync(
       join(cwd, "src", "product.ts"),
       `import type { Product } from "../runtime/index.ts";

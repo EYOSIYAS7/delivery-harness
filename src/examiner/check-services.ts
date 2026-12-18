@@ -1,3 +1,4 @@
+import { keywordReader, type TicketText } from "../reading/ticket-reader.js";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -64,6 +65,8 @@ export class CheckServices {
         const answer = await this.#options.model({ system: String(body.system ?? ""), user: String(body.user ?? ""), ...(body.maxTokens ? { maxTokens: Number(body.maxTokens) } : {}) });
         return send(200, { text: answer.text, tokens_in: answer.tokensIn, tokens_out: answer.tokensOut, cost_usd: answer.costUsd });
       }
+      // The reference desk (the oracle) reads tickets here; the keyword reader keeps an oracle run deterministic.
+      if (req.url === "/read") return send(200, { reading: await keywordReader.read(body.ticket as TicketText) });
       const world = this.#worlds.get(String(body.product_id));
       if (!world) return send(200, { error: `no world for product ${String(body.product_id)}` });
       if (req.url === "/world/tools") return send(200, { tools: world.tools });

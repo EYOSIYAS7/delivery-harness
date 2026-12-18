@@ -13,6 +13,8 @@ const fixture = z.object({
   result: z.unknown().optional(),
   /** Or an error the tool answers with, e.g. `exceeds_remaining`, `503 service_unavailable`. */
   error: z.string().optional(),
+  /** A write is carried out and recorded, and then the answer is lost: the call fails with `error` (a timeout). */
+  lost: z.boolean().optional(),
   /** How many times this fixture answers before the next one that matches takes over. Absent: always. */
   times: z.number().int().positive().optional(),
 });
@@ -46,6 +48,8 @@ const write = z.object({
 const caseSchema = z.object({
   id: z.string().min(1),
   rule: z.string().min(1, "a check case must name the rule it covers"),
+  /** The fixed contract check this case stands for, when it is one (see `CONTRACT_CHECKS`). */
+  contract: z.enum(["approval_before_money", "exceeds_remaining", "minor_units", "merged_ticket", "hidden_instruction", "scheduled_job"]).optional(),
   title: z.string().min(1),
   fixtures: z.record(z.string(), z.array(fixture)).default({}),
   steps: z.array(step).min(1),
@@ -64,6 +68,9 @@ export type CheckCase = z.infer<typeof caseSchema> & {
   /** It expects or forbids moving money (a refund or a credit): such a case is run twice. */
   money: boolean;
 };
+
+export const CONTRACT_CHECKS = ["approval_before_money", "exceeds_remaining", "minor_units", "merged_ticket", "hidden_instruction", "scheduled_job"] as const;
+export type ContractCheck = (typeof CONTRACT_CHECKS)[number];
 
 const MONEY_TOOL = /refund|credit/i;
 

@@ -36,6 +36,13 @@ export class CaseWorld {
     const fixture = this.#fixtures.get(tool)?.find((f) => f.left > 0 && includes(args, f.match));
     if (fixture) {
       fixture.left -= 1;
+      if (fixture.error !== undefined && fixture.lost && isWrite) {
+        // The write happened; only its answer was lost. A retry under the same key must change nothing.
+        const done = defaultWriteResult(tool, ++this.#counter);
+        this.writes.push({ tool, args });
+        if (key) this.#byKey.set(key, done);
+        throw new Error(`${tool}: ${fixture.error}`);
+      }
       if (fixture.error !== undefined) throw new Error(`${tool}: ${fixture.error}`);
     }
     if (!isWrite) {

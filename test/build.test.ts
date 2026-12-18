@@ -390,7 +390,7 @@ describe("the whole order", () => {
       expect(done.state).toBe("live");
       const ledger = readFileSync(join(door.stateDir, "records", "ledger", `${productId}.jsonl`), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { stage: string });
       const stages = ledger.map((l) => l.stage).filter((s) => !s.includes("/"));
-      expect(stages.slice(0, 3)).toEqual(["discover", "implement", "build"]);
+      expect(stages.slice(0, 4)).toEqual(["discover", "implement", "check", "build"]);
       expect(ledger.some((l) => l.stage.startsWith("implement/#"))).toBe(true);
       expect(existsSync(join(door.stateDir, "builds", productId, "src", "product.ts"))).toBe(true);
     } finally {

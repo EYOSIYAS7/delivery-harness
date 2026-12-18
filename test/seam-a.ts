@@ -65,6 +65,8 @@ export async function startTestFrontDoor(
     models: scriptedModels().router,
     // The build stage makes its repository in a temp folder, with real git and a scripted builder.
     repos: new LocalRepos(join(dir, "repos")),
+    // Planted bugs have their own tests; the many order tests would pay for them every time.
+    plantedBugs: false,
     ...overrides,
   };
   const frontDoor = await startFrontDoor(options);

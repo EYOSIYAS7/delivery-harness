@@ -64,6 +64,9 @@ export function frontDoorOptionsFromEnv(env: Record<string, string | undefined>)
     ...(env.HARNESS_SANDBOX !== "off" && bwrapAvailable()
       ? { buildSandbox: (cwd: string) => bwrapArgs(cwd, { hide: [resolve(fileURLToPath(new URL("..", import.meta.url))), ...secretFolders()], network: false }) }
       : {}),
+    ...(env.HARNESS_SANDBOX !== "off" && bwrapAvailable()
+      ? { checkSandbox: (cwd: string) => bwrapArgs(cwd, { hide: [resolve(fileURLToPath(new URL("..", import.meta.url))), ...secretFolders()], network: true }) }
+      : {}),
     ...(env.HARNESS_BUILD_LIMIT_MIN ? { buildLimitMs: Number(env.HARNESS_BUILD_LIMIT_MIN) * 60_000 } : {}),
     ...(relayKey
       ? { relay: { url: env.SIMHOURS_RELAY_URL || DEFAULT_RELAY_URL, key: relayKey, connect: connectMcpWorld } }

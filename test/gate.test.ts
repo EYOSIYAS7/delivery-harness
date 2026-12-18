@@ -66,6 +66,7 @@ async function health(url: string): Promise<Record<string, unknown>> {
 const GATE_STAGES = [
   "discover",
   "implement",
+  "check",
   "build",
   "test-decisions",
   "test-practice-reset",

@@ -75,6 +75,12 @@ export interface FrontDoorOptions {
   buildsDir?: string;
   /** `bwrap` arguments that wrap the product's own test run (no network); unset: run it directly. */
   buildSandbox?: (cwd: string) => string[];
+  /** Where the examiner's checks are kept (default `<state folder>/checks`): outside the product repository and the builder's sandbox. */
+  checksDir?: string;
+  /** `bwrap` arguments (network kept) that wrap a built app while the gate runs it; unset: run it directly. */
+  checkSandbox?: (cwd: string) => string[];
+  /** Plant bugs in copies of the app and record what the checks catch (default true). */
+  plantedBugs?: boolean;
   /** The build stage's wall-clock limit in ms (default 45 minutes). */
   buildLimitMs?: number;
 }
@@ -113,6 +119,7 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
       return existsSync(path) ? path : undefined;
     },
   });
+  const buildsDir = options.buildsDir ?? join(dirname(options.dbPath), "builds");
   const gate = {
     versions,
     desks,
@@ -136,14 +143,31 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
     connectWorld: options.connectWorld,
     commit: options.commit,
     stagesFor: (kind) =>
-      stagesFor(kind, gate, options.models, {
-        repos: options.repos,
-        agents: options.models,
-        buildsDir: options.buildsDir ?? join(dirname(options.dbPath), "builds"),
-        harnessCommit: options.commit,
-        ...(options.buildSandbox ? { testSandbox: options.buildSandbox } : {}),
-        ...(options.buildLimitMs !== undefined ? { buildLimitMs: options.buildLimitMs } : {}),
-      }),
+      stagesFor(
+        kind,
+        gate,
+        options.models,
+        {
+          repos: options.repos,
+          agents: options.models,
+          buildsDir,
+          harnessCommit: options.commit,
+          ...(options.buildSandbox ? { testSandbox: options.buildSandbox } : {}),
+          ...(options.buildLimitMs !== undefined ? { buildLimitMs: options.buildLimitMs } : {}),
+        },
+        {
+          models: options.models,
+          repos: options.repos,
+          checksDir: options.checksDir ?? join(dirname(options.dbPath), "checks"),
+          gateDir: join(dirname(options.dbPath), "gate"),
+          buildsDir,
+          harnessCommit: options.commit,
+          // Halden Trail's reference desk is an oracle for the examiner's cases (ADR 0001); no other client has one.
+          oracle: { command: options.deskCommand, cwd: dirname(options.dbPath) },
+          ...(options.checkSandbox ? { appSandbox: options.checkSandbox } : {}),
+          ...(options.plantedBugs !== undefined ? { plantedBugs: options.plantedBugs } : {}),
+        },
+      ),
     log,
   });
   const tools = new FrontDoorTools(options.identity, orders, deliveries);
