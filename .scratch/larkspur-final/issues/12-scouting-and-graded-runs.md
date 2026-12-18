@@ -18,3 +18,5 @@
 | 2 | `01a28a00…` | discovery failed | real `view` shape; fixed in `d70822d` |
 | 3 | `01a28a0c…` | implement failed | bwrap needs absolute folders; fixed in `e55fc57` |
 | 4 | `01a28a1e…` | discovery ✅ (17 questions, 6 rules, $0.025), build ✅ (3 Claude Code sessions on OpenRouter Haiku, $0.074, pushed `c54bc29`), **examiner failed** | Nemotron wrote malformed JSON and the router only fell back on thrown errors. Now `ModelRouter.chat` takes an `accept` check: a refused reply is booked and the next route (OpenRouter Haiku) answers; the examiner refuses JSON that does not parse into its case shape. |
+| 5 | `01a28a43…` | no order | Sim Hours never sent `submit_order` (start stayed pending; the harness got health checks only); ended, no cost |
+| 6 | `01a28a59…` | failed 10 s after the order, before discovery: "fetch failed" | One network failure while opening the world's MCP session ended the order. The harness now connects through `retryConnect` (tries again after 1, 3, 9 s on network errors, timeouts, 5xx and 429; never on 401/403/404). |

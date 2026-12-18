@@ -93,3 +93,30 @@ export const connectMcpWorld: ConnectWorld = async ({ url, token }) => {
     close: () => client.close(),
   };
 };
+
+/** A failure worth trying again: the network, a timeout, a 5xx or a 429. A refusal (401, 403, 404) is not. */
+function temporary(err: unknown): boolean {
+  const code = (err as { code?: unknown; cause?: { code?: unknown } } | null)?.code ?? (err as { cause?: { code?: unknown } } | null)?.cause?.code;
+  const text = `${err instanceof Error ? err.message : String(err)} ${typeof code === "string" ? code : ""}`;
+  if (/\b(401|403|404)\b/.test(text)) return false;
+  return /fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|UND_ERR|socket hang up|timed? ?out|\b(5\d\d|429)\b/i.test(text);
+}
+
+/**
+ * A world connection that tries again on a temporary failure (found on contract-check attempt 6: one "fetch failed"
+ * while connecting ended the whole order before discovery). Connecting only opens the MCP session, so it is safe to repeat.
+ */
+export function retryConnect(connect: ConnectWorld, options: { delaysMs?: readonly number[]; sleep?: (ms: number) => Promise<void> } = {}): ConnectWorld {
+  const delays = options.delaysMs ?? [1_000, 3_000, 9_000];
+  const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  return async (endpoint) => {
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await connect(endpoint);
+      } catch (err) {
+        if (attempt >= delays.length || !temporary(err)) throw err;
+        await sleep(delays[attempt]!);
+      }
+    }
+  };
+}

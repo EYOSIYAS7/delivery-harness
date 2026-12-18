@@ -7,7 +7,7 @@ import type { FrontDoorOptions } from "./front-door.js";
 import { RECORD_FOLDERS } from "./records.js";
 import { keywordReader, modelReader, readerChain } from "./reading/ticket-reader.js";
 import { modelPolicyReader, patternPolicyReader, policyReaderChain } from "./reading/policy-reader.js";
-import { connectMcpWorld } from "./world/world-client.js";
+import { connectMcpWorld, retryConnect } from "./world/world-client.js";
 import { modelRouterFromEnv } from "./models/config.js";
 import { gitHubAppFromEnv } from "./github/github-app.js";
 import { bwrapArgs, bwrapAvailable, secretFolders } from "./models/sandbox.js";
@@ -47,7 +47,7 @@ export function frontDoorOptionsFromEnv(env: Record<string, string | undefined>)
     secret,
     dbPath: env.HARNESS_DB ?? "workdir/harness.db",
     port: Number(env.PORT ?? 8787),
-    connectWorld: connectMcpWorld,
+    connectWorld: retryConnect(connectMcpWorld),
     recordsDir,
     commit,
     checkSource: () => sourceMismatch(commit, recordsDir),
