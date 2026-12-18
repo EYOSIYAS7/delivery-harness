@@ -4,7 +4,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { implementStage, runProductTests, type BuildOptions } from "../src/build/implement-stage.js";
 import { planIssues } from "../src/build/plan.js";
@@ -351,6 +351,18 @@ describe.skipIf(!bwrapAvailable())("the builder's sandbox", () => {
     expect(readFileSync(join(work, "note.txt"), "utf8")).toBe("hi\n");
     expect(sh(`echo no > /usr/x`)).toMatch(/FAILED/);
     expect(sh(`cat /proc/net/dev | grep -c eth0 ; ls /sys/class/net`, false)).not.toMatch(/eth0/);
+  });
+
+  it("takes relative folders (the default state folder is `workdir/`): found on the first real build", () => {
+    const dir = tmp();
+    const work = join(dir, "workdir", "builds", "p");
+    mkdirSync(work, { recursive: true });
+    const args = bwrapArgs(relative(process.cwd(), work), { hide: [relative(process.cwd(), join(dir, "workdir", "checks"))], network: true });
+    expect(args.filter((a) => /^[a-z]/i.test(a) && a.includes("/") && !a.startsWith("/"))).toEqual([]);
+    expect(args).toContain(work);
+    const run = execFileSync("bwrap", [...args, "--", "sh", "-c", "echo ok > f && pwd"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    expect(run.trim()).toBe(work);
+    expect(readFileSync(join(work, "f"), "utf8")).toBe("ok\n");
   });
 });
 

@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 /**
  * A builder session runs inside bubblewrap: the whole system is visible read-only, the harness's own folder
@@ -23,16 +23,20 @@ export function secretFolders(home = homedir()): string[] {
 }
 
 /** The `bwrap` arguments (before `--` and the command) for a session whose working folder is `cwd`. */
-export function bwrapArgs(cwd: string, options: SandboxOptions): string[] {
+export function bwrapArgs(workingFolder: string, options: SandboxOptions): string[] {
+  // bwrap refuses a relative source path ("workdir/builds/…" when the state folder is the default), so every folder is made absolute.
+  const cwd = resolve(workingFolder);
+  const hide = options.hide.map((p) => resolve(p));
+  const writable = (options.writable ?? []).map((p) => resolve(p));
   return [
     "--ro-bind", "/", "/",
     "--dev", "/dev",
     "--proc", "/proc",
     "--tmpfs", "/tmp",
-    ...options.hide.flatMap((path) => ["--tmpfs", path]),
+    ...hide.flatMap((path) => ["--tmpfs", path]),
     // After the hidden folders: the working folder sits inside the harness's, and is the one thing put back, writable.
     "--bind", cwd, cwd,
-    ...(options.writable ?? []).flatMap((path) => ["--bind", path, path]),
+    ...writable.flatMap((path) => ["--bind", path, path]),
     "--chdir", cwd,
     "--die-with-parent",
     "--unshare-pid",
