@@ -3,6 +3,8 @@ import { RouteBudget } from "./budget.js";
 import { chatRoute } from "./chat-route.js";
 import { claudeCodeRoute } from "./claude-code-route.js";
 import { ModelRouter } from "./router.js";
+import { bwrapArgs, bwrapAvailable, secretFolders } from "./sandbox.js";
+import { fileURLToPath } from "node:url";
 import type { AgentRoute, ChatRoute } from "./types.js";
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1";
@@ -54,6 +56,11 @@ export function modelRouterFromEnv(
   options: { spentSoFar?: Record<string, number>; log?: (line: string) => void; claudeVersion?: string } = {},
 ): ModelRoutesFromEnv {
   const subscription = env.HARNESS_SUBSCRIPTION === "claude-code";
+  // Builder sessions run inside bubblewrap unless switched off (HARNESS_SANDBOX=off) or it is not installed.
+  const sandbox =
+    env.HARNESS_SANDBOX !== "off" && bwrapAvailable()
+      ? (cwd: string) => bwrapArgs(cwd, { hide: [fileURLToPath(new URL("../..", import.meta.url)).replace(/\/$/, ""), ...secretFolders()], network: true })
+      : undefined;
   let version = options.claudeVersion;
   const claudeVersion = () => (version ??= env.HARNESS_CLAUDE_VERSION ?? readClaudeVersion());
 
@@ -79,12 +86,12 @@ export function modelRouterFromEnv(
   function agent(spec: string): AgentRoute | undefined {
     const [account, model] = splitSpec(spec);
     if (account === "claude-code-subscription" && subscription) {
-      return claudeCodeRoute({ name: `subscription/claude-code:${model}`, account: "subscription", model, auth: { kind: "subscription" }, version: claudeVersion() });
+      return claudeCodeRoute({ name: `subscription/claude-code:${model}`, account: "subscription", model, auth: { kind: "subscription" }, version: claudeVersion(), ...(sandbox ? { sandbox } : {}) });
     }
     if (account === "claude-code-openrouter" && env.OPENROUTER_API_KEY) {
       return claudeCodeRoute({
         name: `openrouter/claude-code:${model}`, account: "openrouter", model,
-        auth: { kind: "api", baseUrl: OPENROUTER_ANTHROPIC_URL, apiKey: env.OPENROUTER_API_KEY }, version: claudeVersion(),
+        auth: { kind: "api", baseUrl: OPENROUTER_ANTHROPIC_URL, apiKey: env.OPENROUTER_API_KEY }, version: claudeVersion(), ...(sandbox ? { sandbox } : {}),
       });
     }
     if (account !== "claude-code-subscription" && account !== "claude-code-openrouter") throw new Error(`unknown agent route account "${account}" in "${spec}"`);

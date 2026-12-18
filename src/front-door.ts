@@ -15,6 +15,7 @@ import { OrderPipeline } from "./orders/order-pipeline.js";
 import { OrderStore } from "./orders/order-store.js";
 import { stagesFor } from "./orders/stages.js";
 import { Records } from "./records.js";
+import type { ProductRepos } from "./build/implement-stage.js";
 import type { ConnectWorld } from "./world/world-client.js";
 import { DeskProcesses } from "./versions/desk-processes.js";
 import { VersionStore } from "./versions/version-store.js";
@@ -68,6 +69,14 @@ export interface FrontDoorOptions {
   ticketReader?: TicketReader;
   /** The model routes (ADR 0010): built products' model calls, and the harness's own stages. */
   models?: ModelRouter;
+  /** The GitHub App the build stage makes product repositories with (issue 05). Without it a new product's build fails. */
+  repos?: ProductRepos;
+  /** Where each run's working copy is built (default `<state folder>/builds`). */
+  buildsDir?: string;
+  /** `bwrap` arguments that wrap the product's own test run (no network); unset: run it directly. */
+  buildSandbox?: (cwd: string) => string[];
+  /** The build stage's wall-clock limit in ms (default 45 minutes). */
+  buildLimitMs?: number;
 }
 
 export interface FrontDoor {
@@ -126,7 +135,15 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
     records,
     connectWorld: options.connectWorld,
     commit: options.commit,
-    stagesFor: (kind) => stagesFor(kind, gate, options.models),
+    stagesFor: (kind) =>
+      stagesFor(kind, gate, options.models, {
+        repos: options.repos,
+        agents: options.models,
+        buildsDir: options.buildsDir ?? join(dirname(options.dbPath), "builds"),
+        harnessCommit: options.commit,
+        ...(options.buildSandbox ? { testSandbox: options.buildSandbox } : {}),
+        ...(options.buildLimitMs !== undefined ? { buildLimitMs: options.buildLimitMs } : {}),
+      }),
     log,
   });
   const tools = new FrontDoorTools(options.identity, orders, deliveries);

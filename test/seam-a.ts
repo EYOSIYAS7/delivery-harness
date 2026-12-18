@@ -10,6 +10,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { Webhook } from "standardwebhooks";
 import { startFrontDoor, type FrontDoor, type FrontDoorOptions } from "../src/front-door.js";
 import { createFakeWorld } from "./fake-world.js";
+import { LocalRepos } from "./fake-repos.js";
 import { scriptedModels } from "./scripted-models.js";
 
 export const TEST_SECRET = `whsec_${Buffer.from("seam-a test registration secret!").toString("base64")}`;
@@ -62,6 +63,8 @@ export async function startTestFrontDoor(
     publicUrl: TEST_PUBLIC_URL,
     // Discovery asks two questions and writes a small valid mold; no test calls a real model.
     models: scriptedModels().router,
+    // The build stage makes its repository in a temp folder, with real git and a scripted builder.
+    repos: new LocalRepos(join(dir, "repos")),
     ...overrides,
   };
   const frontDoor = await startFrontDoor(options);

@@ -8,6 +8,8 @@ import { keywordReader, modelReader, readerChain } from "./reading/ticket-reader
 import { modelPolicyReader, patternPolicyReader, policyReaderChain } from "./reading/policy-reader.js";
 import { connectMcpWorld } from "./world/world-client.js";
 import { modelRouterFromEnv } from "./models/config.js";
+import { gitHubAppFromEnv } from "./github/github-app.js";
+import { bwrapArgs, bwrapAvailable, secretFolders } from "./models/sandbox.js";
 
 const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
   name: string;
@@ -56,6 +58,13 @@ export function frontDoorOptionsFromEnv(env: Record<string, string | undefined>)
     policyReader: env.NVIDIA_API_KEY ? policyReaderChain([patternPolicyReader, modelPolicyReader({ apiKey: env.NVIDIA_API_KEY })]) : patternPolicyReader,
     smokeQuery: env.HARNESS_SMOKE_QUERY ?? "",
     models: modelRouterFromEnv(env, { log: (line) => console.log(line) }).router,
+    // The build stage makes each product's repository as the harness's GitHub App (issue 05).
+    ...(gitHubAppFromEnv(env) ? { repos: gitHubAppFromEnv(env)! } : {}),
+    // The product's own tests run with no network, in the same sandbox the builder works in.
+    ...(env.HARNESS_SANDBOX !== "off" && bwrapAvailable()
+      ? { buildSandbox: (cwd: string) => bwrapArgs(cwd, { hide: [resolve(fileURLToPath(new URL("..", import.meta.url))), ...secretFolders()], network: false }) }
+      : {}),
+    ...(env.HARNESS_BUILD_LIMIT_MIN ? { buildLimitMs: Number(env.HARNESS_BUILD_LIMIT_MIN) * 60_000 } : {}),
     ...(relayKey
       ? { relay: { url: env.SIMHOURS_RELAY_URL || DEFAULT_RELAY_URL, key: relayKey, connect: connectMcpWorld } }
       : {}),

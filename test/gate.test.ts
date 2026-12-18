@@ -48,10 +48,12 @@ async function runOrder(world: FakeWorld, orderId: string, overrides: Partial<Fr
   const submitted = await client.callTool({ name: "submit_order", arguments: newProductOrder(orderId) });
   const productId = (submitted.structuredContent as { product_id: string }).product_id;
   const status = await waitForStatus(client, orderId, finished, 20_000);
+  // The build stage also writes one line per commit (stage "implement/..."); these tests are about the stages.
   const ledger = readFileSync(join(frontDoor.stateDir, "records", "ledger", `${productId}.jsonl`), "utf8")
     .split("\n")
     .filter((l) => l !== "")
-    .map((l) => JSON.parse(l) as Record<string, unknown>);
+    .map((l) => JSON.parse(l) as Record<string, unknown>)
+    .filter((l) => !String(l.stage).includes("/"));
   return { productId, status, ledger };
 }
 
@@ -63,6 +65,7 @@ async function health(url: string): Promise<Record<string, unknown>> {
 
 const GATE_STAGES = [
   "discover",
+  "implement",
   "build",
   "test-decisions",
   "test-practice-reset",

@@ -2,7 +2,9 @@
 // three discovery prompts (next question, sample reads, the mold) from what the prompt's data blocks carry.
 import { RouteBudget } from "../src/models/budget.js";
 import { ModelRouter } from "../src/models/router.js";
-import type { ChatRequest, ChatResult, ChatRoute } from "../src/models/types.js";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { AgentRequest, AgentResult, AgentRoute, ChatRequest, ChatResult, ChatRoute } from "../src/models/types.js";
 
 export interface PromptData {
   people: Array<{ id: string; name: string; role: string }>;
@@ -31,10 +33,20 @@ export interface ScriptedOptions {
   mold?: (data: PromptData, call: number, repairing: boolean) => object | string;
   /** Tokens and cost each call reports. */
   usage?: { tokensIn: number; tokensOut: number; costUsd: number };
+  /** The builder: what each `implement` session writes into its folder (default: a small valid product and test). */
+  build?: {
+    write?: (cwd: string, call: number, request: AgentRequest) => void | Promise<void>;
+    /** The session reports it stopped on a cap (default: finished). */
+    unfinished?: (call: number) => boolean;
+    /** The session fails outright. */
+    throws?: (call: number) => Error | undefined;
+  };
 }
 
 export interface ScriptedModels {
   router: ModelRouter;
+  /** Every `implement` session requested. */
+  sessions: AgentRequest[];
   /** Every request sent, with the kind of prompt it was. */
   requests: Array<{ kind: "plan" | "samples" | "mold"; request: ChatRequest }>;
 }
@@ -115,5 +127,57 @@ export function scriptedModels(options: ScriptedOptions = {}): ScriptedModels {
       return { text, route: route.name, account: route.account, harness: "chat-api", model: route.model, ...usage, costKind: "free", durationMs: 1 } satisfies ChatResult;
     },
   };
-  return { router: new ModelRouter({ chat: { discovery: [route] }, agent: {}, budget: new RouteBudget({}) }), requests };
+  const sessions: AgentRequest[] = [];
+  const builder: AgentRoute = {
+    name: "scripted/claude-code",
+    account: "scripted",
+    model: "scripted-builder",
+    async run(request) {
+      const call = sessions.length;
+      sessions.push(request);
+      const error = options.build?.throws?.(call);
+      if (error) throw error;
+      await (options.build?.write ?? defaultProduct)(request.cwd, call, request);
+      const finished = !options.build?.unfinished?.(call);
+      return {
+        text: "Built it.", route: builder.name, account: builder.account, harness: "claude-code 9.9.9", model: builder.model,
+        tokensIn: 2000, tokensOut: 300, costUsd: 0.02, costKind: "free", durationMs: 5, turns: 4, finished, stopReason: finished ? "success" : "error_max_turns",
+      } satisfies AgentResult;
+    },
+  };
+  return { router: new ModelRouter({ chat: { discovery: [route] }, agent: { implement: [builder] }, budget: new RouteBudget({}) }), requests, sessions };
+}
+
+/** A small valid product and a test for it, written once (later sessions add a file of their own). */
+export function defaultProduct(cwd: string, call: number): void {
+  mkdirSync(join(cwd, "src"), { recursive: true });
+  mkdirSync(join(cwd, "test"), { recursive: true });
+  if (call === 0) {
+    writeFileSync(
+      join(cwd, "src", "product.ts"),
+      `import type { Product } from "../runtime/index.ts";
+export const product: Product = {
+  async handle(delivery) {
+    return { status: "handled", summary: "Handled " + delivery.kind + " under rule R1." };
+  },
+  async approvalDecided() {
+    return { status: "handled", summary: "Approval seen." };
+  },
+  async event() {
+    return { status: "handled", summary: "Event seen." };
+  },
+};
+`,
+    );
+  }
+  writeFileSync(
+    join(cwd, "test", `session-${call}.test.ts`),
+    `import test from "node:test";
+import assert from "node:assert";
+import { product } from "../src/product.ts";
+test("session ${call}: the product handles a delivery", async () => {
+  assert.equal(typeof product.handle, "function");
+});
+`,
+  );
 }

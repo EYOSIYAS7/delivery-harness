@@ -54,6 +54,18 @@ export class Records {
     appendJsonLine(this.webhooksPath(productId), line);
   }
 
+  /** What a run's build did: the repository, branch, issues, commits and the tools the builder was allowed. */
+  buildPath(productId: string, runId: string): string {
+    return join(this.dir, "builds", safeName(productId), `${safeName(runId)}.json`);
+  }
+
+  writeBuild(productId: string, runId: string, data: unknown): string {
+    const path = this.buildPath(productId, runId);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, `${JSON.stringify(data, null, 2)}\n`);
+    return path;
+  }
+
   /** A version's policies (oldest first), kept in the repository's records as the change's record (ADR 0003). */
   policiesPath(productId: string, version: string): string {
     return join(this.dir, "policies", safeName(productId), `${version}.json`);
@@ -124,6 +136,13 @@ export interface LedgerLine {
   outcome: "passed" | "failed";
   commit: string;
   note: string;
+  /** The run the line belongs to (the stage lines of one order all carry it). */
+  run_id?: string;
+  /** The product repository's commit this line made, and the issue it refers to (build stage). */
+  product_commit?: string;
+  issue?: number;
+  /** What kind of cost `cost_usd` is: `billed`, `api_equivalent` or `free` (model stages). */
+  cost_kind?: string;
 }
 
 /** One verified webhook the world sent to the app's `webhook_url`. */

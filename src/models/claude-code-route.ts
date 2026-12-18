@@ -22,6 +22,8 @@ export interface ClaudeCodeRouteOptions {
   /** The environment the builder's would be taken from (default: this process's). */
   env?: Record<string, string | undefined>;
   run?: RunProcess;
+  /** `bwrap` arguments (before `--`) that wrap each session, for the working folder it runs in. */
+  sandbox?: (cwd: string) => string[];
 }
 
 /** The only variables a builder session gets: no world token, model key, relay key or GitHub key reaches it. */
@@ -81,7 +83,8 @@ export function claudeCodeRoute(options: ClaudeCodeRouteOptions): AgentRoute {
         ...(request.appendSystemPrompt ? ["--append-system-prompt", request.appendSystemPrompt] : []),
       ];
       const started = Date.now();
-      const out = await run(command, args, { cwd: request.cwd, env: environment(), input: request.prompt, timeoutMs: request.timeoutMs });
+      const wrapped = options.sandbox ? { command: "bwrap", args: [...options.sandbox(request.cwd), "--", command, ...args] } : { command, args };
+      const out = await run(wrapped.command, wrapped.args, { cwd: request.cwd, env: environment(), input: request.prompt, timeoutMs: request.timeoutMs });
       const parsed = parseResult(out.stdout);
       if (!parsed) {
         if (out.timedOut) throw new Error(`${options.name}: claude did not finish within ${request.timeoutMs / 1000} s`);
