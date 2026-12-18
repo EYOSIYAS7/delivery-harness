@@ -16,4 +16,4 @@
 - The fake is standalone (`createLarkspurWorld`), not built on the 08a `CaseWorld`: it keeps two copies of the data (practice for the factory token, live for the app token), answers in Sim Hours' envelope, and `releaseEvents()` hands back the `approval.decided` and `refund.settled` webhooks for the live copy.
 - Shapes are guesses from `larkspur-world.md`; swap them for the saved ones after the scouting run (12).
 - **Finding for 04/07/12:** the gate's practice smoke test (`src/gate/gate-stages.ts`, `SMOKE_CHANNEL = "refund-approvals"`) posts to a Halden Trail channel. Against Larkspur it gets `channel_unknown`; it still passes only because the world marks the repeat `replayed`. It should take its channel from `view` or the mold.
-- The order test runs the existing pipeline (Halden's scripted questions, the reference desk). Only `tomas` exists in both casts, so discovery asks four Halden questions that land; that is what 04 replaces.
+- The order test runs the existing pipeline (Halden's scripted questions, the reference desk). Only `tomas` exists in both casts, so only the 7 of 24 Halden questions put to `tomas` get answers; that is what 04 replaces.
