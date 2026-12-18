@@ -20,3 +20,17 @@ Three accounts, each where it is strongest (issue 02, spec "Model routing"):
 - A builder session gets only `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `TMPDIR`, `SHELL`, `TERM`, `XDG_CONFIG_HOME` (and, on OpenRouter, the Anthropic address and key): no world token, model key, relay key or GitHub key reaches it.
 - Each route's spend can be summed from the ledger (`spendFromLedger`, by `account` and time), so a restarted harness keeps counting toward the same caps.
 - Chat retries now wait with jitter (half to one and a half times the delay).
+
+## Amended 2026-12-18: the subscription becomes a fallback, capped at 12%
+
+The developer's week stood at 42% used with the reset after the deadline, and most of that use was our own development sessions on Opus. To leave room for the work itself, the harness's share was cut from 25% to **12%** and the routes changed:
+
+| Stage | First route | Fallbacks |
+|---|---|---|
+| implement | Claude Code on OpenRouter, Haiku 5.5 | subscription Haiku, then subscription Sonnet |
+| change_edit | Claude Code on OpenRouter, Haiku 5.5 | subscription Haiku |
+| discovery | OpenRouter Haiku 5.5 (about $0.03 a run) | NVIDIA Nemotron |
+| examiner | NVIDIA Nemotron: a different model family from the builder, so the checks are not written by the builder's model | OpenRouter Haiku 5.5 |
+| reader | NVIDIA Nemotron | OpenRouter Haiku 5.5 |
+
+Until the course's OpenRouter key arrives, builds run on the subscription's Haiku and discovery on NVIDIA. The subscription cap starts at $1.50 API-equivalent and is set to 12% of the week after the first subscription build is measured against `/usage` before and after.

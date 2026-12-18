@@ -325,17 +325,19 @@ describe("routes from the environment", () => {
     const { router, describeRoutes } = modelRouterFromEnv({ OPENROUTER_API_KEY: "or", NVIDIA_API_KEY: "nv", HARNESS_SUBSCRIPTION: "claude-code" });
     expect(router).toBeInstanceOf(ModelRouter);
     expect(describeRoutes()).toEqual({
-      discovery: ["openrouter/anthropic/claude-sonnet-5.5", "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b"],
-      examiner: ["openrouter/anthropic/claude-sonnet-5.5", "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b"],
+      discovery: ["openrouter/anthropic/claude-haiku-5.5", "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b"],
+      examiner: ["nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b", "openrouter/anthropic/claude-haiku-5.5"],
       reader: ["nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b", "openrouter/anthropic/claude-haiku-5.5"],
-      implement: ["subscription/claude-code:sonnet", "openrouter/claude-code:anthropic/claude-haiku-5.5"],
-      change_edit: ["openrouter/claude-code:anthropic/claude-haiku-5.5", "subscription/claude-code:sonnet"],
+      implement: ["openrouter/claude-code:anthropic/claude-haiku-5.5", "subscription/claude-code:haiku", "subscription/claude-code:sonnet"],
+      change_edit: ["openrouter/claude-code:anthropic/claude-haiku-5.5", "subscription/claude-code:haiku"],
     });
   });
 
   it("leaves out routes whose key is missing", () => {
     const { describeRoutes } = modelRouterFromEnv({ NVIDIA_API_KEY: "nv" });
     expect(describeRoutes()).toMatchObject({ discovery: ["nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b"], implement: [] });
+    // Before the OpenRouter key arrives, builds fall to the subscription, Haiku first.
+    expect(modelRouterFromEnv({ NVIDIA_API_KEY: "nv", HARNESS_SUBSCRIPTION: "claude-code" }).describeRoutes().implement).toEqual(["subscription/claude-code:haiku", "subscription/claude-code:sonnet"]);
   });
 
   it("lets a stage's chain be set in configuration", () => {

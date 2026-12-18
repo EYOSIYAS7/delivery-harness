@@ -21,7 +21,7 @@ Keep everything around the app that already works in real runs (the signed front
 - **A build stage that makes the product.** The harness creates the product repository through its own **GitHub App** (in an organization), opens one issue per piece of work planned from the mold, and runs **Claude Code headless** inside that repository to write the app. Each commit names its issue and the run, and is a ledger line. The app is written against a small **app runtime** the harness provides (delivery and event endpoints, desk-services client, stored results per request, idempotency keys from facts, retries, deferred approvals, settlements, scheduled jobs), so the coding agent writes the client's rules and actions, not the plumbing that already passed exactly-once in a real run.
 - **Checks the builder cannot read.** An **examiner** (a separate model route) turns the mold into check cases, each naming the rule it covers; fixed contract checks cover exactly once, approval before money, minor units, `exceeds_remaining`, merged tickets and hidden instructions in customer text. Checks live in the harness's working folder, outside the product repository, and Claude Code runs with read access to its own repository only. The gate runs the built app as a black box against a **fake world** answering from each case's fixtures and recording every write; money-moving checks run twice; **planted bugs** (code mutations) are run against the checks and the catches recorded. A release goes out only on a passing gate.
 - **Change orders on a built app.** The change text updates the mold (a new mold version), the examiner updates the checks, Claude Code makes the edit on a branch of the product repository, the gate re-runs, and the new version starts beside the old one; traffic switches when it is healthy and the harness calls `report_change_live` with the product commit.
-- **Routing across three model sources** with caps: the developer's Claude Pro subscription for builds (at most 25% of the weekly limit, enforced by the harness from measured cost), the course's OpenRouter key ($3 limit) for discovery, the examiner and change edits, NVIDIA's free models for per-delivery reading. Every stage records harness, model, tokens, cost and what kind of cost it is.
+- **Routing across three model sources** with caps: the course's OpenRouter key ($3 limit) for builds, change edits and discovery (Haiku 5.5), NVIDIA's free models for the examiner and per-delivery reading, and the developer's Claude Pro subscription only as a fallback (at most 12% of the weekly limit, enforced by the harness from measured cost). Every stage records harness, model, tokens, cost and what kind of cost it is.
 
 The reference desk stays in the harness as labelled scaffolding and becomes the **oracle** for the Halden Trail dry run: the checks generated for a rebuilt Halden Trail product are compared against it.
 
@@ -29,14 +29,14 @@ The reference desk stays in the harness as labelled scaffolding and becomes the 
 
 | Stage | First route | Fallback | Why |
 |---|---|---|---|
-| Discovery (next question, mold) | OpenRouter, Sonnet 5.5, plain chat API | NVIDIA Nemotron | Few calls, judgement matters; cents |
-| Examiner (check cases from the mold) | OpenRouter, Sonnet 5.5 | NVIDIA Nemotron | Kept on a different route from the builder |
-| Plan and implement | Claude Code headless, Sonnet 5.5, Pro subscription | Claude Code on OpenRouter, Haiku 5.5 | Most tokens; code quality matters most |
-| Change edit | Claude Code on OpenRouter, Haiku 5.5 | Subscription, Sonnet 5.5 | A small edit; fast helps the change go live early |
+| Discovery (next question, mold) | OpenRouter, Haiku 5.5, plain chat API | NVIDIA Nemotron | About $0.03 a run; no rate limit mid-discovery |
+| Examiner (check cases from the mold) | NVIDIA Nemotron | OpenRouter Haiku 5.5 | Free, and a different model family from the builder |
+| Plan and implement | Claude Code on OpenRouter, Haiku 5.5 | Subscription Haiku, then Sonnet | Cheap enough for ~10 builds in $3; the runtime holds the hard plumbing |
+| Change edit | Claude Code on OpenRouter, Haiku 5.5 | Subscription Haiku | A small edit; fast helps the change go live early |
 | Ticket reading at delivery time (inside the app runtime) | NVIDIA Nemotron (free, ~2 s) | OpenRouter Haiku 5.5, then the keyword reader | Proven in the interim (40/41 right) |
 | Planted bugs, checks, gate | Code, no model | — | Deterministic and free |
 
-Caps: Claude Code runs with `--bare`, an allowlist of tools, `--max-turns`, a wall-clock timeout and `--max-budget-usd`; the harness sums each route's spend in the ledger and stops a route at its cap (subscription: the API-equivalent figure calibrated against `/usage` to equal 25% of the week; OpenRouter: a payment-required answer stops the route at once). The subscription is personal; the team allowed it (2026-12-18), and the ADR and `CLAIMS.md` say so.
+Caps: Claude Code runs with `--bare`, an allowlist of tools, `--max-turns`, a wall-clock timeout and `--max-budget-usd`; the harness sums each route's spend in the ledger and stops a route at its cap (subscription, a fallback only: the API-equivalent figure calibrated against `/usage` to equal 12% of the week; OpenRouter: a payment-required answer stops the route at once). The subscription is personal; the team allowed it (2026-12-18), and the ADR and `CLAIMS.md` say so.
 
 ## User Stories
 
@@ -49,7 +49,7 @@ Caps: Claude Code runs with `--bare`, an allowlist of tools, `--max-turns`, a wa
 ### Model routes
 
 4. As the harness, I want one place that runs a model call on a named route (subscription Claude Code, OpenRouter chat, NVIDIA chat) and returns text, tokens, cost and cost kind, so that every stage is routed and recorded the same way.
-5. As the developer, I want the subscription route to stop at its cap and hand the stage to its fallback, so that the harness never uses more than 25% of my weekly Pro limit.
+5. As the developer, I want the subscription route to stop at its cap and hand the stage to its fallback, so that the harness never uses more than 12% of my weekly Pro limit.
 6. As the harness, I want OpenRouter's payment-required answer to retire that route for the run, so that a spent key is not retried.
 7. As a client, I want the route for each stage set in configuration, so that I can run the harness on my own keys.
 

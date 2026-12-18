@@ -22,19 +22,20 @@ export const AGENT_STAGES = ["implement", "change_edit"] as const;
 
 /** Each stage's routes, first choice first (spec "Model routing"); `MODEL_ROUTES_<STAGE>` replaces a chain. */
 const DEFAULT_CHAINS: Record<(typeof CHAT_STAGES)[number] | (typeof AGENT_STAGES)[number], string> = {
-  discovery: "openrouter:anthropic/claude-sonnet-5.5, nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b",
-  examiner: "openrouter:anthropic/claude-sonnet-5.5, nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b",
+  discovery: "openrouter:anthropic/claude-haiku-5.5, nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b",
+  // A different model family from the builder's, so the checks are not written by the builder's model.
+  examiner: "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b, openrouter:anthropic/claude-haiku-5.5",
   reader: "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b, openrouter:anthropic/claude-haiku-5.5",
-  implement: "claude-code-subscription:sonnet, claude-code-openrouter:anthropic/claude-haiku-5.5",
-  change_edit: "claude-code-openrouter:anthropic/claude-haiku-5.5, claude-code-subscription:sonnet",
+  implement: "claude-code-openrouter:anthropic/claude-haiku-5.5, claude-code-subscription:haiku, claude-code-subscription:sonnet",
+  change_edit: "claude-code-openrouter:anthropic/claude-haiku-5.5, claude-code-subscription:haiku",
 };
 
 /**
- * Caps when none is set. OpenRouter: the course key's $3 less a margin. Subscription: a conservative
- * API-equivalent figure until it is calibrated against `/usage` to equal 25% of the weekly limit.
+ * Caps when none is set. OpenRouter: the course key's $3 less a margin. Subscription (a fallback only):
+ * a conservative API-equivalent figure until it is calibrated against `/usage` to equal 12% of the weekly limit.
  */
 const DEFAULT_OPENROUTER_CAP_USD = 2.75;
-const DEFAULT_SUBSCRIPTION_CAP_USD = 3;
+const DEFAULT_SUBSCRIPTION_CAP_USD = 1.5;
 
 export interface ModelRoutesFromEnv {
   router: ModelRouter;
