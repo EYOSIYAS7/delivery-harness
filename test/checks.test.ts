@@ -298,7 +298,7 @@ describe("the gate stage", () => {
     // Never in the product repository, never in what the builder is shown.
     expect(repos.files("larkspur-pantry", "run/run_lk").filter((f) => /check|case/i.test(f))).toEqual([]);
     expect(models.sessions.every((s) => !/M1-small|cases\.json|examiner/.test(s.prompt))).toBe(true);
-    const report = JSON.parse(readFileSync(join(records.dir, "checks", "larkspur-pantry-12345678", "v1", "checks-report.json"), "utf8")) as { checks: Array<{ passed: boolean }>; coverage: Array<{ checks: string[] }>; repair_rounds: number };
+    const report = JSON.parse(readFileSync(join(records.runsDir, "checks", "larkspur-pantry-12345678", "v1", "checks-report.json"), "utf8")) as { checks: Array<{ passed: boolean }>; coverage: Array<{ checks: string[] }>; repair_rounds: number };
     expect(report.checks.every((c) => c.passed)).toBe(true);
     expect(report.coverage.every((c) => c.checks.length > 0)).toBe(true);
     expect(report.repair_rounds).toBe(0);
@@ -352,7 +352,7 @@ describe("the gate stage", () => {
     const { result, records } = await gate({ stage: { plantedBugs: true } });
     expect(result.outcome).toBe("passed");
     expect(result.note).toMatch(/Planted bugs caught: 7 of 7/);
-    const report = JSON.parse(readFileSync(join(records.dir, "checks", "larkspur-pantry-12345678", "v1", "checks-report.json"), "utf8")) as { planted_bugs: Array<{ id: string; caught: boolean; caughtBy: string[]; evidence?: string }> };
+    const report = JSON.parse(readFileSync(join(records.runsDir, "checks", "larkspur-pantry-12345678", "v1", "checks-report.json"), "utf8")) as { planted_bugs: Array<{ id: string; caught: boolean; caughtBy: string[]; evidence?: string }> };
     expect(report.planted_bugs).toHaveLength(7);
     expect(report.planted_bugs.every((b) => b.caught && b.caughtBy.length > 0)).toBe(true);
     expect(report.planted_bugs.find((b) => b.id === "amount-off-by-one")).toMatchObject({ evidence: expect.stringMatching(/^M1-small/) });
@@ -363,7 +363,7 @@ describe("the gate stage", () => {
     const reference = exampleApp((t) => t.replace("amount > APPROVAL_LIMIT_CENTS", "amount >= APPROVAL_LIMIT_CENTS"));
     const { result, records } = await gate({ stage: { oracle: { command: ["node", "--disable-warning=ExperimentalWarning", "src/main.ts"], cwd: reference, client: /larkspur/i } } });
     expect(result.outcome).toBe("passed");
-    const report = JSON.parse(readFileSync(join(records.dir, "checks", "larkspur-pantry-12345678", "v1", "checks-report.json"), "utf8")) as { oracle: { ran: number; disagreements: Array<{ case: string; rule: string }> } | null };
+    const report = JSON.parse(readFileSync(join(records.runsDir, "checks", "larkspur-pantry-12345678", "v1", "checks-report.json"), "utf8")) as { oracle: { ran: number; disagreements: Array<{ case: string; rule: string }> } | null };
     expect(report.oracle!.ran).toBe(25);
     expect(report.oracle!.disagreements.map((d) => d.case)).toEqual(expect.arrayContaining(["M1-boundary"]));
     expect(report.oracle!.disagreements.every((d) => d.rule)).toBe(true);
@@ -372,7 +372,7 @@ describe("the gate stage", () => {
   it("leaves the oracle out for a client that has no reference desk", async () => {
     const { result, records } = await gate({ stage: { oracle: { command: ["node", "-e", "process.exit(1)"], cwd: tmp() } } });
     expect(result.outcome).toBe("passed");
-    expect((JSON.parse(readFileSync(join(records.dir, "checks", "larkspur-pantry-12345678", "v1", "checks-report.json"), "utf8")) as { oracle: unknown }).oracle).toBeNull();
+    expect((JSON.parse(readFileSync(join(records.runsDir, "checks", "larkspur-pantry-12345678", "v1", "checks-report.json"), "utf8")) as { oracle: unknown }).oracle).toBeNull();
   }, 120_000);
 
   it("fails with a plain note when there is no examiner route or no build to check", async () => {

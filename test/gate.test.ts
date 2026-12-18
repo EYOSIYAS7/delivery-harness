@@ -149,7 +149,7 @@ describe("a passing gate", () => {
   it("records each gate stage in the ledger, in order", async () => {
     const { productId, ledger } = await runOrder(createFakeWorld(), "ord_ledger");
     expect(ledger.map((l) => l.stage)).toEqual(GATE_STAGES);
-    for (const line of ledger) expect(line).toMatchObject({ product_id: productId, outcome: "passed", commit: COMMIT });
+    for (const line of ledger) expect(line).toMatchObject({ product_id: productId, outcome: "passed", harness_commit: COMMIT });
     expect(String(ledger.find((l) => l.stage === "test-decisions")!.note)).toMatch(/12 of 12/);
     expect(String(ledger.find((l) => l.stage === "discover")!.note)).toMatch(/Read the brief/);
   });

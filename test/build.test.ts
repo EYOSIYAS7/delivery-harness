@@ -188,8 +188,8 @@ describe("the builder's sessions", () => {
     expect(lines.map((l) => l.stage)).toEqual(["implement/#1", "implement/#2", "implement/#3"]);
     const log = repos.log("larkspur-pantry", "run/run_lk");
     for (const [i, l] of lines.entries()) {
-      expect(l).toMatchObject({ product_id: "larkspur-pantry-12345678", run_id: "run_lk", issue: i + 1, harness: "claude-code 9.9.9", model: "scripted-builder", tokens: 2300, cost_usd: 0.02, cost_kind: "free", outcome: "passed", commit: "0123456789abcdef0123456789abcdef01234567" });
-      expect(log.map((c) => c.sha)).toContain(l.product_commit);
+      expect(l).toMatchObject({ product_id: "larkspur-pantry-12345678", run_id: "run_lk", issue: i + 1, harness: "claude-code 9.9.9", model: "scripted-builder", tokens: 2300, cost_usd: 0.02, cost_kind: "free", outcome: "passed", harness_commit: "0123456789abcdef0123456789abcdef01234567" });
+      expect(log.map((c) => c.sha)).toContain(l.commit);
     }
     // The two harness commits are lines too, at no cost.
     expect(ledger.filter((l) => l.stage === "implement/harness").map((l) => l.cost_usd)).toEqual([0, 0]);
@@ -232,7 +232,7 @@ describe("the builder's sessions", () => {
     const line = ledger.find((l) => l.stage === "implement/#2")!;
     expect(line).toMatchObject({ outcome: "failed" });
     expect(String(line.note)).toMatch(/the session stopped on error_max_turns/);
-    expect(line.product_commit).toBeTruthy();
+    expect(line.commit).toBeTruthy();
   });
 
   it("leaves an issue open and says so when a session changes nothing", async () => {

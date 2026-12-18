@@ -62,7 +62,7 @@ describe("a built product goes live", () => {
   it("names the product repository and the commit the checks passed on in the release record", () => {
     const [call] = world.callsTo("mark_build_complete");
     const release = call!.args.release as Record<string, string>;
-    const build = JSON.parse(readFileSync(join(door.stateDir, "records", "builds", productId, "run_deploy.json"), "utf8")) as { commit: string; checked_commit: string; repo_url: string };
+    const build = JSON.parse(readFileSync(join(door.stateDir, "records", "runs", "builds", productId, "run_deploy.json"), "utf8")) as { commit: string; checked_commit: string; repo_url: string };
     expect(release).toMatchObject({ product_id: productId, version: "1.0.0", repo_url: repos.repoUrl("larkspur-pantry"), commit_sha: build.commit });
     expect(release.repo_url).not.toBe(TEST_HARNESS_REPO);
     expect(build.checked_commit).toBe(build.commit);
@@ -75,7 +75,7 @@ describe("a built product goes live", () => {
   it("runs from a checkout of its own at that commit, not from the build's working copy", () => {
     const dir = join(door.stateDir, "versions", safeName(productId), safeName("1.0.0"));
     expect(existsSync(join(dir, "src", "product.ts"))).toBe(true);
-    const build = JSON.parse(readFileSync(join(door.stateDir, "records", "builds", productId, "run_deploy.json"), "utf8")) as { commit: string };
+    const build = JSON.parse(readFileSync(join(door.stateDir, "records", "runs", "builds", productId, "run_deploy.json"), "utf8")) as { commit: string };
     expect(execFileSync("git", ["rev-parse", "HEAD"], { cwd: dir }).toString().trim()).toBe(build.commit);
     expect(door.logLines.some((l) => l.includes(`desk ${productId} 1.0.0: listening at`))).toBe(true);
   });

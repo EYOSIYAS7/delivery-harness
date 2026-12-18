@@ -181,7 +181,7 @@ export function changeMoldStage(options: ChangeMoldOptions): Stage {
       return {
         outcome: "passed",
         note: `Mold ${version} changes ${changed.length} rules (${changed.join(", ")}), in force from ${order.virtualNow}; ${exchanges.length - prior.length} follow-up questions asked. Written to ${path}.`,
-        ...(usage.calls > 0 ? { harness: [...usage.harnesses].join("+"), model: [...usage.models].join("+"), tokens: usage.tokens, costUsd: usage.costUsd } : {}),
+        ...usage.figures(),
       };
     },
   };
@@ -193,5 +193,5 @@ function stripFacts(m: Mold): MoldBody {
 }
 
 function failed(note: string, usage: Usage): StageResult {
-  return { outcome: "failed", note, ...(usage.calls > 0 ? { harness: [...usage.harnesses].join("+"), model: [...usage.models].join("+"), tokens: usage.tokens, costUsd: usage.costUsd } : {}) };
+  return { outcome: "failed", note, ...usage.figures() };
 }

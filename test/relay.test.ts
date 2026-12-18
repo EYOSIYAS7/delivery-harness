@@ -122,7 +122,7 @@ describe("the relay transport", () => {
   });
 
   it("records every item with tokens and secrets redacted, and never logs the relay key", () => {
-    const items = readFileSync(join(frontDoor.stateDir, "records", "relay", "items.jsonl"), "utf8");
+    const items = readFileSync(join(frontDoor.stateDir, "records", "runs", "relay", "items.jsonl"), "utf8");
     expect(items).toContain("submit_order");
     expect(items).not.toContain(FACTORY_TOKEN);
     expect(items).not.toContain(APP_TOKEN);

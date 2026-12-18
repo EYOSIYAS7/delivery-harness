@@ -195,7 +195,7 @@ describe("the ledger", () => {
       tokens: expect.any(Number),
       cost_usd: expect.any(Number),
       outcome: "passed",
-      commit: "0123456789abcdef0123456789abcdef01234567",
+      harness_commit: "0123456789abcdef0123456789abcdef01234567",
     });
     expect(Date.parse(String(line.started_at))).toBeLessThanOrEqual(Date.parse(String(line.finished_at)));
     expect(typeof line.duration_ms).toBe("number");

@@ -6,7 +6,7 @@ import type { Mold } from "../discovery/mold-schema.js";
 import { MOLD_VERSION } from "../discovery/mold-schema.js";
 import type { AgentRequest, AgentResult } from "../models/types.js";
 import { StoppedError, type Stage, type StageContext, type StageResult } from "../orders/order-pipeline.js";
-import { safeName, type LedgerLine } from "../records.js";
+import { safeName, type LedgerInput } from "../records.js";
 import { planIssues, type PlannedIssue } from "./plan.js";
 import { BUILDER_SYSTEM, BUILDER_TOOLS, issuePrompt, repairPrompt } from "./prompt.js";
 import { changedFiles, commitMessage, createWorkspace, git, type Author } from "./workspace.js";
@@ -90,13 +90,13 @@ export function implementStage(options: BuildOptions): Stage {
       const repo = await repos.ensureRepo(repoName, `${order.clientName}: built by the delivery harness`);
       const author = await repos.identity();
       const dir = join(options.buildsDir, safeName(order.productId));
-      const ledger = (line: Omit<LedgerLine, "product_id" | "order_id" | "run_id" | "commit">) =>
-        records.appendLedger(order.productId, { product_id: order.productId, order_id: order.orderId, run_id: order.runId, commit: options.harnessCommit, ...line });
+      const ledger = (line: Omit<LedgerInput, "product_id" | "order_id" | "run_id" | "harness_commit">) =>
+        records.appendLedger(order.productId, { product_id: order.productId, order_id: order.orderId, run_id: order.runId, harness_commit: options.harnessCommit, ...line });
 
       const t0 = new Date();
       const space = await createWorkspace({ dir, branch, mold, author, run: order.runId, harness: `delivery-harness ${options.harnessCommit.slice(0, 7)}` });
       for (const c of space.commits) {
-        ledger({ stage: "implement/harness", harness: "delivery-harness", model: "none", tokens: 0, cost_usd: 0, started_at: t0.toISOString(), finished_at: new Date().toISOString(), duration_ms: 0, outcome: "passed", note: c.summary, product_commit: c.sha });
+        ledger({ stage: "implement/harness", harness: "delivery-harness", model: "none", tokens: 0, cost_usd: 0, started_at: t0.toISOString(), finished_at: new Date().toISOString(), duration_ms: 0, outcome: "passed", note: c.summary, commit: c.sha });
       }
       // The first run of a client also makes the repository's default branch, so a visitor sees the product at once.
       await repos.push(dir, repoName, repo.created ? [`+${branch}`, `${branch}:refs/heads/main`] : [`+${branch}`]);
@@ -196,7 +196,7 @@ export async function runSession(a: {
   timeoutMs: number;
   prompt: string;
   summary: string;
-  ledger: (line: Omit<LedgerLine, "product_id" | "order_id" | "run_id" | "commit">) => void;
+  ledger: (line: Omit<LedgerInput, "product_id" | "order_id" | "run_id" | "harness_commit">) => void;
 }): Promise<SessionRecord> {
   const { ctx, options, dir, author, repoName, issue } = a;
   const startedAt = new Date();
@@ -236,9 +236,9 @@ export async function runSession(a: {
   if (commit === null) notes.push(`issue #${issue.number}: the session changed nothing`);
   const outcome = result.finished && commit !== null ? "passed" : "failed";
   a.ledger({
-    stage: a.label, harness: result.harness, model: result.model, tokens: result.tokensIn + result.tokensOut, cost_usd: result.costUsd, cost_kind: result.costKind,
+    stage: a.label, harness: result.harness, model: result.model, route: result.route, tokens: result.tokensIn + result.tokensOut, tokens_in: result.tokensIn, tokens_out: result.tokensOut, cost_usd: result.costUsd, cost_kind: result.costKind,
     started_at: startedAt.toISOString(), finished_at: new Date().toISOString(), duration_ms: result.durationMs, outcome,
-    note: `${a.summary}${notes.length ? `: ${notes.join("; ")}` : ""}`, issue: issue.number, ...(commit ? { product_commit: commit } : {}),
+    note: `${a.summary}${notes.length ? `: ${notes.join("; ")}` : ""}`, issue: issue.number, ...(commit ? { commit: commit } : {}),
   });
   if (commit) {
     await options.repos!.push(dir, repoName, [`+HEAD:refs/heads/${a.branch}`]);

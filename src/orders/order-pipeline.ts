@@ -21,8 +21,14 @@ export interface StageResult {
   /** The coding harness the stage was routed to ("delivery-harness" when the harness does it itself). */
   harness?: string;
   model?: string;
+  /** The route(s) the model calls went through, and what they cost in tokens (in and out) and dollars, of which kind. */
+  route?: string;
+  tokensIn?: number;
+  tokensOut?: number;
+  /** Total tokens, when a stage knows no split. */
   tokens?: number;
   costUsd?: number;
+  costKind?: string;
   /** Set by the stage that makes the order live. */
   release?: unknown;
 }
@@ -192,16 +198,21 @@ export class OrderPipeline {
     this.#options.records.appendLedger(order.productId, {
       product_id: order.productId,
       order_id: order.orderId,
+      run_id: order.runId,
       stage: stage.name,
       harness: result.harness ?? "delivery-harness",
       model: result.model ?? "none",
-      tokens: result.tokens ?? 0,
+      route: result.route ?? null,
+      tokens: (result.tokensIn ?? 0) + (result.tokensOut ?? 0) || (result.tokens ?? 0),
+      tokens_in: result.tokensIn ?? null,
+      tokens_out: result.tokensOut ?? null,
       cost_usd: result.costUsd ?? 0,
+      cost_kind: result.costKind ?? null,
       started_at: startedAt.toISOString(),
       finished_at: finishedAt.toISOString(),
       duration_ms: finishedAt.getTime() - startedAt.getTime(),
       outcome: result.outcome,
-      commit: this.#options.commit,
+      harness_commit: this.#options.commit,
       note: result.note,
     });
     return result;

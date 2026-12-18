@@ -530,7 +530,7 @@ function recordChangeTiming(ctx: StageContext, version: string, commit: string):
   const seconds = Math.round((Date.now() - startedAt) / 1000);
   const costUsd = mine.reduce((n, l) => n + (l.cost_usd ?? 0), 0);
   const tokens = mine.reduce((n, l) => n + (l.tokens ?? 0), 0);
-  const file = join(records.dir, "changes", safeName(order.productId), `${safeName(order.orderId)}.json`);
+  const file = join(records.runsDir, "changes", safeName(order.productId), `${safeName(order.orderId)}.json`);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(
     file,

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FrontDoorOptions } from "./front-door.js";
+import { RECORD_FOLDERS } from "./records.js";
 import { keywordReader, modelReader, readerChain } from "./reading/ticket-reader.js";
 import { modelPolicyReader, patternPolicyReader, policyReaderChain } from "./reading/policy-reader.js";
 import { connectMcpWorld } from "./world/world-client.js";
@@ -39,7 +40,8 @@ export function frontDoorOptionsFromEnv(env: Record<string, string | undefined>)
     throw new Error("Neither SIMHOURS_SIGNING_SECRET nor SIMHOURS_RELAY_KEY is set (the secret or relay key Sim Hours showed once)");
   }
 
-  const recordsDir = env.HARNESS_RECORDS_DIR ?? "records";
+  // The records sit at the repository root, where Final 3 names them (ledger/, conversations/, deliveries/).
+  const recordsDir = env.HARNESS_RECORDS_DIR ?? ".";
   const commit = env.HARNESS_COMMIT ?? harnessCommit();
   return {
     secret,
@@ -109,7 +111,9 @@ function sourceMismatch(commit: string, recordsDir: string): string | null {
     const head = git("rev-parse", "HEAD").trim();
     if (head !== commit) return `the harness tree is at ${head}, not at ${commit} that the running harness started from`;
     const records = relative(repoRoot, resolve(recordsDir));
-    const exclude = records && !records.startsWith("..") && !isAbsolute(records) ? [`:(exclude)${records}`] : [];
+    // Records at the root: each of their folders is left out (the run writes them and they are committed after it).
+    const folders = records === "" ? [...RECORD_FOLDERS] : records && !records.startsWith("..") && !isAbsolute(records) ? [records] : [];
+    const exclude = folders.map((f) => `:(exclude)${f}`);
     const changes = git("status", "--porcelain", "--", ".", ...exclude).trim();
     if (changes) return `the harness tree has uncommitted changes (${changes.split("\n").length} paths)`;
     try {

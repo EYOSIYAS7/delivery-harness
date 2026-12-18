@@ -151,7 +151,7 @@ export function checkStage(options: CheckOptions): Stage {
             issue: { title: `Fix failing checks (round ${rounds})`, body: "", rules: [], number: fixIssue.number }, label: `check/repair#${rounds}`, timeoutMs: 15 * 60_000,
             prompt: repairChecksPrompt(bad),
             summary: `Fix: ${bad.length} failing checks (round ${rounds})`,
-            ledger: (line) => records.appendLedger(order.productId, { product_id: order.productId, order_id: order.orderId, run_id: order.runId, commit: options.harnessCommit, ...line }),
+            ledger: (line) => records.appendLedger(order.productId, { product_id: order.productId, order_id: order.orderId, run_id: order.runId, harness_commit: options.harnessCommit, ...line }),
           });
           if (session.agentError) return fail(`The builder could not repair the failing checks: ${session.agentError}`, usage);
           const tests = await runProductTests(appDir);
@@ -316,7 +316,7 @@ function writeReport(a: {
   oracle?: OracleResult | undefined;
 }): void {
   const { order } = a.ctx;
-  const path = join(a.records.dir, "checks", safeName(order.productId), safeName(a.mold.version));
+  const path = join(a.records.runsDir, "checks", safeName(order.productId), safeName(a.mold.version));
   mkdirSync(path, { recursive: true });
   const report = {
     product_id: order.productId,
@@ -334,13 +334,12 @@ function writeReport(a: {
   };
   writeFileSync(join(path, "checks-report.json"), `${JSON.stringify(report, null, 2)}\n`);
   // After the gate the builder is done: the cases are kept with the records so a reader can see what was checked.
-  const cases = join(a.records.dir, "checks", safeName(order.productId), safeName(a.mold.version), "cases.json");
+  const cases = join(a.records.runsDir, "checks", safeName(order.productId), safeName(a.mold.version), "cases.json");
   writeFileSync(cases, `${JSON.stringify({ cases: a.out.cases, untestable: a.out.untestable, not_applicable: a.out.notApplicable }, null, 2)}\n`);
 }
 
-function usageFigures(usage: Usage): Pick<StageResult, "harness" | "model" | "tokens" | "costUsd"> {
-  if (usage.calls === 0) return {};
-  return { harness: [...usage.harnesses].join("+"), model: [...usage.models].join("+"), tokens: usage.tokens, costUsd: usage.costUsd };
+function usageFigures(usage: Usage): Pick<StageResult, "harness" | "model" | "route" | "tokensIn" | "tokensOut" | "tokens" | "costUsd" | "costKind"> {
+  return usage.figures();
 }
 
 function fail(note: string, usage?: Usage): StageResult {

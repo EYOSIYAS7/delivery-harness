@@ -2,15 +2,21 @@ import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, write
 import { dirname, join, relative } from "node:path";
 
 /**
- * The harness's records on disk, appended as things happen:
+ * The harness's records on disk, appended as things happen. Under the repository root (`dir`), where Final 3 names them:
  * `ledger/<product_id>.jsonl` (one line per stage run), `conversations/<run_id>/<order_id>.jsonl`
- * (every discovery question and answer), `molds/<product_id>/<version>.md`,
- * `world/<run_id>/<name>.json` (what the world answered: its tool lists, `view`, the smoke test's reads;
- * never a token or URL), `webhooks/<product_id>.jsonl` (each verified webhook to the app) and
- * `relay/items.jsonl` (each relay inbox item, redacted).
+ * (every discovery question and answer), `deliveries/<product_id>.jsonl`, `molds/<product_id>/<version>.{json,md}`,
+ * `policies/` (a version's policies, for the reference desk), `world/<run_id>/<name>.json` (what the world answered:
+ * its tool lists, `view`, the smoke test's reads; never a token or URL) and `webhooks/<product_id>.jsonl` (each verified
+ * webhook to the app). Under `runs/`: `builds/` (what each build left), `checks/` (the examiner's cases and each gate's
+ * report), `changes/` (each change order's time and cost) and `relay/items.jsonl` (each relay inbox item, redacted).
  */
 export class Records {
   constructor(readonly dir: string) {}
+
+  /** Records of one run's work that are not among the named folders. */
+  get runsDir(): string {
+    return join(this.dir, "runs");
+  }
 
   ledgerPath(productId: string): string {
     return join(this.dir, "ledger", `${safeName(productId)}.jsonl`);
@@ -66,7 +72,7 @@ export class Records {
 
   /** What a run's build did: the repository, branch, issues, commits and the tools the builder was allowed. */
   buildPath(productId: string, runId: string): string {
-    return join(this.dir, "builds", safeName(productId), `${safeName(runId)}.json`);
+    return join(this.runsDir, "builds", safeName(productId), `${safeName(runId)}.json`);
   }
 
   writeBuild(productId: string, runId: string, data: unknown): string {
@@ -91,7 +97,7 @@ export class Records {
   }
 
   relayItemsPath(): string {
-    return join(this.dir, "relay", "items.jsonl");
+    return join(this.runsDir, "relay", "items.jsonl");
   }
 
   /** One relay inbox item, already redacted, kept because the relay's item fields are not published. */
@@ -99,8 +105,8 @@ export class Records {
     appendJsonLine(this.relayItemsPath(), line);
   }
 
-  appendLedger(productId: string, line: LedgerLine): void {
-    appendJsonLine(this.ledgerPath(productId), line);
+  appendLedger(productId: string, line: LedgerInput): void {
+    appendJsonLine(this.ledgerPath(productId), completeLedgerLine(line));
   }
 
   appendConversation(runId: string, orderId: string, line: ConversationLine): void {
@@ -132,27 +138,52 @@ export class Records {
 }
 
 /** One stage run, as the ledger records it. */
+/** The folders the harness writes under the records root (the named ones are in the repository at its root). */
+export const RECORD_FOLDERS = ["ledger", "conversations", "deliveries", "molds", "policies", "world", "webhooks", "runs"] as const;
+
+/**
+ * One stage run or one commit, as a line of `ledger/<product_id>.jsonl`. Every figure `RESULTS.md` adds up is on a line.
+ * `commit` is the product repository's commit the line made (null for a stage that made none), `harness_commit` the
+ * harness commit that ran it. Lines written before this shape was settled are migrated by `scripts/migrate-ledger.ts`;
+ * their token split and route are null where the interim harness never recorded them.
+ */
 export interface LedgerLine {
   product_id: string;
   order_id: string;
+  run_id: string | null;
   stage: string;
   harness: string;
   model: string;
+  route: string | null;
   tokens: number;
+  tokens_in: number | null;
+  tokens_out: number | null;
   cost_usd: number;
+  /** What kind of cost `cost_usd` is: `billed`, `api_equivalent` or `free`; null for a stage that spent none. */
+  cost_kind: string | null;
   started_at: string;
   finished_at: string;
   duration_ms: number;
   outcome: "passed" | "failed";
-  commit: string;
+  commit: string | null;
+  harness_commit: string;
+  issue: number | null;
   note: string;
-  /** The run the line belongs to (the stage lines of one order all carry it). */
-  run_id?: string;
-  /** The product repository's commit this line made, and the issue it refers to (build stage). */
-  product_commit?: string;
-  issue?: number;
-  /** What kind of cost `cost_usd` is: `billed`, `api_equivalent` or `free` (model stages). */
-  cost_kind?: string;
+}
+
+/** What a stage hands `appendLedger`: the line without the fields it fills in. */
+export type LedgerInput = Omit<LedgerLine, "run_id" | "route" | "tokens_in" | "tokens_out" | "cost_kind" | "commit" | "issue"> &
+  Partial<Pick<LedgerLine, "run_id" | "route" | "tokens_in" | "tokens_out" | "cost_kind" | "commit" | "issue">>;
+
+const LEDGER_ORDER: Array<keyof LedgerLine> = [
+  "product_id", "order_id", "run_id", "stage", "harness", "model", "route", "tokens", "tokens_in", "tokens_out", "cost_usd", "cost_kind",
+  "started_at", "finished_at", "duration_ms", "outcome", "commit", "harness_commit", "issue", "note",
+];
+
+/** A ledger line with every field present and in a fixed order (absent ones are null). */
+export function completeLedgerLine(input: LedgerInput): LedgerLine {
+  const full = { run_id: null, route: null, tokens_in: null, tokens_out: null, cost_kind: null, commit: null, issue: null, ...input } as Record<string, unknown>;
+  return Object.fromEntries(LEDGER_ORDER.map((k) => [k, full[k] ?? null])) as unknown as LedgerLine;
 }
 
 /** One verified webhook the world sent to the app's `webhook_url`. */

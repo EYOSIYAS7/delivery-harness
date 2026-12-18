@@ -53,7 +53,7 @@ export function changeEditStage(options: ChangeEditOptions): Stage {
       const author = await repos.identity();
       const identity = { GIT_AUTHOR_NAME: author.name, GIT_AUTHOR_EMAIL: author.email, GIT_COMMITTER_NAME: author.name, GIT_COMMITTER_EMAIL: author.email };
       const ledger = (line: Parameters<Parameters<typeof runSession>[0]["ledger"]>[0]) =>
-        records.appendLedger(order.productId, { product_id: order.productId, order_id: order.orderId, run_id: order.runId, commit: options.harnessCommit, ...line });
+        records.appendLedger(order.productId, { product_id: order.productId, order_id: order.orderId, run_id: order.runId, harness_commit: options.harnessCommit, ...line });
       try {
         if (!existsSync(dir)) return fail(`The product's working copy is gone (${dir}). The live version is unchanged.`);
         await git(dir, ["checkout", "-q", "-f", "-B", branch, base]);
@@ -68,7 +68,7 @@ export function changeEditStage(options: ChangeEditOptions): Stage {
       }
       const moldCommit = (await git(dir, ["rev-parse", "HEAD"])).trim();
       const started = new Date();
-      ledger({ stage: "change/harness", harness: "delivery-harness", model: "none", tokens: 0, cost_usd: 0, started_at: started.toISOString(), finished_at: new Date().toISOString(), duration_ms: 0, outcome: "passed", note: `harness: mold ${mold.version}`, product_commit: moldCommit });
+      ledger({ stage: "change/harness", harness: "delivery-harness", model: "none", tokens: 0, cost_usd: 0, started_at: started.toISOString(), finished_at: new Date().toISOString(), duration_ms: 0, outcome: "passed", note: `harness: mold ${mold.version}`, commit: moldCommit });
 
       const changed = mold.rules.filter((r) => r.change?.order_id === order.orderId);
       const title = `Change: ${firstLine(order.requestText)}`;

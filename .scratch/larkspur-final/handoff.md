@@ -19,7 +19,8 @@ Spec: `spec.md`. Issues: `issues/NN-*.md` (status lines are current). Briefs out
 | 03 Fake Larkspur world | ✅ `c1b00fc` | `test/fake-larkspur-world.ts`, `test/larkspur-world.test.ts` |
 | 04 Discovery for any client | ✅ (this update's commit) | `src/discovery/`: opening reads, model planner (≤45 of 60), mold.json+md validated against the conversation; scripted model in tests; opt-in real-model smoke |
 | 07 Build stage | ✅ (this update's commit) | `src/build/`: repository, issues, per-issue Claude Code sessions in a bubblewrap sandbox, commits as the App, per-commit ledger lines, product tests before the gate. Tested with a scripted builder and local git; not yet with real Claude Code or GitHub |
-| 11, 12, 13, 14, 01 | open | See `spec.md` "Order of work" and the detailed list below. |
+| 01 Records at the root | ✅ | `ledger/ conversations/ deliveries/ molds/ policies/ world/ webhooks/` at the root, `runs/` for builds, checks, changes and relay; ledger line has every figure (`scripts/migrate-ledger.ts` migrated the old ones) |
+| 11, 12, 13, 14 | open | See `spec.md` "Order of work" and the detailed list below. | See `spec.md` "Order of work" and the detailed list below. |
 
 ## Remaining work, in order (estimates)
 

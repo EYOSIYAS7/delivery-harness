@@ -67,7 +67,7 @@ const deliver = async (s: Started, request_id: string) => {
 };
 
 const ledgerOf = (s: Started, orderId: string) =>
-  readFileSync(join(s.door.stateDir, "records", "ledger", `${s.productId}.jsonl`), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { order_id: string; stage: string; outcome: string; cost_usd: number; product_commit?: string; issue?: number }).filter((l) => l.order_id === orderId);
+  readFileSync(join(s.door.stateDir, "records", "ledger", `${s.productId}.jsonl`), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { order_id: string; stage: string; outcome: string; cost_usd: number; commit?: string; issue?: number }).filter((l) => l.order_id === orderId);
 
 const live = (s: Started) => s.door.liveVersion(s.productId)?.version;
 
@@ -128,12 +128,12 @@ describe("a change order on a built product", () => {
     expect(lines.every((l) => l.outcome === "passed")).toBe(true);
     expect(lines.some((l) => l.stage === "change/harness")).toBe(true);
     const edit = lines.find((l) => l.stage.startsWith("change/#"))!;
-    expect(edit.product_commit).toMatch(/^[0-9a-f]{40}$/);
-    const summary = JSON.parse(readFileSync(join(s.door.stateDir, "records", "changes", s.productId, "lk-change.json"), "utf8")) as { seconds: number; cost_usd: number; version: string; commit_sha: string; under_ten_minutes: boolean; stages: string[] };
+    expect(edit.commit).toMatch(/^[0-9a-f]{40}$/);
+    const summary = JSON.parse(readFileSync(join(s.door.stateDir, "records", "runs", "changes", s.productId, "lk-change.json"), "utf8")) as { seconds: number; cost_usd: number; version: string; commit_sha: string; under_ten_minutes: boolean; stages: string[] };
     expect(summary).toMatchObject({ version: "1.1.0", under_ten_minutes: true });
     expect(summary.cost_usd).toBeCloseTo(lines.reduce((n, l) => n + l.cost_usd, 0), 6);
     expect(summary.seconds).toBeLessThan(600);
-    expect(summary.commit_sha).toBe(edit.product_commit === undefined ? "" : summary.commit_sha);
+    expect(summary.commit_sha).toBe(edit.commit === undefined ? "" : summary.commit_sha);
   });
 
   it("asked the person a follow-up, logged it like discovery after the earlier questions, and wrote mold v2", () => {
@@ -166,7 +166,7 @@ describe("a change order on a built product", () => {
 
   it("reports the change live with the product commit, and the old version drains and stops", async () => {
     const [call] = s.world.callsTo("report_change_live");
-    const build = JSON.parse(readFileSync(join(s.door.stateDir, "records", "builds", s.productId, "change-lk-change.json"), "utf8")) as { commit: string; base_commit: string; checked_commit: string };
+    const build = JSON.parse(readFileSync(join(s.door.stateDir, "records", "runs", "builds", s.productId, "change-lk-change.json"), "utf8")) as { commit: string; base_commit: string; checked_commit: string };
     expect(call!.args).toEqual({ order_id: "lk-change", version: "1.1.0", commit_sha: build.commit });
     expect(build.checked_commit).toBe(build.commit);
     expect(build.base_commit).not.toBe(build.commit);

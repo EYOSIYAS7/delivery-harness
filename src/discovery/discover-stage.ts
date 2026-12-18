@@ -147,9 +147,8 @@ function failedResult(note: string, usage: Usage): StageResult {
   return { outcome: "failed", note, ...usageFigures(usage) };
 }
 
-function usageFigures(usage: Usage): Pick<StageResult, "harness" | "model" | "tokens" | "costUsd"> {
-  if (usage.calls === 0) return {};
-  return { harness: [...usage.harnesses].join("+"), model: [...usage.models].join("+"), tokens: usage.tokens, costUsd: usage.costUsd };
+function usageFigures(usage: Usage): Pick<StageResult, "harness" | "model" | "route" | "tokensIn" | "tokensOut" | "tokens" | "costUsd" | "costKind"> {
+  return usage.figures();
 }
 
 /** The question number a line belongs to: its own `number`, else the order its question was first asked in. */
