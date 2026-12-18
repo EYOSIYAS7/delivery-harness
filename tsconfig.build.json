@@ -4,7 +4,10 @@
     "noEmit": false,
     "rootDir": "src",
     "outDir": "dist",
-    "sourceMap": true
+    "sourceMap": true,
+    "allowImportingTsExtensions": false
   },
-  "include": ["src"]
+  "include": [
+    "src"
+  ]
 }

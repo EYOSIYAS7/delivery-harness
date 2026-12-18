@@ -20,6 +20,7 @@ import { DeskProcesses } from "./versions/desk-processes.js";
 import { VersionStore } from "./versions/version-store.js";
 import { errorMessage } from "./errors.js";
 import { DeskServices } from "./desk-services/desk-services.js";
+import type { ModelRouter } from "./models/router.js";
 import { keywordReader, type TicketReader } from "./reading/ticket-reader.js";
 import type { PolicyReader } from "./reading/policy-reader.js";
 import { existsSync } from "node:fs";
@@ -64,6 +65,8 @@ export interface FrontDoorOptions {
   drainMs?: number;
   /** Reads tickets for the desks (ADR 0004). Defaults to the keyword reader. */
   ticketReader?: TicketReader;
+  /** The model routes (ADR 0010): built products' model calls, and the harness's own stages. */
+  models?: ModelRouter;
 }
 
 export interface FrontDoor {
@@ -86,6 +89,7 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
     liveWorldOf: (productId) => orderStore.liveWorldOf(productId),
     connectWorld: options.connectWorld,
     reader: options.ticketReader ?? keywordReader,
+    ...(options.models ? { models: options.models } : {}),
     log,
   });
   await deskServices.start();

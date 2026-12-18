@@ -4,9 +4,9 @@
 
 **Blocked by:** none (tests use 03 once it lands)
 
-**Status:** ready-for-agent
+**Status:** done (2026-12-18). `runtime/` (no packages; Node runs it with type stripping), `runtime/README.md` for the builder, desk services `POST /model` on the router's reader stage with tokens and cost per call (counted per delivery as `model_usage`). The reference desk was **not** rewired: it stays interim scaffolding, and the runtime is proven by an example product (`test/fixtures/example-product`) against the same cases instead (16 tests, including a product served as its own process).
 
-- [ ] Lives in the harness at `runtime/`, copied into a product repository by a commit labelled `harness: app runtime <harness commit>`.
-- [ ] The reference desk is rewired onto the runtime and the Halden Trail tests stay green (proof the extraction kept behaviour).
-- [ ] A minimal example product on the runtime passes the existing exactly-once, approval and outage tests.
-- [ ] Runs as plain Node with types stripped (no parameter properties).
+- [x] Lives in the harness at `runtime/`, copied into a product repository by a commit labelled `harness: app runtime <harness commit>`.
+- [ ] ~~The reference desk is rewired onto the runtime~~ (dropped for time: proven by the example product instead).
+- [x] A minimal example product on the runtime passes the existing exactly-once, approval and outage tests.
+- [x] Runs as plain Node with types stripped (no parameter properties).

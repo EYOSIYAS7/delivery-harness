@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from "node:net";
 import { errorMessage } from "../errors.js";
 import type { TicketReader, TicketText } from "../reading/ticket-reader.js";
+import type { ModelRouter } from "../models/router.js";
 import type { ConnectWorld, WorldClient } from "../world/world-client.js";
 
 /** A live-world call that has not answered by then is given up, so a delivery never hangs on one. */
@@ -21,6 +22,8 @@ export interface DeskServicesOptions {
   liveWorldOf: (productId: string) => { url: string; token: string } | undefined;
   connectWorld: ConnectWorld;
   reader: TicketReader;
+  /** Model calls for built products (`POST /model`), on the router's `reader` stage (ADR 0010). */
+  models?: ModelRouter;
   log: (line: string) => void;
 }
 
@@ -38,6 +41,7 @@ export interface DeskServicesAddress {
  *   POST /world/tools {product_id}               → {tools}
  *   POST /world/call  {product_id, tool, args}   → {result} | {error}
  *   POST /read        {ticket: TicketText}       → {reading} | {error}
+ *   POST /model       {product_id, system, user, maxTokens} → {text, tokens_in, tokens_out, cost_usd, route} | {error}
  */
 export class DeskServices {
   readonly #options: DeskServicesOptions;
@@ -105,6 +109,19 @@ export class DeskServices {
       if (req.method === "POST" && req.url === "/read") {
         const reading = await this.#options.reader.read(body.ticket as TicketText);
         return answer(200, { reading });
+      }
+      if (req.method === "POST" && req.url === "/model") {
+        const models = this.#options.models;
+        if (!models) return answer(200, { error: "the harness has no model route for products" });
+        const result = await models.chat("reader", {
+          messages: [
+            { role: "system", content: String(body.system ?? "") },
+            { role: "user", content: String(body.user ?? "") },
+          ],
+          maxTokens: Math.min(Number(body.maxTokens ?? 800) || 800, 4000),
+        });
+        this.#options.log(`desk ${String(body.product_id)}: model ${result.route} in ${result.durationMs} ms (${result.tokensIn}+${result.tokensOut} tokens, $${result.costUsd.toFixed(5)} ${result.costKind})`);
+        return answer(200, { text: result.text, tokens_in: result.tokensIn, tokens_out: result.tokensOut, cost_usd: result.costUsd, cost_kind: result.costKind, route: result.route });
       }
       return answer(404, { error: "not found" });
     } catch (err) {

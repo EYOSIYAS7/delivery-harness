@@ -7,6 +7,7 @@ import type { FrontDoorOptions } from "./front-door.js";
 import { keywordReader, modelReader, readerChain } from "./reading/ticket-reader.js";
 import { modelPolicyReader, patternPolicyReader, policyReaderChain } from "./reading/policy-reader.js";
 import { connectMcpWorld } from "./world/world-client.js";
+import { modelRouterFromEnv } from "./models/config.js";
 
 const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
   name: string;
@@ -54,6 +55,7 @@ export function frontDoorOptionsFromEnv(env: Record<string, string | undefined>)
     // Change orders: the pattern reader first (deterministic on dates and money), a model only for wording it misses.
     policyReader: env.NVIDIA_API_KEY ? policyReaderChain([patternPolicyReader, modelPolicyReader({ apiKey: env.NVIDIA_API_KEY })]) : patternPolicyReader,
     smokeQuery: env.HARNESS_SMOKE_QUERY ?? "",
+    models: modelRouterFromEnv(env, { log: (line) => console.log(line) }).router,
     ...(relayKey
       ? { relay: { url: env.SIMHOURS_RELAY_URL || DEFAULT_RELAY_URL, key: relayKey, connect: connectMcpWorld } }
       : {}),
