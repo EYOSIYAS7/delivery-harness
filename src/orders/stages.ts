@@ -1,5 +1,6 @@
 import { discoverStage } from "../discovery/discover-stage.js";
 import { changeStages, gateStages, type GateOptions } from "../gate/gate-stages.js";
+import type { DiscoveryModels } from "../discovery/model-calls.js";
 import type { Order } from "./order-store.js";
 import type { Stage } from "./order-pipeline.js";
 
@@ -7,7 +8,7 @@ import type { Stage } from "./order-pipeline.js";
  * The stages each kind of order runs through, in order. A new-product order is discovered, gated
  * and released; a change order is read into a new policy, gated, and switched live (ticket 11).
  */
-export function stagesFor(kind: Order["kind"], gate: GateOptions): Stage[] {
-  if (kind === "new_product") return [discoverStage(), ...gateStages(gate)];
+export function stagesFor(kind: Order["kind"], gate: GateOptions, models?: DiscoveryModels): Stage[] {
+  if (kind === "new_product") return [discoverStage({ models }), ...gateStages(gate)];
   return changeStages(gate);
 }

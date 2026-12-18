@@ -1,0 +1,147 @@
+import type { Records } from "../records.js";
+import { errorMessage } from "../errors.js";
+import type { ConnectWorld, WorldClient, WorldTool } from "../world/world-client.js";
+
+/** What discovery reads before the first question (spec story 8). */
+export interface Opening {
+  view: unknown;
+  brief: string;
+  people: Array<{ id: string; name: string; role: string }>;
+  factoryTools: WorldTool[];
+  appTools: WorldTool[];
+  policyPages: Array<{ page_id: string; title: string; updated: string; text: string }>;
+  /** A few practice records: reads with no arguments, then reads the model chose. */
+  samples: Array<{ tool: string; args: Record<string, unknown>; result: unknown }>;
+  /** What could not be read, and why; discovery goes on without it. */
+  gaps: string[];
+}
+
+const TEXT_LIMIT = 2000;
+const SAMPLE_LIMIT = 1500;
+/** A tool the opening may call on its own: it changes nothing, and it asks for nothing it does not have. */
+export function isPlainRead(tool: WorldTool): boolean {
+  const properties = Object.keys(tool.inputSchema.properties ?? {});
+  return !properties.includes("idempotency_key") && !["view", "ask_person", "practice_reset", "mark_build_complete", "report_change_live"].includes(tool.name);
+}
+
+/** Sim Hours wraps a service answer as `{ ok, data: { status, response } }`; give the inner response. */
+export function unwrapService(result: unknown): unknown {
+  if (result && typeof result === "object" && "data" in result) {
+    const data = (result as { data: unknown }).data;
+    if (data && typeof data === "object" && "response" in data) return (data as { response: unknown }).response;
+  }
+  return result;
+}
+
+/**
+ * Read the brief and people (`view`), both tool lists (factory and app token), every policy page, and a few
+ * practice records. Everything is kept under `world/<run>/` without tokens. A read that fails is a gap, not a failure.
+ */
+export async function readOpening(options: {
+  world: WorldClient;
+  connectApp: () => Promise<WorldClient>;
+  records: Records;
+  runId: string;
+  /** Picks the sample reads once the tools and policy pages are known (a model call). */
+  chooseSamples?: (known: { brief: string; tools: WorldTool[]; pages: Opening["policyPages"] }) => Promise<Array<{ tool: string; args: Record<string, unknown> }>>;
+}): Promise<Opening> {
+  const { world, records, runId } = options;
+  const gaps: string[] = [];
+  const keep = (name: string, data: unknown) => records.writeWorld(runId, name, data);
+
+  let view: unknown = null;
+  try {
+    view = await world.call("view", {});
+    keep("view", view);
+  } catch (err) {
+    gaps.push(`view failed (${errorMessage(err)})`);
+  }
+  const factoryTools = await world.listTools();
+  let appTools: WorldTool[] = [];
+  try {
+    const app = await options.connectApp();
+    try {
+      appTools = await app.listTools();
+      keep("tools-app", appTools);
+    } finally {
+      await app.close().catch(() => {});
+    }
+  } catch (err) {
+    gaps.push(`the app token's tool list could not be read (${errorMessage(err)})`);
+  }
+
+  const policyPages = await readPolicyPages(world, factoryTools, gaps, keep);
+  const samples: Opening["samples"] = [];
+  const sample = async (tool: string, args: Record<string, unknown>) => {
+    try {
+      const result = unwrapService(await world.call(tool, args));
+      samples.push({ tool, args, result: clip(result, SAMPLE_LIMIT) });
+    } catch (err) {
+      gaps.push(`${tool} could not be read (${errorMessage(err)})`);
+    }
+  };
+  for (const tool of factoryTools) {
+    if (!isPlainRead(tool) || (tool.inputSchema.required ?? []).length > 0 || /policy/.test(tool.name)) continue;
+    await sample(tool.name, {});
+  }
+  const brief = view && typeof view === "object" && typeof (view as { brief?: unknown }).brief === "string" ? (view as { brief: string }).brief : "";
+  if (options.chooseSamples) {
+    try {
+      for (const pick of (await options.chooseSamples({ brief, tools: factoryTools, pages: policyPages })).slice(0, 5)) {
+        const tool = factoryTools.find((t) => t.name === pick.tool);
+        if (!tool || !isPlainRead(tool)) continue;
+        if ((tool.inputSchema.required ?? []).some((r) => pick.args[r] === undefined)) continue;
+        await sample(tool.name, pick.args);
+      }
+    } catch (err) {
+      gaps.push(`the sample reads could not be chosen (${errorMessage(err)})`);
+    }
+  }
+  keep("samples", samples);
+
+  const v = (view && typeof view === "object" ? view : {}) as { brief?: unknown; people?: unknown };
+  const people = Array.isArray(v.people)
+    ? v.people.flatMap((p: unknown) => {
+        if (!p || typeof p !== "object") return [];
+        const o = p as Record<string, unknown>;
+        const id = String(o.id ?? o.persona_id ?? "");
+        return id ? [{ id, name: String(o.display_name ?? o.name ?? id), role: String(o.role ?? "") }] : [];
+      })
+    : [];
+  return { view, brief: typeof v.brief === "string" ? v.brief : "", people, factoryTools, appTools, policyPages, samples, gaps };
+}
+
+async function readPolicyPages(world: WorldClient, tools: WorldTool[], gaps: string[], keep: (name: string, data: unknown) => void): Promise<Opening["policyPages"]> {
+  const list = tools.find((t) => /policy.*list|list.*polic/.test(t.name) && isPlainRead(t));
+  const read = tools.find((t) => /policy.*read|read.*polic|policy.*get/.test(t.name) && isPlainRead(t));
+  if (!list || !read) return [];
+  const pages: Opening["policyPages"] = [];
+  try {
+    const listed = unwrapService(await world.call(list.name, {})) as { pages?: Array<Record<string, unknown>> } | Array<Record<string, unknown>>;
+    const entries = Array.isArray(listed) ? listed : (listed.pages ?? []);
+    const idKey = (read.inputSchema.required ?? [])[0] ?? "page_id";
+    for (const entry of entries) {
+      const id = String(entry.page_id ?? entry.id ?? "");
+      if (!id) continue;
+      try {
+        const page = unwrapService(await world.call(read.name, { [idKey]: id })) as Record<string, unknown>;
+        const text = typeof page === "string" ? page : String(page.text ?? page.body ?? page.content ?? JSON.stringify(page));
+        pages.push({ page_id: id, title: String(entry.title ?? page.title ?? id), updated: String(entry.updated ?? page.updated ?? ""), text: text.slice(0, TEXT_LIMIT) });
+      } catch (err) {
+        gaps.push(`policy page ${id} could not be read (${errorMessage(err)})`);
+      }
+    }
+    keep("policy-pages", pages);
+  } catch (err) {
+    gaps.push(`the policy pages could not be listed (${errorMessage(err)})`);
+  }
+  return pages;
+}
+
+function clip(value: unknown, limit: number): unknown {
+  const text = JSON.stringify(value);
+  if (text === undefined || text.length <= limit) return value;
+  return `${text.slice(0, limit)}… (cut)`;
+}
+
+export type { ConnectWorld };

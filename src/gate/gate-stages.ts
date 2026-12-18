@@ -10,7 +10,7 @@ import { applyChange, invalidChange, patternPolicyReader, type PolicyReader } fr
 import { POLICY_V1, type Policy } from "../reference-desk/policy.js";
 
 const HEALTH_RETRY_MS = 250;
-/** Where the practice smoke test posts: the approvals channel, named without `#` (the tools refuse `#…`). */
+/** Where the practice smoke test posts when the mold names no channel (Halden Trail's approvals channel, named without `#`). */
 const SMOKE_CHANNEL = "refund-approvals";
 
 export interface GateOptions {
@@ -30,6 +30,8 @@ export interface GateOptions {
   transport: "https" | "relay";
   /** A practice customer id or email for `payments_find_orders`; without one that read is skipped. */
   smokeQuery: string;
+  /** A channel the product's mold names, for the practice smoke test to post in. */
+  smokeChannel?: (productId: string) => string | undefined;
   /** Used once after the release to list the app token's tools for the records. */
   connectWorld: ConnectWorld;
   /** Turns a change order's text into policy settings. Defaults to the pattern reader. */
@@ -163,7 +165,7 @@ async function practiceSmoke(options: GateOptions, ctx: StageContext): Promise<S
     }
 
     const post = {
-      channel: SMOKE_CHANNEL,
+      channel: options.smokeChannel?.(order.productId) ?? SMOKE_CHANNEL,
       text: `Harness gate smoke test for ${order.productId} (practice copy; please ignore).`,
       idempotency_key: `${order.productId}:gate:teamchat_post:${order.orderId}`,
     };

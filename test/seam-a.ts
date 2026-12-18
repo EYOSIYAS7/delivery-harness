@@ -10,6 +10,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { Webhook } from "standardwebhooks";
 import { startFrontDoor, type FrontDoor, type FrontDoorOptions } from "../src/front-door.js";
 import { createFakeWorld } from "./fake-world.js";
+import { scriptedModels } from "./scripted-models.js";
 
 export const TEST_SECRET = `whsec_${Buffer.from("seam-a test registration secret!").toString("base64")}`;
 export const OTHER_SECRET = `whsec_${Buffer.from("not the registered secret at all").toString("base64")}`;
@@ -59,6 +60,8 @@ export async function startTestFrontDoor(
     deskCommand: TEST_DESK_COMMAND,
     healthWaitMs: 1000,
     publicUrl: TEST_PUBLIC_URL,
+    // Discovery asks two questions and writes a small valid mold; no test calls a real model.
+    models: scriptedModels().router,
     ...overrides,
   };
   const frontDoor = await startFrontDoor(options);

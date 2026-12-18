@@ -111,8 +111,8 @@ describe("a passing gate", () => {
     }
     const tools = JSON.parse(readFileSync(join(dir, "tools-factory.json"), "utf8")) as Array<{ name: string }>;
     expect(tools.map((t) => t.name)).toContain("mark_build_complete");
-    // The app token is used once, after the release, only to list its tools.
-    expect(world.connections.filter((c) => c.token === APP_TOKEN)).toHaveLength(1);
+    // The app token only lists tools: once in discovery's opening reads, once after the release.
+    expect(world.connections.filter((c) => c.token === APP_TOKEN)).toHaveLength(2);
   });
 
   it("skips the policy pages when the world offers no policy_list, and still passes the smoke test", async () => {
@@ -147,7 +147,7 @@ describe("a passing gate", () => {
     expect(ledger.map((l) => l.stage)).toEqual(GATE_STAGES);
     for (const line of ledger) expect(line).toMatchObject({ product_id: productId, outcome: "passed", commit: COMMIT });
     expect(String(ledger.find((l) => l.stage === "test-decisions")!.note)).toMatch(/12 of 12/);
-    expect(String(ledger.find((l) => l.stage === "discover")!.note)).toMatch(/view/);
+    expect(String(ledger.find((l) => l.stage === "discover")!.note)).toMatch(/Read the brief/);
   });
 
   it("resets the practice services, reads the policy pages and checks a repeated idempotency key is not acted on twice", async () => {

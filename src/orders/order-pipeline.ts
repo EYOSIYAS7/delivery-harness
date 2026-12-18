@@ -8,6 +8,8 @@ import type { Order, OrderState, OrderStore, SubmitOrderInput } from "./order-st
 export interface StageContext {
   order: Order;
   world: WorldClient;
+  /** Opens a world connection with any token (the app token, for the tool list a built app will see). */
+  connectWorld: ConnectWorld;
   records: Records;
   /** True once the harness is shutting down; a stage stops at its next safe point by throwing `StoppedError`. */
   stopping(): boolean;
@@ -181,7 +183,7 @@ export class OrderPipeline {
     const startedAt = new Date();
     let result: StageResult;
     try {
-      result = await stage.run({ order, world, records: this.#options.records, stopping: () => this.#stopping });
+      result = await stage.run({ order, world, connectWorld: this.#options.connectWorld, records: this.#options.records, stopping: () => this.#stopping });
     } catch (err) {
       if (err instanceof StoppedError) throw err;
       result = { outcome: "failed", note: `${stage.name} failed: ${errorMessage(err)}` };

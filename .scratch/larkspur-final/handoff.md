@@ -2,7 +2,7 @@
 
 **Deadline: Sat 2026-12-19 20:00 UTC** (Final 1 run, Final 3 code; Final 2 sandbox is cancelled). About 31 hours left at writing.
 
-**👉 Next step:** issue **03** (Larkspur Pantry test data on top of the 08a fake world), then **04** (discovery for any client). Ask the developer before starting; they like a short ordered task list first, answers in tables, one task at a time.
+**👉 Next step:** issue **07** (build stage: GitHub App repo, mold + runtime commit, plan issues, Claude Code headless). 03 and 04 are done (see their issue files). Ask the developer before starting; they like a short ordered task list first, answers in tables, one task at a time.
 
 Spec: `spec.md`. Issues: `issues/NN-*.md` (status lines are current). Briefs outside the repo in `../briefs/`: `larkspur-pantry.md` (scenario briefing), `larkspur-world.md` (World Viewer: all six services, every tool, the quirks), `trp2_week_2_final_submissions_and_rubrics.md`, `factory-contract-v1.md`, `Session-2-MCP-Clients.pdf` (course slides on MCP clients: retries, keys, untrusted text; our code already matches them).
 
@@ -16,7 +16,9 @@ Spec: `spec.md`. Issues: `issues/NN-*.md` (status lines are current). Briefs out
 | 05 GitHub App | ✅ `c7a49c6` | `src/github/github-app.ts`. Org **`eyosiyas-factory`**, App **`eyosiyas-delivery-harness`**. Smoke repo https://github.com/eyosiyas-factory/harness-smoke (commit and issue show `eyosiyas-delivery-harness[bot]`, type Bot). Settings in `.env` (`GITHUB_APP_*`, `GITHUB_ORG`); key at `~/.config/delivery-harness/github-app.pem`. |
 | 06 App runtime | ✅ `259cda1` | `runtime/` (no packages, Node type stripping, `.ts` imports; own `runtime/tsconfig.json`). `runtime/README.md` is the builder's guide. Desk services gained `POST /model` (router's `reader` stage). Reference desk NOT rewired (left as scaffolding); proven with `test/fixtures/example-product`. |
 | 08a Fake world | ✅ `1142ce6` | `src/examiner/`: `check-case.ts` (zod case format, must name its rule; `money` flag), `case-world.ts`, `judge.ts`, `check-services.ts`. |
-| 03, 04, 07, 08b, 09, 10, 11, 12, 13, 14, 01 | open | See `spec.md` "Order of work" and the detailed list below. |
+| 03 Fake Larkspur world | ✅ `c1b00fc` | `test/fake-larkspur-world.ts`, `test/larkspur-world.test.ts` |
+| 04 Discovery for any client | ✅ (this update's commit) | `src/discovery/`: opening reads, model planner (≤45 of 60), mold.json+md validated against the conversation; scripted model in tests; opt-in real-model smoke |
+| 07, 08b, 09, 10, 11, 12, 13, 14, 01 | open | See `spec.md` "Order of work" and the detailed list below. |
 
 ## Remaining work, in order (estimates)
 

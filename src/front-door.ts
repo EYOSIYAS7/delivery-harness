@@ -21,6 +21,7 @@ import { VersionStore } from "./versions/version-store.js";
 import { errorMessage } from "./errors.js";
 import { DeskServices } from "./desk-services/desk-services.js";
 import type { ModelRouter } from "./models/router.js";
+import { MOLD_VERSION } from "./discovery/mold-schema.js";
 import { keywordReader, type TicketReader } from "./reading/ticket-reader.js";
 import type { PolicyReader } from "./reading/policy-reader.js";
 import { existsSync } from "node:fs";
@@ -113,6 +114,7 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
     publicUrl: options.publicUrl.replace(/\/+$/, ""),
     transport: options.relay ? ("relay" as const) : ("https" as const),
     smokeQuery: options.smokeQuery ?? "",
+    smokeChannel: (productId: string) => firstMoldChannel(records, productId),
     connectWorld: options.connectWorld,
     policiesPath: (productId: string, version: string) => records.policiesPath(productId, version),
     ...(options.policyReader ? { policyReader: options.policyReader } : {}),
@@ -124,7 +126,7 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
     records,
     connectWorld: options.connectWorld,
     commit: options.commit,
-    stagesFor: (kind) => stagesFor(kind, gate),
+    stagesFor: (kind) => stagesFor(kind, gate, options.models),
     log,
   });
   const tools = new FrontDoorTools(options.identity, orders, deliveries);
@@ -271,4 +273,15 @@ function rebuildRequest(original: Request, rawBody: Uint8Array): Request {
     headers: original.headers,
     ...(hasBody ? { body: rawBody } : {}),
   });
+}
+
+/** The first channel the product's mold names, if its mold is on file. */
+function firstMoldChannel(records: Records, productId: string): string | undefined {
+  try {
+    const mold = records.readMoldJson(productId, MOLD_VERSION) as { channels?: Array<{ name?: unknown }> };
+    const name = mold.channels?.[0]?.name;
+    return typeof name === "string" && name !== "" ? name : undefined;
+  } catch {
+    return undefined;
+  }
 }

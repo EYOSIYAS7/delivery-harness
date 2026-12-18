@@ -25,6 +25,10 @@ export class Records {
     return join(this.dir, "molds", safeName(productId), `${safeName(moldVersion)}.md`);
   }
 
+  moldJsonPath(productId: string, moldVersion: string): string {
+    return join(this.dir, "molds", safeName(productId), `${safeName(moldVersion)}.json`);
+  }
+
   /** A path inside the records folder, as the records refer to each other. */
   relative(path: string): string {
     return relative(this.dir, path);
@@ -85,6 +89,18 @@ export class Records {
     return readJsonLines(this.conversationPath(runId, orderId)) as ConversationLine[];
   }
 
+  /** The machine-read mold (`mold.json`) beside its readable `.md`. */
+  writeMoldJson(productId: string, moldVersion: string, mold: unknown): string {
+    const path = this.moldJsonPath(productId, moldVersion);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, `${JSON.stringify(mold, null, 2)}\n`);
+    return path;
+  }
+
+  readMoldJson(productId: string, moldVersion: string): unknown {
+    return JSON.parse(readFileSync(this.moldJsonPath(productId, moldVersion), "utf8")) as unknown;
+  }
+
   writeMold(productId: string, moldVersion: string, markdown: string): string {
     const path = this.moldPath(productId, moldVersion);
     mkdirSync(dirname(path), { recursive: true });
@@ -133,9 +149,24 @@ export interface DeliveryLine {
 }
 
 export type ConversationLine =
-  | { type: "question"; at: string; order_id: string; question_id: string; persona_id: string; question: string }
-  | { type: "answer"; at: string; order_id: string; question_id: string; persona_id: string; answer: string }
-  | { type: "error"; at: string; order_id: string; question_id: string; persona_id: string; error: string };
+  | {
+      type: "question";
+      at: string;
+      order_id: string;
+      question_id: string;
+      persona_id: string;
+      question: string;
+      /** The question's number in the conversation (absent in the interim's scripted conversations). */
+      number?: number;
+      /** The topic it was asked for. */
+      topic?: string;
+      /** Which try at asking this was (a failed ask is retried once). */
+      attempt?: number;
+      /** The planner call that chose this question: route, tokens and cost. */
+      model_call?: { route: string; tokens_in: number; tokens_out: number; cost_usd: number };
+    }
+  | { type: "answer"; at: string; order_id: string; question_id: string; persona_id: string; answer: string; number?: number; topic?: string }
+  | { type: "error"; at: string; order_id: string; question_id: string; persona_id: string; error: string; number?: number; topic?: string };
 
 function appendJsonLine(path: string, line: object): void {
   mkdirSync(dirname(path), { recursive: true });

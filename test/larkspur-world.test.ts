@@ -11,6 +11,7 @@ import {
   SHIFT_TICKETS,
   type LarkspurWorld,
 } from "./fake-larkspur-world.js";
+import { scriptedModels, defaultMold } from "./scripted-models.js";
 import { connectSignedClient, disposeTestFrontDoor, startTestFrontDoor, waitForStatus, type TestFrontDoor } from "./seam-a.js";
 
 async function open(world: LarkspurWorld, token = LARKSPUR_APP_TOKEN): Promise<WorldClient> {
@@ -201,5 +202,33 @@ describe("one order through the front door against the fake Larkspur world", () 
     expect(world.callsTo("mark_build_complete")).toHaveLength(1);
     // The practice copy is the only one discovery touched.
     expect(world.liveEffects()).toEqual([]);
+  }, 30_000);
+  it("posts the gate's practice smoke test in a channel the mold names, not one typed into the harness", async () => {
+    const own = createLarkspurWorld();
+    const door = await startTestFrontDoor({
+      connectWorld: own.connect,
+      models: scriptedModels({ mold: (data) => ({ ...(defaultMold(data) as object), channels: [{ name: "#ops", use: "the team's shift talk" }] }) }).router,
+    });
+    const c = await connectSignedClient(door.url);
+    try {
+      await c.callTool({
+        name: "submit_order",
+        arguments: {
+          order_id: "lk-order-2",
+          run_id: "run_lk2",
+          kind: "new_product",
+          client_name: "Larkspur Pantry",
+          request_text: "Build a box desk.",
+          world: { mcp_url: LARKSPUR_WORLD_URL, factory_token: LARKSPUR_FACTORY_TOKEN, app_token: LARKSPUR_APP_TOKEN, expires_at: "2026-12-20T00:00:00Z" },
+          virtual_now: "2026-12-13T18:00:00Z",
+        },
+      });
+      expect((await waitForStatus(c, "lk-order-2", (s) => s.state === "live" || s.state === "failed", 20_000)).state).toBe("live");
+      expect(own.callsTo("teamchat_post").map((x) => x.args.channel)).toEqual(["#ops", "#ops"]);
+      expect(own.state("practice").posts).toHaveLength(1);
+    } finally {
+      await c.close();
+      await disposeTestFrontDoor(door);
+    }
   }, 30_000);
 });
