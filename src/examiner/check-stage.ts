@@ -4,10 +4,10 @@ import { runSession, type BuildAgents, type ProductRepos } from "../build/implem
 import { copyApp } from "./run-case.js";
 import { runProductTests } from "../build/implement-stage.js";
 import { errorMessage } from "../errors.js";
-import { MOLD_VERSION, type Mold } from "../discovery/mold-schema.js";
+import { type Mold } from "../discovery/mold-schema.js";
 import { Usage } from "../discovery/model-calls.js";
 import { StoppedError, type Stage, type StageContext, type StageResult } from "../orders/order-pipeline.js";
-import { safeName } from "../records.js";
+import { buildKey, safeName } from "../records.js";
 import type { WorldTool } from "../world/world-client.js";
 import type { CheckCase } from "./check-case.js";
 import { CheckServices } from "./check-services.js";
@@ -71,12 +71,15 @@ export function checkStage(options: CheckOptions): Stage {
       let tools: WorldTool[];
       let samples: unknown = [];
       try {
-        mold = records.readMoldJson(order.productId, MOLD_VERSION) as Mold;
-        build = JSON.parse(readFileSync(records.buildPath(order.productId, order.runId), "utf8")) as typeof build;
-        const toolsFile = [records.worldPath(order.runId, "tools-app"), records.worldPath(order.runId, "tools-factory")].find((f) => existsSync(f));
+        // The newest mold: a change order's v2 for a change, discovery's v1 for a new product.
+        mold = records.readMoldJson(order.productId, records.moldVersions(order.productId).at(-1)!) as Mold;
+        build = JSON.parse(readFileSync(records.buildPath(order.productId, buildKey(order)), "utf8")) as typeof build;
+        // The world's tool lists and samples were kept under the run that discovered the product.
+        const runs = [...new Set([order.runId, mold.run_id])];
+        const toolsFile = runs.flatMap((r) => [records.worldPath(r, "tools-app"), records.worldPath(r, "tools-factory")]).find((f) => existsSync(f));
         tools = JSON.parse(readFileSync(toolsFile!, "utf8")) as WorldTool[];
-        const samplesFile = records.worldPath(order.runId, "samples");
-        if (existsSync(samplesFile)) samples = JSON.parse(readFileSync(samplesFile, "utf8")) as unknown;
+        const samplesFile = runs.map((r) => records.worldPath(r, "samples")).find((f) => existsSync(f));
+        if (samplesFile) samples = JSON.parse(readFileSync(samplesFile, "utf8")) as unknown;
       } catch (err) {
         return fail(`The gate found no build to check (${errorMessage(err)}).`);
       }
@@ -172,7 +175,7 @@ export function checkStage(options: CheckOptions): Stage {
         const tried = bugs.filter((b) => !b.skipped).length;
         // The gate releases only this commit: the one the checks passed on, after any repairs.
         const head = (await gitHead(appDir)).trim();
-        const buildFile = records.buildPath(order.productId, order.runId);
+        const buildFile = records.buildPath(order.productId, buildKey(order));
         const record = JSON.parse(readFileSync(buildFile, "utf8")) as Record<string, unknown>;
         writeFileSync(buildFile, `${JSON.stringify({ ...record, commit: head, checked_commit: head, checks: { cases: cases.length, passed: true, repair_rounds: rounds, planted_caught: caught, planted_tried: tried } }, null, 2)}\n`);
         return {

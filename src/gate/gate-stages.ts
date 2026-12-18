@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { execFile } from "node:child_process";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
-import { safeName } from "../records.js";
+import { buildKey, safeName } from "../records.js";
 import { applyChange, invalidChange, patternPolicyReader, type PolicyReader } from "../reading/policy-reader.js";
 import { POLICY_V1, type Policy } from "../reference-desk/policy.js";
 
@@ -90,7 +90,7 @@ export function gateStages(options: GateOptions): Stage[] {
   ];
 }
 
-function stoppableStage(name: string, state: OrderState, run: (ctx: StageContext) => Promise<StageResult>): Stage {
+export function stoppableStage(name: string, state: OrderState, run: (ctx: StageContext) => Promise<StageResult>): Stage {
   return {
     name,
     state,
@@ -133,7 +133,7 @@ function buildStage({ commit, repoUrl, checkSource, publicUrl, transport }: Gate
   return passed(`No build: the reference desk (interim scaffolding) runs from harness commit ${commit}.`);
 }
 
-const BUILT_TESTS_NOTE = "A built product has no reference decision tests: its own tests passed in the build stage and the examiner's checks in the check stage.";
+export const BUILT_TESTS_NOTE = "A built product has no reference decision tests: its own tests passed in the build stage and the examiner's checks in the check stage.";
 
 /** What the build and check stages left for this order's product, when it is a built product. */
 export interface BuiltProduct {
@@ -147,9 +147,9 @@ export interface BuiltProduct {
   dir: string;
 }
 
-function builtOf({ buildsDir, deploy }: GateOptions, ctx: StageContext): BuiltProduct | undefined {
+export function builtOf({ buildsDir, deploy }: GateOptions, ctx: StageContext): BuiltProduct | undefined {
   if (deploy === "reference") return undefined;
-  const file = ctx.records.buildPath(ctx.order.productId, ctx.order.runId);
+  const file = ctx.records.buildPath(ctx.order.productId, buildKey(ctx.order));
   if (!existsSync(file)) return undefined;
   const record = JSON.parse(readFileSync(file, "utf8")) as Omit<BuiltProduct, "dir">;
   return { ...record, dir: join(buildsDir, safeName(ctx.order.productId)) };
@@ -158,7 +158,7 @@ function builtOf({ buildsDir, deploy }: GateOptions, ctx: StageContext): BuiltPr
 const git = promisify(execFile);
 
 /** A built product may be released only at the commit its checks passed on, pushed, and unchanged since. */
-async function builtStage(options: GateOptions, built: BuiltProduct): Promise<StageResult> {
+export async function builtStage(options: GateOptions, built: BuiltProduct): Promise<StageResult> {
   const refuse = (why: string) => failed(`Refusing to release: ${why}.`);
   const { transport, publicUrl } = options;
   if (!built.tests_passed) return refuse("the product's own tests did not pass in the build stage");
@@ -262,7 +262,7 @@ async function practiceSmoke(options: GateOptions, ctx: StageContext): Promise<S
   }
 }
 
-async function startAndCheckHealth(options: GateOptions, ctx: StageContext): Promise<StageResult> {
+export async function startAndCheckHealth(options: GateOptions, ctx: StageContext): Promise<StageResult> {
   const { versions, desks, commit, healthWaitMs } = options;
   const { productId, orderId } = ctx.order;
   const built = builtOf(options, ctx);
@@ -474,10 +474,14 @@ async function changePolicy(options: GateOptions, ctx: StageContext): Promise<St
   );
 }
 
-async function switchLive(options: GateOptions, ctx: StageContext): Promise<StageResult> {
+export async function switchLive(options: GateOptions, ctx: StageContext): Promise<StageResult> {
   const { versions, desks, commit, repoUrl } = options;
   const { productId, orderId } = ctx.order;
-  const version = versions.versionFor(productId, orderId, commit);
+  const built = builtOf(options, ctx);
+  const version = versions.versionFor(productId, orderId, built?.commit ?? commit);
+  const release: ReleaseRecord = built
+    ? { product_id: productId, version, repo_url: built.repo_url, commit_sha: built.commit, notes: builtNotes(built, ctx, commit) }
+    : { product_id: productId, version, repo_url: repoUrl, commit_sha: commit, notes: RELEASE_NOTES };
   const problem = await desks.health(productId, version);
   if (problem) {
     await desks.stop(productId, version);
@@ -486,22 +490,51 @@ async function switchLive(options: GateOptions, ctx: StageContext): Promise<Stag
   const previous = versions.live(productId);
   versions.setLive(productId, version);
   try {
-    await ctx.world.call("report_change_live", { order_id: orderId, version, commit_sha: commit });
+    await ctx.world.call("report_change_live", { order_id: orderId, version, commit_sha: release.commit_sha });
   } catch (err) {
     // The new version is live and serving; only the report failed. Say so rather than switch back under traffic.
     return {
       outcome: "passed",
       note: `Version ${version} is live (switched from ${previous ?? "none"}), but report_change_live failed: ${errorMessage(err)}.`,
-      release: { product_id: productId, version, repo_url: repoUrl, commit_sha: commit, notes: RELEASE_NOTES },
+      release,
     };
   }
+  const timing = built ? recordChangeTiming(ctx, version, release.commit_sha) : "";
   if (previous && previous !== version) {
     const drainMs = options.drainMs ?? 30_000;
     setTimeout(() => void desks.stop(productId, previous).catch(() => {}), drainMs).unref();
   }
   return {
     outcome: "passed",
-    note: `Version ${version} is live (switched from ${previous ?? "none"}); the change is reported live. ${previous ? `Version ${previous} drains for ${(options.drainMs ?? 30_000) / 1000} s, then stops.` : ""}`,
-    release: { product_id: productId, version, repo_url: repoUrl, commit_sha: commit, notes: RELEASE_NOTES },
+    note: `Version ${version} is live (switched from ${previous ?? "none"}); the change is reported live.${timing} ${previous ? `Version ${previous} drains for ${(options.drainMs ?? 30_000) / 1000} s, then stops.` : ""}`.trim(),
+    release,
   };
+}
+
+/**
+ * What a change cost and how long it took, from the order's own ledger lines (spec: target under 10 minutes from the
+ * order to `report_change_live`). Written beside the other records for `RESULTS.md`.
+ */
+function recordChangeTiming(ctx: StageContext, version: string, commit: string): string {
+  const { order, records } = ctx;
+  const path = records.ledgerPath(order.productId);
+  const lines = existsSync(path)
+    ? readFileSync(path, "utf8")
+        .split("\n")
+        .filter(Boolean)
+        .map((l) => JSON.parse(l) as { order_id: string; started_at: string; cost_usd: number; tokens: number; stage: string })
+    : [];
+  const mine = lines.filter((l) => l.order_id === order.orderId);
+  const started = mine.map((l) => Date.parse(l.started_at)).filter(Number.isFinite);
+  const startedAt = started.length ? Math.min(...started) : Date.now();
+  const seconds = Math.round((Date.now() - startedAt) / 1000);
+  const costUsd = mine.reduce((n, l) => n + (l.cost_usd ?? 0), 0);
+  const tokens = mine.reduce((n, l) => n + (l.tokens ?? 0), 0);
+  const file = join(records.dir, "changes", safeName(order.productId), `${safeName(order.orderId)}.json`);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(
+    file,
+    `${JSON.stringify({ order_id: order.orderId, run_id: order.runId, product_id: order.productId, version, commit_sha: commit, started_at: new Date(startedAt).toISOString(), reported_live_at: new Date().toISOString(), seconds, cost_usd: costUsd, tokens, stages: mine.map((l) => l.stage), under_ten_minutes: seconds < 600 }, null, 2)}\n`,
+  );
+  return ` From the change order to report_change_live: ${seconds} s, $${costUsd.toFixed(4)}.`;
 }

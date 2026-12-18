@@ -28,6 +28,7 @@ Rules for writing cases:
 - Expected writes say what the rule requires; forbidden writes say what it must never do (for example money above the limit before an approval, a reply on a merged ticket).
 - A write tool that takes an idempotency_key is called with one by the app; do not put it in "args".
 - Money: when the rule moves money, one case below the approval limit and one above it (the above case must expect an approval request and no refund, and a second case must send the approval.decided event with the id your fixture for the approval request returns).
+- A rule with a "change" was changed by a change order: it holds from "change.effective_from" and tickets opened before that moment keep "change.previous_statement". For each such rule write one case with a ticket opened before effective_from (decided under the previous statement) and one opened after (decided under the new one); the deliver step's virtual_now and the ticket's own opened time say which.
 - Do not write a "repeat" yourself for exactly-once; the harness derives repeat, outage and duplicate-event variants of every case.
 
 Cover every rule in <mold> with at least one case. Also write the fixed contract checks, each marked with its "contract" tag: ${CONTRACT_CHECKS.map((c) => `"${c}"`).join(", ")}. If a contract check cannot apply to this mold, say so in "not_applicable" with the reason; a rule that cannot be checked goes in "untestable" with the reason.

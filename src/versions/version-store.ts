@@ -59,6 +59,12 @@ export class VersionStore {
     return version;
   }
 
+  /** The commit a version was released at. */
+  commitOf(productId: string, version: string): string | undefined {
+    const row = this.#db.prepare("SELECT commit_sha FROM versions WHERE product_id = ? AND version = ?").get(productId, version) as { commit_sha: string } | undefined;
+    return row?.commit_sha;
+  }
+
   /** Where a built version's code is checked out (its product repository at its commit), when it is a built product. */
   setProductDir(productId: string, version: string, dir: string): void {
     this.#db.prepare("UPDATE versions SET product_dir = ? WHERE product_id = ? AND version = ?").run(dir, productId, version);

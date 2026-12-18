@@ -9,6 +9,9 @@ import { z } from "zod";
 
 export const MOLD_VERSION = "v1";
 
+/** The next mold version after `v3`: `v4`. */
+export const nextMoldVersion = (version: string): string => `v${Number(version.replace(/^v/, "")) + 1}`;
+
 const answerRef = z.object({ person: z.string().min(1), question: z.number().int().positive() });
 
 const source = z
@@ -58,6 +61,14 @@ export const moldSchema = z.object({
         statement: z.string().min(1),
         source,
         contradiction: contradiction.optional(),
+        /** Set by a change order on a rule it added or changed (ADR 0003): from when it holds, and what held before. */
+        change: z
+          .object({
+            order_id: z.string().min(1),
+            effective_from: z.string().min(1),
+            previous_statement: z.string().nullable(),
+          })
+          .optional(),
       }),
     )
     .min(1),
@@ -150,6 +161,9 @@ export function renderMold(m: Mold): string {
   ];
   for (const r of m.rules) {
     lines.push(`### ${r.id} ${r.title}`, "", r.statement, "", `- **Rests on:** ${sourceText(r.source)}`);
+    if (r.change) {
+      lines.push(`- **Changed by order \`${r.change.order_id}\`, from ${r.change.effective_from}.** ${r.change.previous_statement ? `Before: ${r.change.previous_statement}` : "A new rule."} Tickets opened before ${r.change.effective_from} keep the earlier rule.`);
+    }
     if (r.contradiction) {
       lines.push(`- **Contradiction:** ${r.contradiction.other_side} (${r.contradiction.other_source}). Winner: ${r.contradiction.winner}. ${r.contradiction.why}`);
     }

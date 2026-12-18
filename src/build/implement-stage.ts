@@ -185,6 +185,8 @@ export interface SessionRecord {
 export async function runSession(a: {
   ctx: StageContext;
   options: Pick<BuildOptions, "repos" | "agents" | "maxTurns" | "sessionBudgetUsd">;
+  /** The model route: the build's `implement` (default) or a change order's `change_edit`. */
+  route?: "implement" | "change_edit";
   dir: string;
   author: Author;
   repoName: string;
@@ -200,7 +202,7 @@ export async function runSession(a: {
   const startedAt = new Date();
   let result: AgentResult;
   try {
-    result = await options.agents!.agent("implement", {
+    result = await options.agents!.agent(a.route ?? "implement", {
       prompt: a.prompt,
       cwd: dir,
       maxTurns: options.maxTurns ?? DEFAULT_MAX_TURNS,

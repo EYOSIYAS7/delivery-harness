@@ -35,6 +35,10 @@ export interface ScriptedOptions {
   usage?: { tokensIn: number; tokensOut: number; costUsd: number };
   /** The examiner: the JSON it answers (default: one case per mold rule that the default product passes, no contract check applies). */
   examiner?: (mold: { rules: Array<{ id: string; title: string }> }, call: number, raw: string) => object | string;
+  /** A change order: whether it is expressible and what to ask a person (default: expressible, nothing to ask). */
+  changeDecision?: (data: PromptData) => { inexpressible?: string | null; ask?: { person: string; question: string } | null } | string;
+  /** The updated mold for a change order (default: the first rule changed, from the order's time). */
+  changeMold?: (old: ChangeMoldInput, call: number) => object | string;
   /** What the app's own model reads reply (default "ok"). */
   reader?: (request: ChatRequest) => string;
   /** The builder: what each `implement` session writes into its folder (default: a small valid product and test). */
@@ -47,12 +51,18 @@ export interface ScriptedOptions {
   };
 }
 
+export interface ChangeMoldInput {
+  mold: { rules: Array<Record<string, any>>; [key: string]: any };
+  change: { order_id: string; text: string; virtual_now: string };
+  raw: string;
+}
+
 export interface ScriptedModels {
   router: ModelRouter;
   /** Every `implement` session requested. */
   sessions: AgentRequest[];
   /** Every request sent, with the kind of prompt it was. */
-  requests: Array<{ kind: "plan" | "samples" | "mold" | "examiner"; request: ChatRequest }>;
+  requests: Array<{ kind: "plan" | "samples" | "mold" | "examiner" | "change-decide" | "change-mold"; request: ChatRequest }>;
 }
 
 export function block<T>(raw: string, tag: string, fallback: T): T {
@@ -107,12 +117,25 @@ export function defaultExaminer(mold: { rules: Array<{ id: string; title: string
   };
 }
 
+/** The old mold with its first rule changed by the order, from the order's time. */
+export function defaultChangeMold({ mold, change }: ChangeMoldInput): object {
+  return {
+    ...mold,
+    rules: mold.rules.map((r, i) =>
+      i === 0
+        ? { ...r, statement: `${r.statement} (changed)`, source: { kind: "brief" }, change: { order_id: change.order_id, effective_from: change.virtual_now, previous_statement: r.statement } }
+        : r,
+    ),
+  };
+}
+
 export function scriptedModels(options: ScriptedOptions = {}): ScriptedModels {
   const requests: ScriptedModels["requests"] = [];
   const usage = options.usage ?? { tokensIn: 100, tokensOut: 50, costUsd: 0.001 };
   let planCalls = 0;
   let moldCalls = 0;
   let examinerCalls = 0;
+  let changeMoldCalls = 0;
   const route: ChatRoute = {
     name: "scripted/discovery",
     account: "scripted",
@@ -126,6 +149,15 @@ export function scriptedModels(options: ScriptedOptions = {}): ScriptedModels {
         requests.push({ kind: "examiner", request });
         const mold = block<{ rules: Array<{ id: string; title: string }> }>(raw, "mold", { rules: [] });
         const answer = options.examiner ? options.examiner(mold, examinerCalls++, raw) : defaultExaminer(mold);
+        text = typeof answer === "string" ? answer : JSON.stringify(answer);
+      } else if (system.includes("You read a change order")) {
+        requests.push({ kind: "change-decide", request });
+        const answer = options.changeDecision ? options.changeDecision(data) : {};
+        text = typeof answer === "string" ? answer : JSON.stringify({ inexpressible: null, ask: null, ...answer });
+      } else if (system.includes("You update a mold")) {
+        requests.push({ kind: "change-mold", request });
+        const input: ChangeMoldInput = { mold: block(raw, "mold", { rules: [] }), change: block(raw, "change_order", { order_id: "", text: "", virtual_now: "" }), raw };
+        const answer = options.changeMold ? options.changeMold(input, changeMoldCalls++) : defaultChangeMold(input);
         text = typeof answer === "string" ? answer : JSON.stringify(answer);
       } else if (system.includes("You pick a few sample reads")) {
         requests.push({ kind: "samples", request });
@@ -173,7 +205,7 @@ export function scriptedModels(options: ScriptedOptions = {}): ScriptedModels {
       } satisfies AgentResult;
     },
   };
-  return { router: new ModelRouter({ chat: { discovery: [route], examiner: [route], reader: [route] }, agent: { implement: [builder] }, budget: new RouteBudget({}) }), requests, sessions };
+  return { router: new ModelRouter({ chat: { discovery: [route], examiner: [route], reader: [route] }, agent: { implement: [builder], change_edit: [builder] }, budget: new RouteBudget({}) }), requests, sessions };
 }
 
 /** A small valid product and a test for it, written once (later sessions add a file of their own). */

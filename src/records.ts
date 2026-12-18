@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 
 /**
@@ -23,6 +23,16 @@ export class Records {
 
   moldPath(productId: string, moldVersion: string): string {
     return join(this.dir, "molds", safeName(productId), `${safeName(moldVersion)}.md`);
+  }
+
+  /** The mold versions a product has, oldest first (`v1`, `v2`, …). */
+  moldVersions(productId: string): string[] {
+    const dir = join(this.dir, "molds", safeName(productId));
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir)
+      .filter((f) => /^v\d+\.json$/.test(f))
+      .map((f) => f.replace(/\.json$/, ""))
+      .sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
   }
 
   moldJsonPath(productId: string, moldVersion: string): string {
@@ -204,6 +214,9 @@ function readJsonLines(path: string): unknown[] {
  * Ids come from Sim Hours; keep each to one safe path segment. Letters, digits, "_" and "-"
  * stay; every other byte becomes "%" and two hex digits, so different ids never share a file.
  */
+/** What a build record is filed under: the run for a new product, the order for a change to it. */
+export const buildKey = (order: { kind: string; runId: string; orderId: string }): string => (order.kind === "change" ? `change-${order.orderId}` : order.runId);
+
 export function safeName(id: string): string {
   let name = "";
   for (const byte of Buffer.from(id, "utf8")) {

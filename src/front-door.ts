@@ -155,9 +155,9 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
     records,
     connectWorld: options.connectWorld,
     commit: options.commit,
-    stagesFor: (kind) =>
+    stagesFor: (order) =>
       stagesFor(
-        kind,
+        order,
         gate,
         options.models,
         {

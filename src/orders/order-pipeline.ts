@@ -47,7 +47,7 @@ export interface OrderPipelineOptions {
   connectWorld: ConnectWorld;
   /** The harness commit the stages run from, recorded in the ledger. */
   commit: string;
-  stagesFor(kind: Order["kind"]): Stage[];
+  stagesFor(order: Order): Stage[];
   log: (line: string) => void;
 }
 
@@ -140,7 +140,7 @@ export class OrderPipeline {
       world = await this.#options.connectWorld({ url: order.world.mcp_url, token: order.world.factory_token });
       await this.#recordFactoryTools(order, world);
       let last: StageResult | undefined;
-      for (const stage of this.#options.stagesFor(order.kind)) {
+      for (const stage of this.#options.stagesFor(order)) {
         last = await this.#runStage(order, stage, world);
         if (last.outcome === "failed") {
           store.update(order, { state: "failed", stage: stage.name, note: last.note });
