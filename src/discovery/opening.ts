@@ -84,7 +84,7 @@ export async function readOpening(options: {
     if (!isPlainRead(tool) || (tool.inputSchema.required ?? []).length > 0 || /policy/.test(tool.name)) continue;
     await sample(tool.name, {});
   }
-  const brief = view && typeof view === "object" && typeof (view as { brief?: unknown }).brief === "string" ? (view as { brief: string }).brief : "";
+  const { brief, people: listed } = readView(view);
   if (options.chooseSamples) {
     try {
       for (const pick of (await options.chooseSamples({ brief, tools: factoryTools, pages: policyPages })).slice(0, 5)) {
@@ -99,16 +99,27 @@ export async function readOpening(options: {
   }
   keep("samples", samples);
 
-  const v = (view && typeof view === "object" ? view : {}) as { brief?: unknown; people?: unknown };
-  const people = Array.isArray(v.people)
-    ? v.people.flatMap((p: unknown) => {
+  const people = Array.isArray(listed)
+    ? listed.flatMap((p: unknown) => {
         if (!p || typeof p !== "object") return [];
         const o = p as Record<string, unknown>;
         const id = String(o.id ?? o.persona_id ?? "");
         return id ? [{ id, name: String(o.display_name ?? o.name ?? id), role: String(o.role ?? "") }] : [];
       })
     : [];
-  return { view, brief: typeof v.brief === "string" ? v.brief : "", people, factoryTools, appTools, policyPages, samples, gaps };
+  return { view, brief, people, factoryTools, appTools, policyPages, samples, gaps };
+}
+
+/**
+ * The brief and the people out of `view`. Sim Hours answers `{ ok, data: { scenario: { instruction_md }, personas: [...] } }`
+ * (as every `world/<run>/view.json` of a real run shows); a flat `{ brief, people }` is read too.
+ */
+export function readView(view: unknown): { brief: string; people: unknown } {
+  const outer = (view && typeof view === "object" ? view : {}) as Record<string, unknown>;
+  const v = (outer.data && typeof outer.data === "object" ? outer.data : outer) as Record<string, unknown>;
+  const scenario = (v.scenario && typeof v.scenario === "object" ? v.scenario : {}) as Record<string, unknown>;
+  const brief = [v.brief, scenario.instruction_md].find((b) => typeof b === "string" && b.trim() !== "");
+  return { brief: typeof brief === "string" ? brief : "", people: v.personas ?? v.people };
 }
 
 async function readPolicyPages(world: WorldClient, tools: WorldTool[], gaps: string[], keep: (name: string, data: unknown) => void): Promise<Opening["policyPages"]> {

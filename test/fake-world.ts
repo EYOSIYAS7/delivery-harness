@@ -245,10 +245,12 @@ export function createFakeWorld(options: FakeWorldOptions = {}): FakeWorld {
         }
         if (tool === "view") {
           return {
-            brief: "Halden Trail returns desk (practice).",
-            people: ["rosa", "tomas", "ivy", "sam"].map((id) => ({ id, display_name: id, role: "", suggested_questions: [] })),
-            virtual_now: "2026-12-13T23:00:00Z",
-            phase: "order",
+            ok: true,
+            data: {
+              run: { phase: { id: "order" } },
+              scenario: { id: "halden-trail", instruction_md: "Halden Trail returns desk (practice)." },
+              personas: ["rosa", "tomas", "ivy", "sam"].map((id) => ({ id, display_name: id, role: "", suggested_questions: [] })),
+            },
           };
         }
         if (tool === "policy_list") return { pages: [{ page_id: "returns", title: "Returns policy", updated: "2026-11-01" }] };

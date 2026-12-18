@@ -311,12 +311,15 @@ export function createLarkspurWorld(options: LarkspurOptions = {}): LarkspurWorl
         if (FACTORY_ONLY.has(name) && copy !== "practice") throw new WorldCallError(name, `${name} takes the factory token`);
         const state = copies[copy];
         if (name === "view") {
+          // The shape Sim Hours answers (see any world/<run>/view.json of a real run).
           return {
-            brief: "Larkspur Pantry delivers weekly meal-kit boxes in Ireland from a kitchen in Cork. Customers write to the helpdesk.",
-            people: PEOPLE.map((p) => ({ ...p, suggested_questions: [] })),
-            channels: ["#ops", "#accounts", "#office-orders"],
-            virtual_now: "2026-12-13T18:00:00Z",
-            phase: "order",
+            ok: true,
+            data: {
+              run: { phase: { id: "order" }, clock_origin: "2026-12-13T18:00:00Z" },
+              scenario: { id: "larkspur-pantry", title: "Larkspur Pantry", instruction_md: "**Larkspur Pantry** delivers weekly meal-kit boxes in Ireland from a kitchen in Cork. Customers write to the helpdesk." },
+              personas: PEOPLE.map((p) => ({ id: p.id, display_name: `${p.display_name} · ${p.role}`, role: p.role, suggested_questions: [] })),
+              channels: ["#ops", "#accounts", "#office-orders"],
+            },
           };
         }
         if (name === "ask_person") {

@@ -2,6 +2,7 @@
 // against it. These tests are about the fake (issue 03), so later stages can lean on it.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { readView } from "../src/discovery/opening.js";
 import type { WorldClient } from "../src/world/world-client.js";
 import {
   createLarkspurWorld,
@@ -23,8 +24,8 @@ describe("the fake Larkspur world", () => {
   it("answers view with the brief and the four people, and each person with a scripted answer", async () => {
     const world = createLarkspurWorld();
     const factory = await open(world, LARKSPUR_FACTORY_TOKEN);
-    const view = (await factory.call("view", {})) as { brief: string; people: Array<{ id: string }> };
-    expect(view.people.map((p) => p.id)).toEqual(["roisin", "declan", "aoife", "tomas"]);
+    const view = readView(await factory.call("view", {}));
+    expect((view.people as Array<{ id: string }>).map((p) => p.id)).toEqual(["roisin", "declan", "aoife", "tomas"]);
     expect(view.brief).toMatch(/Larkspur Pantry/);
     const answer = (await factory.call("ask_person", { persona_id: "aoife", question: "When do refunds need approval?" })) as { answer: string };
     expect(answer.answer).toMatch(/€50\.00/);
