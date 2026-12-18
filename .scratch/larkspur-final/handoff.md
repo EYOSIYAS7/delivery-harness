@@ -1,63 +1,70 @@
-# Handoff: the final, Larkspur Pantry (2026-12-18 ~13:00 UTC)
+# Handoff: the final, Larkspur Pantry (2026-12-18 ~17:00 UTC)
 
-**Deadline: Sat 2026-12-19 20:00 UTC** (Final 1 run, Final 3 code; Final 2 sandbox is cancelled). About 31 hours left at writing.
+**Deadline: Sat 2026-12-19 20:00 UTC** (Final 1 run, Final 3 code; Final 2 sandbox is cancelled). About 27 hours left at writing.
 
-**👉 Next step:** issue **12a** (contract-check practice run: needs the developer's go, a Sim Hours attempt and a first real build), or 13 (write-ups) meanwhile. 03, 04, 07, 08 (a and b), 09 and 10 are done (see their issue files); 07's first real build waits for the developer (`HARNESS_SUBSCRIPTION=claude-code` in `.env`, `/usage` before and after) or the OpenRouter key. Ask the developer before starting; they like a short ordered task list first, answers in tables, one task at a time.
+**👉 Next step:** the developer restarts the harness (`npm run build && npm start`) and says it is connected. Then start the **contract-check run (12a)** again: `endpoint_run_start` with agent `2998b627-2ed8-43d9-85b4-716836f15563`, scenario `factory-contract-check`, assignment `f11de1e0-e498-4ab1-a1eb-828ba7622c5d`, a **new** `idempotency_key` (used so far: `12a-first-real-build-2`, `-3`). The developer already said go for 12a; ask again for anything after it. Then watch it with `bash $CLAUDE_JOB_DIR/tmp/status.sh <run_id>` (prints the order state and each ledger line of the run; recreate it if the job folder is gone: it reads `workdir/harness.db` and `ledger/contract-check-shop-*.jsonl`).
 
-Spec: `spec.md`. Issues: `issues/NN-*.md` (status lines are current). Briefs outside the repo in `../briefs/`: `larkspur-pantry.md` (scenario briefing), `larkspur-world.md` (World Viewer: all six services, every tool, the quirks), `trp2_week_2_final_submissions_and_rubrics.md`, `factory-contract-v1.md`, `Session-2-MCP-Clients.pdf` (course slides on MCP clients: retries, keys, untrusted text; our code already matches them).
+They like a short ordered task list first, answers in tables, short when asked, one task at a time, one concrete question at the end.
+
+Spec: `spec.md`. Issues: `issues/NN-*.md` (status lines are current). Briefs outside the repo in `../briefs/`.
 
 ## Where things stand
 
-`main` at `1142ce6`, pushed to https://github.com/EYOSIYAS7/delivery-harness. **301 tests green**, build and typecheck clean. Uncommitted: only the interim run records under `records/` (the developer's to commit).
+`main` at `e55fc57`, pushed to https://github.com/EYOSIYAS7/delivery-harness. **405 tests green** (5 skipped: opt-in real-model smoke), build and typecheck clean. Uncommitted: `runs/relay/items.jsonl` (the harness writes it) and the untracked run records of the real runs (Halden, contract check): the developer's to commit.
 
-| Issue | State | What exists |
-|---|---|---|
-| 02 Model routes | ✅ `2b584b9`, `fcdfb58` | `src/models/`: router with per-stage chains, caps per account, fallbacks, cost kind (`billed`/`api_equivalent`/`free`). ADR 0010 (amended). Smoke-tested on NVIDIA and the subscription. |
-| 05 GitHub App | ✅ `c7a49c6` | `src/github/github-app.ts`. Org **`eyosiyas-factory`**, App **`eyosiyas-delivery-harness`**. Smoke repo https://github.com/eyosiyas-factory/harness-smoke (commit and issue show `eyosiyas-delivery-harness[bot]`, type Bot). Settings in `.env` (`GITHUB_APP_*`, `GITHUB_ORG`); key at `~/.config/delivery-harness/github-app.pem`. |
-| 06 App runtime | ✅ `259cda1` | `runtime/` (no packages, Node type stripping, `.ts` imports; own `runtime/tsconfig.json`). `runtime/README.md` is the builder's guide. Desk services gained `POST /model` (router's `reader` stage). Reference desk NOT rewired (left as scaffolding); proven with `test/fixtures/example-product`. |
-| 08a Fake world | ✅ `1142ce6` | `src/examiner/`: `check-case.ts` (zod case format, must name its rule; `money` flag), `case-world.ts`, `judge.ts`, `check-services.ts`. |
-| 03 Fake Larkspur world | ✅ `c1b00fc` | `test/fake-larkspur-world.ts`, `test/larkspur-world.test.ts` |
-| 04 Discovery for any client | ✅ (this update's commit) | `src/discovery/`: opening reads, model planner (≤45 of 60), mold.json+md validated against the conversation; scripted model in tests; opt-in real-model smoke |
-| 07 Build stage | ✅ (this update's commit) | `src/build/`: repository, issues, per-issue Claude Code sessions in a bubblewrap sandbox, commits as the App, per-commit ledger lines, product tests before the gate. Tested with a scripted builder and local git; not yet with real Claude Code or GitHub |
-| 01 Records at the root | ✅ | `ledger/ conversations/ deliveries/ molds/ policies/ world/ webhooks/` at the root, `runs/` for builds, checks, changes and relay; ledger line has every figure (`scripts/migrate-ledger.ts` migrated the old ones) |
-| 11, 12, 13, 14 | open | See `spec.md` "Order of work" and the detailed list below. | See `spec.md` "Order of work" and the detailed list below. |
+| Issue | State |
+|---|---|
+| 01, 02, 03, 04, 05, 06, 07, 08a, 08b, 09, 10 | ✅ done and pushed (see issue files). All tested with fakes; the real pipeline is now being shaken out by 12a. |
+| **12a** contract-check practice run | **in progress** (below) |
+| 11 Halden dry run | **dropped** (developer agreed): the Larkspur attempts are the rehearsal (6 attempts, best counts). Revive only if 12a shows something only another client would settle. |
+| 12b Larkspur | the developer said **one run**; the extra attempts are optional and cannot lower the grade (best counts). Their call after seeing the first. |
+| 13 write-ups, 14 TK-125 + interview prep | **not started**: `README.md` (still "to be written" for harnesses/models/credits), `DESIGN.md`, `CLAIMS.md`, `scripts/releases.ts`, `scripts/results.ts` → `RELEASES.md`, `RESULTS.md`. The numbers need the real runs. Issue 13's file lists the contents. |
 
-## Remaining work, in order (estimates)
+## 12a: what happened (Dec 18)
 
-1. **03** Larkspur test data on the case world: 4 people with scripted answers, the six services' tools from `larkspur-world.md`, tickets (skip, swap, pause, cancel, address, missing, spoiled, office order, hidden instruction), orders/subscriptions with tz, approval, refund.settled, packing report, change order. ~1 h
-2. **04** Discovery for any client: read view, tools (both tokens), policy pages, practice samples; model picks next question + person (≤45 of 60); log to conversations; model writes mold (`mold.json` + `mold.md`, every rule cites person + question #, gaps marked DEFAULT with reason); zod-validated. Replaces `src/discovery/halden-trail.ts` scripting. ~3 h
-3. **07** Build stage: GitHub App repo, commit mold + runtime (labelled harness commit), plan issues from the mold, Claude Code headless writes `src/product.ts` + tests (read only inside the repo, turns/time capped), commits name issue + run, ledger line each, push, close issues. ~3–4 h
-4. **08b** Examiner (NVIDIA, different family from builder) writes cases from the mold + fixed contract checks; gate spawns the built app per case against CheckServices; money cases twice; planted bugs recorded; failing check names (never cases) back to builder ≤2 rounds; checks stored in `workdir/checks/`. ~3–4 h
-5. **09** Deploy built version (DeskProcesses command per version; release record names product repo + commit). ~1.5 h
-6. **10** Change order on a built product (mold v2 → checks → Haiku edit → gate → switch → `report_change_live`). ~2 h
-7. **12a** Contract-check practice run through the new pipeline (91 attempts left). Then **11** Halden dry run (may use a real Halden run, 2 left, **never mark it**). Then **12b/c** Larkspur runs (5 attempts, best counts).
-8. **01** records at repo root, **13** write-ups (generated RELEASES/RESULTS; README, DESIGN, CLAIMS), **14** TK-125 write-up, interview prep.
+The Sim Hours relay was down ~16:05–16:26 UTC (their outage; staff announced it). It came back; the harness reconnected.
+
+| Attempt | Run id | Result | Cause and fix |
+|---|---|---|---|
+| 1 | `01a289e6…` | never got an order (relay outage) | ended, no cost |
+| 2 | `01a28a00…` | discovery failed: "no answers to 0 asks" | **Real `view` is `{ok, data:{scenario:{instruction_md}, personas:[…]}}`; the fakes answered a flat `{brief, people}`.** Fixed in `src/discovery/opening.ts` (`readView`), fakes now answer the real shape, `test/opening.test.ts` (`d70822d`) |
+| 3 | `01a28a0c…` | discovery **passed** (15 questions, 8 rules, $0.024 billed on OpenRouter Haiku, 3.5 min); implement failed at once, no model call | **bwrap needs absolute paths; the default state folder is the relative `workdir/`.** `bwrapArgs` now resolves every folder (`e55fc57`), test added |
+
+All three runs are ended (practice, no graded attempt). Spend so far: ~$0.03 of the $3 OpenRouter key; none of the subscription. A one-word test of Claude Code on OpenRouter Haiku works with and without `--bare` (`--bare` is kept; $0.0002).
+
+**Not yet seen for real** (expect bugs here): a real Claude Code build inside bwrap (the allowlist strings `Read, Edit, Write, Glob, Grep, Bash(npm test), Bash(node --test *)`; the 14k-token session context; whether Haiku writes a product that passes its own tests), the GitHub App creating a product repo and pushing, the real examiner (NVIDIA Nemotron) cases, the planted bugs on a real app, the real change order, the deploy of a built version, `HARNESS_BUILD_LIMIT_MIN` (default 45 min) against the contract check's 12-minute scenario (it may time out: unverified), and the release/`mark_build_complete`. The contract-check persona (`sam`) only gives canned answers, so the discovery planner keeps rephrasing until its 15 topics are covered: harmless, but it is why discovery took 3.5 min.
+
+## Remaining work, in order
+
+1. Restart (developer) → rerun 12a → fix what breaks, rerun until the contract check passes (no graded attempt; 91 left). Watch the cost per stage in the ledger (`cost_usd`, `cost_kind`).
+2. **12b Larkspur** (needs the developer's explicit go; first need ~$2 of the $3 OpenRouter key left, check the ledger sums). Larkspur commits only during a Larkspur run. The developer marks the final run.
+3. **13** write-ups and **14** TK-125 + interview prep: can be done while runs wait. Generate `RESULTS.md` from the ledger/deliveries after the real runs.
+4. Commit the run records (`ledger/ conversations/ deliveries/ molds/ policies/ world/ webhooks/ runs/`) after the runs; the release check ignores those folders.
+
+## Findings to carry (not fixed)
+
+- **Halden channel in the gate:** the gate's practice smoke test posts to `refund-approvals`, a Halden Trail channel (`src/gate/gate-stages.ts`). The channel should come from `view` or the mold. Check whether it breaks the contract check or Larkspur.
+- **Interim discovery questions:** replaced by issue 04; the old Halden-scripted file is no longer used by new products.
+- **`~/.claude` is visible inside the builder sandbox** (the subscription login needs it): disclose in `CLAIMS.md`.
+- **Old-ticket rule on a change order** rests on the builder's prompt and the examiner's check; the harness cannot enforce it in generated code.
+- The ledger's older lines have `null` for route, token split, cost kind and run (migrated, nothing invented); their notes still name the old `records/…` paths.
 
 ## Decisions (keep)
 
-- **Models (ADR 0010, amended):** implement and change_edit → Claude Code on OpenRouter Haiku 5.5, fallback subscription Haiku then Sonnet; discovery → OpenRouter Haiku, fallback NVIDIA; examiner → NVIDIA Nemotron (different family from builder), fallback OpenRouter Haiku; reader → NVIDIA, fallback OpenRouter Haiku. **OpenRouter key not given yet** (team will provide; $3 limit, cap $2.75). Until then builds use subscription Haiku, discovery NVIDIA.
-- **Subscription cap: 12% of the developer's weekly Pro limit** (week was 42% used on Dec 18, resets Dec 22 03:00 UTC, after the deadline). `SUBSCRIPTION_CAP_USD` starts at $1.50 API-equivalent; calibrate on the first subscription build: developer runs `/usage` before and after.
+- **Models (ADR 0010, amended):** implement → Claude Code on OpenRouter Haiku 5.5, fallback subscription Haiku then Sonnet; change_edit → OpenRouter Haiku, fallback subscription Haiku; discovery → OpenRouter Haiku, fallback NVIDIA; examiner → NVIDIA Nemotron (different family from the builder), fallback OpenRouter Haiku; reader → NVIDIA, fallback OpenRouter Haiku. **OpenRouter key is in `.env`** ($3 per week, resets Monday 03:00 Addis; harness cap $2.75). `HARNESS_SUBSCRIPTION` and `NVIDIA_API_KEY` are set too.
+- **Subscription cap: 12% of the developer's weekly Pro limit** (week was 42% used on Dec 18, resets Dec 22). `SUBSCRIPTION_CAP_USD` starts at $1.50 API-equivalent; calibrate on the first subscription build: the developer runs `/usage` before and after. Do not spend the subscription without them.
 - The team allowed a personal subscription (developer confirmed); cite in `CLAIMS.md`.
-- `--bare` never reads the OAuth login: subscription sessions run without it. Each Claude Code session carries ~14k tokens of fixed context.
-- Builder sessions get only PATH/HOME/USER/LANG/LC_ALL/TMPDIR/SHELL/TERM/XDG_CONFIG_HOME: no secrets.
+- `--bare` never reads the OAuth login: subscription sessions run without it. Builder sessions get only PATH/HOME/USER/LANG/LC_ALL/TMPDIR/SHELL/TERM/XDG_CONFIG_HOME: no secrets.
 - Larkspur build phase limit ~2 h (developer's understanding): give Claude Code ≤45 min.
-- The World Viewer page may be used for tests and design (instructors know); never script Larkspur's questions or rules into the harness.
-- Larkspur commits only during a Larkspur run (after Fri 06:00 UTC, automatic now).
+- The World Viewer page may be used for tests and design; never script Larkspur's questions or rules into the harness.
+- Development model: **Sonnet** (saves the weekly limit); use Opus only for a hard bug.
+- Records are at the repo root (issue 01); the ledger line shape is in `src/records.ts` (`LedgerLine`); `scripts/migrate-ledger.ts` brings old lines up.
 
 ## Rules (keep)
 
 - **Never start a Sim Hours run without the developer saying go.** Never mark a Halden run. Never call `endpoint_register`, `endpoint_rotate_secret`, `run_webhooks` (secrets).
-- Never print `.env` values or the `.pem`. The developer starts/stops/restarts the harness (`npm run build && npm start`); commit and push before any restart.
-- No TypeScript parameter properties anywhere that Node runs with type stripping (runtime, desk, products).
-- TDD at the seams; run the full suite (~55 s) before each commit; update the issue file; commit to `main` and push.
-- Sim Hours ids: relay endpoint agent `2998b627-2ed8-43d9-85b4-716836f15563`; Larkspur assignment `5cd91845-9397-470c-8821-df54c97ca6e7` (`larkspur-pantry`); contract-check `f11de1e0-e498-4ab1-a1eb-828ba7622c5d`; Halden `7a243195-b2b5-4e63-b48c-8d0961ebd4ed`.
-
-## Waiting on the developer
-
-| Item | Status |
-|---|---|
-| Add `HARNESS_SUBSCRIPTION=claude-code` to `.env` | **Not done yet** (checked 13:00 UTC) |
-| OpenRouter key → `.env` `OPENROUTER_API_KEY` | Team hasn't given it |
-| `/model sonnet` for development sessions to save the weekly limit | Developer kept Opus |
-| `/usage` before and after the first subscription build | When 07 runs |
-| Say go for each Sim Hours run; mark the final Larkspur run | Saturday |
+- Never print `.env` values or the `.pem`. The developer starts/stops/restarts the harness; commit and push before any restart. Stop only programs you started.
+- No TypeScript parameter properties anywhere Node runs with type stripping (runtime, desk, products).
+- TDD at the seams; run the full suite (~60–90 s) before each commit; update the issue file; commit to `main` and push; trailer `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
+- Sim Hours ids: relay endpoint agent `2998b627-2ed8-43d9-85b4-716836f15563`; Larkspur assignment `5cd91845-9397-470c-8821-df54c97ca6e7` (`larkspur-pantry`, 6 attempts, due 2026-12-19 20:00 UTC); contract-check `f11de1e0-e498-4ab1-a1eb-828ba7622c5d` (100 attempts, does not use a graded attempt); Halden `7a243195-b2b5-4e63-b48c-8d0961ebd4ed` (its final run `01a27fd9` is scored 94).
+- A relay check: `endpoint_check` on the agent id answers `ok` when the harness is connected; the harness logs `relay: …` lines on the developer's terminal only.
