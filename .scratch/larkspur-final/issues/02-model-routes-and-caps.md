@@ -4,11 +4,11 @@
 
 **Blocked by:** none (the OpenRouter key, spec open question 3, is needed only for its smoke test)
 
-**Status:** ready-for-agent
+**Status:** done (2026-12-18), ADR 0010. Wiring each stage to the router comes with the stages (04, 07, 08, 10); the ticket reader moves onto it in 06. The OpenRouter smoke test waits for the key.
 
-- [ ] Chat call (OpenAI-compatible) for OpenRouter and NVIDIA, with a timeout, retries on temporary failures only, and token/cost read from the answer (`usage`; OpenRouter's cost field when present).
-- [ ] Claude Code call: `claude -p --output-format json --bare --model … --max-turns … --max-budget-usd …`, allowlisted tools, a wall-clock timeout, working folder given; returns `result`, `num_turns`, tokens, `total_cost_usd`. On the subscription the cost kind is `api_equivalent`; on OpenRouter `billed`.
-- [ ] Caps: subscription cap in API-equivalent USD (configurable; calibrated against `/usage`, spec open question 2); OpenRouter stops on a payment-required answer and is retired for the run.
-- [ ] Prompts mark customer text, tool descriptions and people's answers as data.
-- [ ] Unit tests with a scripted fake model; one opt-in smoke test per real route, skipped without its settings.
-- [ ] ADR 0010: model routes, the 25% cap and the team's permission to use a personal subscription.
+- [x] Chat call (OpenAI-compatible) for OpenRouter and NVIDIA, with a timeout, retries on temporary failures only, and token/cost read from the answer (`usage`; OpenRouter's cost field when present).
+- [x] Claude Code call (no `--bare` on the subscription: it never reads the OAuth login): `claude -p --output-format json --model … --max-turns … --max-budget-usd …`, allowlisted tools, a wall-clock timeout, working folder given; returns `result`, `num_turns`, tokens, `total_cost_usd`. On the subscription the cost kind is `api_equivalent`; on OpenRouter `billed`.
+- [x] Caps: subscription cap in API-equivalent USD (configurable; calibrated against `/usage`, spec open question 2); OpenRouter stops on a payment-required answer and is retired for the run.
+- [ ] Prompts mark customer text, tool descriptions and people's answers as data (moved to the stages that write prompts: 04, 08).
+- [x] Unit tests with a scripted fake model; one opt-in smoke test per real route, skipped without its settings.
+- [x] ADR 0010: model routes, the 25% cap and the team's permission to use a personal subscription.
