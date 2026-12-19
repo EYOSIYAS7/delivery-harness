@@ -103,16 +103,52 @@ function temporary(err: unknown): boolean {
 }
 
 /**
+ * The world turned the request away unprocessed: HTTP 503 or 429, "server is busy", or the empty JSON-RPC error
+ * (`MCP error 0: `) Sim Hours sent while busy. Found on Larkspur attempt 1: a busy minute failed `view` and the order.
+ * Only these are safe to repeat for any tool, writes included; a network failure may have reached the world.
+ */
+function busy(err: unknown): boolean {
+  const code = (err as { code?: unknown } | null)?.code;
+  const text = err instanceof Error ? err.message : String(err);
+  if (code === 503 || code === 429) return true;
+  return /^MCP error 0:\s*$|server is busy|service_unavailable|\bHTTP (503|429)\b/i.test(text);
+}
+
+/** A connected client that asks again while the world says it is busy. */
+function patientWhenBusy(client: WorldClient, delays: readonly number[], sleep: (ms: number) => Promise<void>): WorldClient {
+  const patiently = async <T>(ask: () => Promise<T>): Promise<T> => {
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await ask();
+      } catch (err) {
+        if (attempt >= delays.length || !busy(err)) throw err;
+        await sleep(delays[attempt]!);
+      }
+    }
+  };
+  return {
+    listTools: () => patiently(() => client.listTools()),
+    call: (tool, args) => patiently(() => client.call(tool, args)),
+    close: () => client.close(),
+  };
+}
+
+/**
  * A world connection that tries again on a temporary failure (found on contract-check attempt 6: one "fetch failed"
  * while connecting ended the whole order before discovery). Connecting only opens the MCP session, so it is safe to repeat.
+ * The client it gives asks again while the world is busy (2, 5, 10, 20, 40 s by default).
  */
-export function retryConnect(connect: ConnectWorld, options: { delaysMs?: readonly number[]; sleep?: (ms: number) => Promise<void> } = {}): ConnectWorld {
+export function retryConnect(
+  connect: ConnectWorld,
+  options: { delaysMs?: readonly number[]; busyDelaysMs?: readonly number[]; sleep?: (ms: number) => Promise<void> } = {},
+): ConnectWorld {
   const delays = options.delaysMs ?? [1_000, 3_000, 9_000];
+  const busyDelays = options.busyDelaysMs ?? [2_000, 5_000, 10_000, 20_000, 40_000];
   const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   return async (endpoint) => {
     for (let attempt = 0; ; attempt += 1) {
       try {
-        return await connect(endpoint);
+        return patientWhenBusy(await connect(endpoint), busyDelays, sleep);
       } catch (err) {
         if (attempt >= delays.length || !temporary(err)) throw err;
         await sleep(delays[attempt]!);

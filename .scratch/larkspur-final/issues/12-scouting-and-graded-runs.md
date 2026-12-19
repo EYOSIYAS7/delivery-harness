@@ -32,3 +32,9 @@
 **Advisory gate (developer's decision, Dec 19 ~09:15 UTC):** a graded run with no deployed app scores nothing, so when the checks cannot all pass (or the examiner fails, or a rule has no check) the best version after the repair rounds is released. The note starts `ADVISORY GATE:`, the build record carries `checks.advisory` with the failing ids, and the checks report keeps every failure. `HARNESS_GATE=blocking` restores the blocking gate. Disclose in CLAIMS.md and DESIGN.md.
 
 | 15 | `01a28da4…` | discovery ✅ (16 q, stopped early: planner reply cut off at 1500 tokens → 6000, `694fa72`), build ✅ (3 sessions, $0.093), examiner ✅ (Haiku), **advisory gate released** `cb78f7d` (19 of 43 pass), **test-practice-reset failed**: Sim Hours answered `internal` ("try again") | Practice calls (reset, reads) are tried again after 1, 3, 9 s on temporary errors; under the advisory gate a practice failure is recorded and the release goes on (practice copy only); the smoke test reads a practice order only when the world offers payments_find_orders (Halden's; Larkspur may not); the release note no longer says the checks passed when they did not. Ended by Claude. |
+
+## 12b Larkspur graded log (assignment `5cd91845…`, best of 6)
+
+| # | Run | What happened | Fix |
+|---|---|---|---|
+| 1 | `01a28dd8…` (10:29 UTC) | Order arrived at once; **discover failed** in 167 s: Sim Hours was overloaded (probe: HTTP 503 `service_unavailable` "server is busy; retry shortly"), `view` failed 4 times with `MCP error 0: ` (empty), so there was nobody to ask. Door answered normally 1 min later. Ended by Claude; graded 0 (abandoned). Grade shows 7 hidden requirements, 2 change checks. | Every world client asks again while the world says it is busy (HTTP 503/429, "server is busy", `service_unavailable`, empty `MCP error 0`): 2, 5, 10, 20, 40 s, tools list and every tool call; other failures are never repeated (the world may have acted). |
