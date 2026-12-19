@@ -35,6 +35,12 @@ export interface CheckOptions {
   /** Plant bugs in copies of the app and record which the checks caught (default true). */
   plantedBugs?: boolean;
   repairRounds?: number;
+  /**
+   * Advisory gate (developer's decision, Dec 19): when the checks cannot all pass, the best version after the repair
+   * rounds is still released, and every failing check, gap or examiner failure is recorded in the note, the report and
+   * the build record (`checks.advisory`). Blocking (false) fails the order instead.
+   */
+  advisory?: boolean;
   concurrency?: number;
   stepTimeoutMs?: number;
 }
@@ -93,14 +99,17 @@ export function checkStage(options: CheckOptions): Stage {
       try {
         out = await writeCases({ models, input: { mold, tools, samples }, usage });
       } catch (err) {
+        if (options.advisory) return release(ctx, options, appDir, { cases: 0, failing: [], reason: `the examiner wrote no usable checks (${errorMessage(err)})` }, usage);
         return fail(`The examiner wrote no usable checks (${errorMessage(err)}).`, usage);
       }
       const missing = gaps(mold, out);
       const cases = withVariants(out.cases);
       writeFileSync(join(checksPath, "cases.json"), `${JSON.stringify({ cases: out.cases, untestable: out.untestable, not_applicable: out.notApplicable }, null, 2)}\n`);
       writeFileSync(join(checksPath, "coverage.md"), coverage(mold, out, cases));
+      if (out.cases.length === 0 && options.advisory) return release(ctx, options, appDir, { cases: 0, failing: [], reason: `the examiner wrote no checks that the case format accepts (${out.refused.slice(0, 3).join("; ")})` }, usage);
       if (out.cases.length === 0) return fail(`The examiner wrote no checks that the case format accepts (${out.refused.slice(0, 3).join("; ")}).`, usage);
-      if (missing.rules.length || missing.contracts.length) {
+      const gapNote = missing.rules.length || missing.contracts.length ? `no check covers ${[...(missing.rules.length ? [`rules ${missing.rules.join(", ")}`] : []), ...(missing.contracts.length ? [`contract checks ${missing.contracts.join(", ")}`] : [])].join(" and ")}` : "";
+      if ((missing.rules.length || missing.contracts.length) && !options.advisory) {
         return fail(
           `No check covers ${[...(missing.rules.length ? [`rules ${missing.rules.join(", ")}`] : []), ...(missing.contracts.length ? [`contract checks ${missing.contracts.join(", ")}`] : [])].join(" and ")}; a rule is covered by a check or marked untestable with a reason.`,
           usage,
@@ -165,6 +174,13 @@ export function checkStage(options: CheckOptions): Stage {
         }
         const oracle = options.oracle && (options.oracle.client ?? /halden/i).test(order.clientName) ? await runOracle(cases, options.oracle, runOptions) : undefined;
         writeReport({ ctx, mold, out, cases, results, rounds, flaky, bugs, usage, stillFailing, records, oracle });
+        if (options.advisory && (stillFailing.length > 0 || gapNote)) {
+          const reason = [
+            ...(stillFailing.length ? [`${stillFailing.length} of ${cases.length} checks still fail after ${rounds} repair rounds: ${stillFailing.slice(0, 5).map((c) => `${c.title} (rule ${c.rule})`).join("; ")}`] : []),
+            ...(gapNote ? [gapNote] : []),
+          ].join("; ");
+          return release(ctx, options, appDir, { cases: cases.length, failing: stillFailing.map((c) => c.id), reason, rounds, passed: cases.length - stillFailing.length }, usage);
+        }
         if (stillFailing.length > 0) {
           return fail(
             `${stillFailing.length} of ${cases.length} checks still fail after ${rounds} repair rounds: ${stillFailing.slice(0, 5).map((c) => `${c.title} (rule ${c.rule})`).join("; ")}.`,
@@ -188,6 +204,30 @@ export function checkStage(options: CheckOptions): Stage {
         rmSync(join(options.gateDir, safeName(order.productId)), { recursive: true, force: true });
       }
     },
+  };
+}
+
+/**
+ * The advisory gate's release: the build record names the current commit as the one checked, marked advisory with what
+ * failed, so the deploy stage takes the best version after the repairs. The note says plainly that checks failed.
+ */
+async function release(
+  ctx: StageContext,
+  options: CheckOptions,
+  appDir: string,
+  r: { cases: number; failing: string[]; reason: string; rounds?: number; passed?: number },
+  usage: Usage,
+): Promise<StageResult> {
+  const { order, records } = ctx;
+  const head = (await gitHead(appDir)).trim();
+  const buildFile = records.buildPath(order.productId, buildKey(order));
+  const record = JSON.parse(readFileSync(buildFile, "utf8")) as Record<string, unknown>;
+  const checks = { cases: r.cases, passed: false, advisory: true, passing: r.passed ?? 0, failing: r.failing, repair_rounds: r.rounds ?? 0, reason: r.reason };
+  writeFileSync(buildFile, `${JSON.stringify({ ...record, commit: head, checked_commit: head, checks }, null, 2)}\n`);
+  return {
+    outcome: "passed",
+    note: `ADVISORY GATE: released ${head.slice(0, 7)} although ${r.reason}. ${r.cases ? `${r.passed ?? 0} of ${r.cases} checks pass; each failure is in the checks report. ` : ""}Blocking is off by the developer's decision (HARNESS_GATE=blocking turns it on).`,
+    ...usageFigures(usage),
   };
 }
 

@@ -73,6 +73,8 @@ export function frontDoorOptionsFromEnv(env: Record<string, string | undefined>)
       ? { deploySandbox: (dir: string, store: string) => bwrapArgs(dir, { hide: [resolve(fileURLToPath(new URL("..", import.meta.url))), ...secretFolders()], network: true, writable: [dirname(store)] }) }
       : {}),
     ...(env.HARNESS_BUILD_LIMIT_MIN ? { buildLimitMs: Number(env.HARNESS_BUILD_LIMIT_MIN) * 60_000 } : {}),
+    // Advisory by the developer's decision (Dec 19): a graded run with no deployed app scores nothing. HARNESS_GATE=blocking restores the blocking gate.
+    gateAdvisory: env.HARNESS_GATE !== "blocking",
     ...(relayKey
       ? { relay: { url: env.SIMHOURS_RELAY_URL || DEFAULT_RELAY_URL, key: relayKey, connect: connectMcpWorld } }
       : {}),

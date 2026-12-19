@@ -87,6 +87,8 @@ export interface FrontDoorOptions {
   checkSandbox?: (cwd: string) => string[];
   /** Plant bugs in copies of the app and record what the checks catch (default true). */
   plantedBugs?: boolean;
+  /** Release the best version when the checks cannot all pass, recording what failed (default false: the gate blocks). */
+  gateAdvisory?: boolean;
   /** The build stage's wall-clock limit in ms (default 45 minutes). */
   buildLimitMs?: number;
 }
@@ -179,6 +181,7 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
           oracle: { command: options.deskCommand, cwd: dirname(options.dbPath) },
           ...(options.checkSandbox ? { appSandbox: options.checkSandbox } : {}),
           ...(options.plantedBugs !== undefined ? { plantedBugs: options.plantedBugs } : {}),
+          ...(options.gateAdvisory ? { advisory: true } : {}),
         },
       ),
     log,

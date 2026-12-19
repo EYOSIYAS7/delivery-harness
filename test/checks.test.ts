@@ -394,6 +394,27 @@ describe("the gate stage", () => {
     expect(models.sessions.filter((s) => /failing checks/.test(s.prompt) || /ran its checks/.test(s.prompt))).toHaveLength(2);
   }, 240_000);
 
+  it("advisory: releases the best version after the repairs, and records every failing check (developer's decision, Dec 19)", async () => {
+    const broken = (t: string) => t.replace("amount > APPROVAL_LIMIT_CENTS", "amount >= APPROVAL_LIMIT_CENTS");
+    const { result, records } = await gate({ stage: { advisory: true, plantedBugs: false }, script: { build: { write: (cwd, call) => (call === 0 ? writeExample(cwd, 0, broken) : defaultProduct(cwd, call)) } } });
+    expect(result.outcome).toBe("passed");
+    expect(result.note).toMatch(/^ADVISORY GATE: released [0-9a-f]{7} although \d+ of \d+ checks still fail after 2 repair rounds: Exactly the limit is refunded without asking \(rule M1\)/);
+    const build = JSON.parse(readFileSync(records.buildPath("larkspur-pantry-12345678", "run_lk"), "utf8")) as { commit: string; checked_commit: string; checks: { passed: boolean; advisory: boolean; failing: string[] } };
+    expect(build.checked_commit).toBe(build.commit);
+    expect(build.checks).toMatchObject({ passed: false, advisory: true });
+    expect(build.checks.failing).toContain("M1-boundary");
+    const report = JSON.parse(readFileSync(join(records.runsDir, "checks", "larkspur-pantry-12345678", "v1", "checks-report.json"), "utf8")) as { checks: Array<{ id: string; passed: boolean; failures: string[] }> };
+    expect(report.checks.find((c) => c.id === "M1-boundary")!.failures.length).toBeGreaterThan(0);
+  }, 240_000);
+
+  it("advisory: releases with the examiner's failure named when no checks could be written", async () => {
+    const { result, records } = await gate({ stage: { advisory: true }, script: { examiner: () => "not json at all" } });
+    expect(result.outcome).toBe("passed");
+    expect(result.note).toMatch(/^ADVISORY GATE: released .* although the examiner wrote no usable checks/);
+    const build = JSON.parse(readFileSync(records.buildPath("larkspur-pantry-12345678", "run_lk"), "utf8")) as { checks: { advisory: boolean; cases: number } };
+    expect(build.checks).toMatchObject({ advisory: true, cases: 0 });
+  }, 240_000);
+
   it("runs planted bugs after a pass and records which the checks caught, in the report", async () => {
     const { result, records } = await gate({ stage: { plantedBugs: true } });
     expect(result.outcome).toBe("passed");
