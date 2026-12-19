@@ -118,6 +118,24 @@ describe("a chat route", () => {
   });
 });
 
+describe("a model call through a network outage (contract-check attempt 13)", () => {
+  it("rides out about 40 s of failed lookups by default: tries after 1, 3, 9 and 27 s", async () => {
+    const waits: number[] = [];
+    let calls = 0;
+    const route = chatRoute({
+      name: "x", account: "openrouter", baseUrl: "https://o/v1", apiKey: "k", model: "m", costKind: "free",
+      random: () => 0.5,
+      sleep: async (ms) => void waits.push(ms),
+      fetch: async () => {
+        if (++calls < 5) throw new TypeError("fetch failed", { cause: Object.assign(new Error("getaddrinfo EAI_AGAIN openrouter.ai"), { code: "EAI_AGAIN" }) });
+        return jsonResponse(200, okBody("ok"));
+      },
+    });
+    expect((await route.chat({ messages: [{ role: "user", content: "hi" }] })).text).toBe("ok");
+    expect(waits).toEqual([1000, 3000, 9000, 27000]);
+  });
+});
+
 describe("a Claude Code route", () => {
   const request: AgentRequest = {
     prompt: "Build the box desk from mold/mold.md.",
