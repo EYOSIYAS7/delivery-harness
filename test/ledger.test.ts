@@ -21,7 +21,9 @@ const ledgerLine = z.strictObject({
   tokens_in: z.number().nonnegative().nullable(),
   tokens_out: z.number().nonnegative().nullable(),
   cost_usd: z.number().nonnegative(),
-  cost_kind: z.enum(["billed", "api_equivalent", "free"]).nullable(),
+  // One kind, or several joined by "+" when a stage's calls fell back across accounts (Larkspur attempt 5's v2 check:
+  // "billed+api_equivalent"); RESULTS.md counts such a line under billed and says so.
+  cost_kind: z.string().regex(/^(billed|api_equivalent|free)(\+(billed|api_equivalent|free))*$/).nullable(),
   started_at: z.iso.datetime(),
   finished_at: z.iso.datetime(),
   duration_ms: z.number().nonnegative(),

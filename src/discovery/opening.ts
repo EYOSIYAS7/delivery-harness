@@ -24,6 +24,80 @@ export function isPlainRead(tool: WorldTool): boolean {
   return !properties.includes("idempotency_key") && !["view", "ask_person", "practice_reset", "mark_build_complete", "report_change_live"].includes(tool.name);
 }
 
+/**
+ * Read real records by chaining ids, so the builder sees the world's field names instead of guessing them (Larkspur
+ * attempt 5: only the kitchen cutoffs were sampled; the app looked for `delivery_date` and `subscription_id` and
+ * deferred most tickets). Seeds: search-like reads with one free-text argument, tried with an empty query and a word
+ * from the brief. Then every plain read whose required arguments are all ids is called with an id already seen
+ * (`order_id` from a ticket, `subscription_id` from an order, or `id` under `tickets`/`ticket`), for up to three rounds.
+ * Only plain reads (no idempotency key) are ever called; `read` records each answer in `samples`; a failure is the
+ * caller's gap. Nothing here names a scenario's tools.
+ */
+export async function sampleRecords(options: {
+  tools: readonly WorldTool[];
+  brief: string;
+  samples: ReadonlyArray<{ tool: string; args: Record<string, unknown>; result: unknown }>;
+  read: (tool: string, args: Record<string, unknown>) => Promise<void>;
+  maxCalls?: number;
+}): Promise<void> {
+  const budget = options.maxCalls ?? 10;
+  let calls = 0;
+  const tried = new Set<string>();
+  const call = async (tool: string, args: Record<string, unknown>) => {
+    const key = `${tool} ${JSON.stringify(args)}`;
+    if (calls >= budget || tried.has(key)) return;
+    tried.add(key);
+    calls += 1;
+    await options.read(tool, args).catch(() => {});
+  };
+  const reads = options.tools.filter((t) => isPlainRead(t) && !/policy/.test(t.name));
+  const isId = (arg: string) => /(^|_)id$/.test(arg);
+
+  const word = /\b([a-z]{4,})\b/i.exec(options.brief.replace(/\b(the|this|that|with|from|your|their)\b/gi, ""))?.[1] ?? "a";
+  for (const t of reads) {
+    const required = t.inputSchema.required ?? [];
+    if (required.length !== 1 || isId(required[0]!) || !/search|find|list|query/.test(t.name)) continue;
+    await call(t.name, { [required[0]!]: "" });
+    await call(t.name, { [required[0]!]: word });
+  }
+
+  for (let round = 0; round < 3; round += 1) {
+    const ids = idsIn(options.samples.map((s) => s.result));
+    let called = false;
+    for (const t of reads) {
+      const required = t.inputSchema.required ?? [];
+      if (required.length === 0 || !required.every(isId)) continue;
+      if ([...tried].some((k) => k.startsWith(`${t.name} `))) continue;
+      if (!required.every((r) => ids.get(r)?.length)) continue;
+      await call(t.name, Object.fromEntries(required.map((r) => [r, ids.get(r)![0]])));
+      called = true;
+    }
+    if (!called) break;
+  }
+}
+
+/** Every id-like value in some answers, by argument name: `x_id` as it stands, and `id` under a key `xs` or `x` as `x_id`. */
+function idsIn(values: unknown[]): Map<string, string[]> {
+  const ids = new Map<string, string[]>();
+  const add = (key: string, value: unknown) => {
+    if (typeof value !== "string" && typeof value !== "number") return;
+    const list = ids.get(key) ?? [];
+    if (!list.includes(String(value))) list.push(String(value));
+    ids.set(key, list);
+  };
+  const walk = (o: unknown, parent: string) => {
+    if (Array.isArray(o)) return o.forEach((x) => walk(x, parent));
+    if (!o || typeof o !== "object") return;
+    for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
+      if (k === "id" && parent) add(`${parent.replace(/ies$/, "y").replace(/s$/, "")}_id`, v);
+      else if (/_id$/.test(k)) add(k, v);
+      walk(v, k);
+    }
+  };
+  values.forEach((v) => walk(v, ""));
+  return ids;
+}
+
 /** Sim Hours wraps a service answer as `{ ok, data: { status, response } }`; give the inner response. */
 export function unwrapService(result: unknown): unknown {
   if (result && typeof result === "object" && "data" in result) {
@@ -109,6 +183,22 @@ export async function readOpening(options: {
       gaps.push(`the sample reads could not be chosen (${errorMessage(err)})`);
     }
   }
+  // Real records by chaining ids (orders, subscriptions, tickets…), read in full for their ids and kept clipped.
+  const full: Opening["samples"] = [];
+  await sampleRecords({
+    tools: factoryTools,
+    brief,
+    samples: full,
+    read: async (tool, args) => {
+      try {
+        const result = unwrapService(await world.call(tool, args));
+        full.push({ tool, args, result });
+        samples.push({ tool, args, result: clip(result, SAMPLE_LIMIT) });
+      } catch (err) {
+        gaps.push(`${tool} could not be read (${errorMessage(err)})`);
+      }
+    },
+  });
   keep("samples", samples);
 
   const people = Array.isArray(listed)

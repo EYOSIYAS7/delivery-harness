@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { errorMessage } from "../errors.js";
 import type { Mold } from "../discovery/mold-schema.js";
@@ -94,7 +94,11 @@ export function implementStage(options: BuildOptions): Stage {
         records.appendLedger(order.productId, { product_id: order.productId, order_id: order.orderId, run_id: order.runId, harness_commit: options.harnessCommit, ...line });
 
       const t0 = new Date();
-      const space = await createWorkspace({ dir, branch, mold, author, run: order.runId, harness: `delivery-harness ${options.harnessCommit.slice(0, 7)}` });
+      // The world's real records from discovery go into the repository beside the mold (Larkspur attempt 5: without them
+      // the builder guessed the order's field names and the app deferred most tickets).
+      const samplesFile = records.worldPath(order.runId, "samples");
+      const samples = existsSync(samplesFile) ? (JSON.parse(readFileSync(samplesFile, "utf8")) as unknown) : undefined;
+      const space = await createWorkspace({ dir, branch, mold, author, run: order.runId, harness: `delivery-harness ${options.harnessCommit.slice(0, 7)}`, samples });
       for (const c of space.commits) {
         ledger({ stage: "implement/harness", harness: "delivery-harness", model: "none", tokens: 0, cost_usd: 0, started_at: t0.toISOString(), finished_at: new Date().toISOString(), duration_ms: 0, outcome: "passed", note: c.summary, commit: c.sha });
       }

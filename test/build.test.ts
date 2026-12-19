@@ -119,6 +119,17 @@ describe("the product repository", () => {
     expect(repos.show("larkspur-pantry", log.at(-1)!.sha, "runtime/desk.ts")).toBe(readFileSync(new URL("../runtime/desk.ts", import.meta.url), "utf8"));
   });
 
+  it("commits the world's real records from discovery beside the mold, so the builder reads field names instead of guessing (Larkspur attempt 5)", async () => {
+    const dir = tmp();
+    const samples = [{ tool: "orders_get", args: { order_id: "O-9" }, result: { order: { id: "O-9", delivery_day: "tue", subscription: "S-3" } } }];
+    new Records(join(dir, "records")).writeWorld("run_lk", "samples", samples);
+    const { result, repos } = await build({ dir });
+    expect(result.outcome).toBe("passed");
+    expect(repos.files("larkspur-pantry", "run/run_lk")).toContain("mold/world-samples.json");
+    const log = repos.log("larkspur-pantry", "run/run_lk");
+    expect(JSON.parse(repos.show("larkspur-pantry", log.at(-2)!.sha, "mold/world-samples.json"))).toEqual(samples);
+  });
+
   it("puts a client's first run on main as well as on its run branch, and a later run only on its own branch", async () => {
     const dir = tmp();
     const repos = new LocalRepos(join(dir, "repos"));

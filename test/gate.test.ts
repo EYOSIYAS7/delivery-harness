@@ -182,7 +182,8 @@ describe("a passing gate", () => {
     const world = createFakeWorld();
     const { ledger } = await runOrder(world, "ord_practice");
 
-    const practice = world.calls.filter((c) =>
+    // From the reset on: discovery's own sample reads (searches, chained gets) come before it.
+    const practice = world.calls.slice(world.calls.findIndex((c) => c.tool === "practice_reset")).filter((c) =>
       ["practice_reset", "policy_list", "payments_find_orders", "payments_get_order", "teamchat_post"].includes(c.tool),
     );
     expect(practice.map((c) => c.tool)).toEqual(["practice_reset", "policy_list", "teamchat_post", "teamchat_post"]);
@@ -198,8 +199,9 @@ describe("a passing gate", () => {
     const world = createFakeWorld();
     const { status } = await runOrder(world, "ord_query", { smokeQuery: PRACTICE_CUSTOMER });
     expect(status.state).toBe("live");
-    expect(world.callsTo("payments_find_orders").map((c) => c.args)).toEqual([{ query: PRACTICE_CUSTOMER }]);
-    expect(world.callsTo("payments_get_order").map((c) => c.args)).toEqual([{ order_id: PRACTICE_ORDER.order_id }]);
+    const afterReset = world.calls.slice(world.calls.findIndex((c) => c.tool === "practice_reset"));
+    expect(afterReset.filter((c) => c.tool === "payments_find_orders").map((c) => c.args)).toEqual([{ query: PRACTICE_CUSTOMER }]);
+    expect(afterReset.filter((c) => c.tool === "payments_get_order").map((c) => c.args)).toEqual([{ order_id: PRACTICE_ORDER.order_id }]);
   });
 
   it("runs the desk on its own local port with one product store per product", async () => {

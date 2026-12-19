@@ -79,6 +79,8 @@ export async function createWorkspace(options: {
   run: string;
   harness: string;
   runtimeDir?: string;
+  /** Real records the world answered during discovery (`world/<run>/samples.json`), so the builder reads field names instead of guessing them. */
+  samples?: unknown;
 }): Promise<Workspace & { commits: Array<{ sha: string; summary: string }> }> {
   const { dir, branch, mold, author } = options;
   rmSync(dir, { recursive: true, force: true });
@@ -97,6 +99,7 @@ export async function createWorkspace(options: {
   mkdirSync(join(dir, "mold"), { recursive: true });
   writeFileSync(join(dir, "mold", "mold.json"), `${JSON.stringify(mold, null, 2)}\n`);
   writeFileSync(join(dir, "mold", "mold.md"), renderMold(mold));
+  if (options.samples !== undefined) writeFileSync(join(dir, "mold", "world-samples.json"), `${JSON.stringify(options.samples, null, 2)}\n`);
   mkdirSync(join(dir, "src"), { recursive: true });
   writeFileSync(join(dir, "src", "main.ts"), MAIN_TS);
   writeFileSync(join(dir, "src", "product.ts"), PRODUCT_STUB);

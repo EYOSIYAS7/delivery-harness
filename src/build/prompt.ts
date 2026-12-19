@@ -25,6 +25,7 @@ export function issuePrompt(options: { mold: Mold; issue: PlannedIssue; number: 
     "# What is already here",
     "",
     "- `mold/mold.md` (and `mold/mold.json`): every rule, with who said it, and every default. Read it first; it is the specification.",
+    "- `mold/world-samples.json` (when present): real answers the world gave to its read tools during discovery (orders, subscriptions, tickets, payments…). **Take every field name you read from a record from these samples; never guess one.** Where a sample does not show a field, read it leniently and say so in the summary.",
     "- `runtime/README.md`: the runtime the product stands on (receiving deliveries, one answer per ticket, idempotency keys, retries, approvals, settled events). **Read it first and do not edit anything in `runtime/`.**",
     "- `src/main.ts` starts the product; do not change it. `src/product.ts` is yours: it exports `product` (`handle`, `approvalDecided`, `event`).",
     "- `test/` is yours: write tests with `node:test` that run with `npm test` (Node 24 runs TypeScript directly: use `.ts` in relative imports, only erasable syntax, no parameter properties and no enums, no packages).",

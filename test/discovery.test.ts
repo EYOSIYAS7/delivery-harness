@@ -70,7 +70,9 @@ describe("the opening reads", () => {
     expect(pages.map((p) => p.page_id)).toEqual(["skip-pause-cancel", "refunds", "allergens"]);
     const samples = JSON.parse(readFileSync(join(dir, "world", "run_lk", "samples.json"), "utf8")) as Array<{ tool: string }>;
     // The no-argument reads (cutoffs), then the one the model chose.
-    expect(samples.map((s) => s.tool)).toEqual(["kitchen_get_cutoffs", "payments_get"]);
+    // The plain read and the model's pick first; then the id-chaining reads (searches), never a write.
+    expect(samples.map((s) => s.tool).slice(0, 2)).toEqual(["kitchen_get_cutoffs", "payments_get"]);
+    expect(samples.every((s) => /_(get|search|list|cutoffs)/.test(s.tool) || s.tool.startsWith("kitchen_get"))).toBe(true);
     expect(records).toBeDefined();
   });
 
@@ -93,7 +95,8 @@ describe("the opening reads", () => {
     });
     expect(opening.people.map((p) => p.id)).toEqual(["roisin", "declan", "aoife", "tomas"]);
     expect(opening.appTools.map((t) => t.name)).toContain("orders_subscription_skip");
-    expect(opening.samples.map((s) => s.tool)).toEqual(["kitchen_get_cutoffs"]);
+    expect(opening.samples.map((s) => s.tool)[0]).toBe("kitchen_get_cutoffs");
+    expect(opening.samples.map((s) => s.tool)).not.toContain("payments_refund");
     expect(world.liveEffects()).toEqual([]);
     expect(world.effects).toEqual([]);
   });
@@ -475,5 +478,52 @@ describe("reading a model's JSON, more", () => {
   it("still names the parse error when no reading of the reply is JSON", async () => {
     const { extractJson } = await import("../src/discovery/data-block.js");
     expect(() => extractJson('```json\n{"a": "never closed\n```')).toThrow(/JSON/);
+  });
+});
+
+describe("sampling the world's records by chaining ids (Larkspur attempt 5: the builder never saw an order and guessed its field names)", () => {
+  const tool = (name: string, required: string[] = []) => ({ name, inputSchema: { type: "object", properties: Object.fromEntries(required.map((r) => [r, { type: "string" }])), required } });
+  const tools = [
+    tool("helpdesk_search", ["query"]),
+    tool("helpdesk_get_ticket", ["ticket_id"]),
+    tool("orders_get", ["order_id"]),
+    tool("orders_get_subscription", ["subscription_id"]),
+    tool("payments_refund", ["order_id", "amount", "idempotency_key"]),
+    tool("ask_person", ["persona_id", "question"]),
+  ];
+  const data: Record<string, (a: Record<string, unknown>) => unknown> = {
+    helpdesk_search: (a) => (a.query === "" ? { tickets: [{ id: "T-1", subject: "missing" }] } : { tickets: [] }),
+    helpdesk_get_ticket: (a) => ({ ticket: { id: a.ticket_id, order_id: "O-9", body: "no lemon" } }),
+    orders_get: (a) => ({ order: { id: a.order_id, subscription_id: "S-3", delivery_day: "tue" } }),
+    orders_get_subscription: (a) => ({ subscription: { id: a.subscription_id, status: "active" } }),
+  };
+
+  it("seeds with a search, then follows the ids it finds to every read tool, never calling a write", async () => {
+    const { sampleRecords } = await import("../src/discovery/opening.js");
+    const calls: string[] = [];
+    const samples: Array<{ tool: string; args: Record<string, unknown>; result: unknown }> = [];
+    await sampleRecords({
+      tools,
+      brief: "A meal-kit box desk.",
+      samples,
+      read: async (name, args) => {
+        calls.push(`${name} ${JSON.stringify(args)}`);
+        const answer = data[name]?.(args);
+        if (answer === undefined) throw new Error("no such read");
+        samples.push({ tool: name, args, result: answer });
+      },
+    });
+    expect(calls).toContain('helpdesk_get_ticket {"ticket_id":"T-1"}');
+    expect(calls).toContain('orders_get {"order_id":"O-9"}');
+    expect(calls).toContain('orders_get_subscription {"subscription_id":"S-3"}');
+    expect(calls.some((c) => c.startsWith("payments_refund") || c.startsWith("ask_person"))).toBe(false);
+    expect(samples.map((s) => s.tool)).toEqual(expect.arrayContaining(["helpdesk_search", "helpdesk_get_ticket", "orders_get", "orders_get_subscription"]));
+  });
+
+  it("stops at its call budget", async () => {
+    const { sampleRecords } = await import("../src/discovery/opening.js");
+    let n = 0;
+    await sampleRecords({ tools, brief: "", samples: [], maxCalls: 2, read: async (name, args) => { n += 1; data[name]?.(args); } });
+    expect(n).toBeLessThanOrEqual(2);
   });
 });
