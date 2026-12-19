@@ -10,7 +10,17 @@ import type { ConnectWorld, WorldClient } from "../world/world-client.js";
 const WAIT_S = 20;
 /** Polls waiting at once (the relay allows at most 4). */
 const POLLERS = 2;
-const RETRY_MS = 2000;
+/** The longest wait between failed polls. */
+const MAX_BACKOFF_MS = 30_000;
+
+/**
+ * How long to wait after `failures` failed polls in a row: 1, 2, 4, 8, 16 s, then 30 s, each spread by up to a quarter
+ * either way. Sim Hours asked for this on Dec 19: flat 2 s retries from every harness added to its overload.
+ */
+export function pollBackoffMs(failures: number, random: () => number = Math.random): number {
+  const base = Math.min(MAX_BACKOFF_MS, 1000 * 2 ** Math.max(0, failures - 1));
+  return Math.min(MAX_BACKOFF_MS, Math.round(base * (0.75 + 0.5 * random())));
+}
 /** Consecutive failed polls before the connection is opened again. */
 const RECONNECT_AFTER = 3;
 
@@ -104,22 +114,25 @@ export class RelayConnection {
 
   async #poll(poller: number): Promise<void> {
     let failures = 0;
+    let inARow = 0;
     while (!this.#stopped) {
       try {
         const client = await this.#clientNow();
         const answer = (await client.call("endpoint_inbox_next", { wait_s: this.#options.waitS ?? WAIT_S })) as { item?: unknown };
         failures = 0;
+        inARow = 0;
         const item = answer?.item;
         if (item && typeof item === "object") this.#dispatch(item as RelayItem);
       } catch (err) {
         if (this.#stopped) return;
         failures += 1;
+        inARow += 1;
         this.#options.log(`relay: poll ${poller} failed (${redactText(errorMessage(err), this.#options.key)})`);
         if (failures >= RECONNECT_AFTER) {
           failures = 0;
           await this.#reconnect();
         }
-        await sleep(RETRY_MS);
+        await sleep(pollBackoffMs(inARow));
       }
     }
   }

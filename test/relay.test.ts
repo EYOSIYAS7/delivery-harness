@@ -157,3 +157,18 @@ describe("relay configuration", () => {
     expect(options.secret).toMatch(/^whsec_/);
   });
 });
+
+describe("the relay backs off when Sim Hours fails (Sim Hours' Dec 19 advice: growing waits with a little randomness, up to ~30 s)", () => {
+  it("waits about 1, 2, 4, 8, 16 s after each failure in a row, then holds at 30 s", async () => {
+    const { pollBackoffMs } = await import("../src/relay/relay.js");
+    const middle = () => 0.5; // no jitter
+    expect([1, 2, 3, 4, 5, 6, 7, 20].map((n) => pollBackoffMs(n, middle))).toEqual([1000, 2000, 4000, 8000, 16000, 30000, 30000, 30000]);
+  });
+
+  it("spreads each wait by up to a quarter either way, never beyond 30 s", async () => {
+    const { pollBackoffMs } = await import("../src/relay/relay.js");
+    expect(pollBackoffMs(3, () => 0)).toBe(3000);
+    expect(pollBackoffMs(3, () => 1)).toBe(5000);
+    expect(pollBackoffMs(9, () => 1)).toBe(30000);
+  });
+});
