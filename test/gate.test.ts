@@ -146,6 +146,30 @@ describe("a passing gate", () => {
     expect(String(smoke.note)).not.toMatch(/channel_unknown/);
   });
 
+  it("tries practice_reset again when Sim Hours answers internal, and under the advisory gate releases anyway, saying so (attempt 15)", async () => {
+    const internal = '{"data":null,"error":{"code":"internal","message":"the call failed; try again or ask an operator"},"ok":false}';
+    const world = createFakeWorld({ failing: { practice_reset: internal } });
+    const { status, ledger } = await runOrder(world, "ord_reset_internal", { gateAdvisory: true, practiceRetryDelaysMs: [1, 1, 1] });
+    expect(world.callsTo("practice_reset")).toHaveLength(4);
+    expect(status.state).toBe("live");
+    expect(String(ledger.find((l) => l.stage === "test-practice-reset")!.note)).toMatch(/^PRACTICE CHECK DID NOT PASS \(advisory gate, not blocking/);
+  });
+
+  it("still fails the order on a practice failure when the gate is blocking", async () => {
+    const world = createFakeWorld({ failing: { practice_reset: '{"error":{"code":"internal"}}' } });
+    const { status } = await runOrder(world, "ord_reset_blocking", { practiceRetryDelaysMs: [1, 1, 1] });
+    expect(status.state).toBe("failed");
+    expect(world.callsTo("practice_reset")).toHaveLength(4);
+  });
+
+  it("reads no practice order in a world without payments_find_orders, though a practice customer is set (Larkspur, contract check)", async () => {
+    const world = createFakeWorld({ withoutTools: ["payments_find_orders"] });
+    const { status, ledger } = await runOrder(world, "ord_no_find", { smokeQuery: PRACTICE_CUSTOMER });
+    expect(status.state).toBe("live");
+    expect(world.callsTo("payments_find_orders")).toHaveLength(0);
+    expect(String(ledger.find((l) => l.stage === "test-practice-smoke")!.note)).toMatch(/offers no payments_find_orders/);
+  });
+
   it("records each gate stage in the ledger, in order", async () => {
     const { productId, ledger } = await runOrder(createFakeWorld(), "ord_ledger");
     expect(ledger.map((l) => l.stage)).toEqual(GATE_STAGES);

@@ -48,6 +48,44 @@ export interface GateOptions {
   deploy: "built" | "reference";
   /** How long the old version keeps running after a switch, for deliveries already routed to it. */
   drainMs?: number;
+  /**
+   * Advisory gate (developer's decision, Dec 19): the practice reset and smoke test touch only Sim Hours' practice
+   * copy, so when they cannot pass the release goes on and the note says what did not pass. Blocking fails the order.
+   */
+  advisory?: boolean;
+  /** Waits before each new try of a practice call that failed for a temporary reason (default 1, 3, 9 s). */
+  practiceRetryDelaysMs?: readonly number[];
+}
+
+/**
+ * A practice call tried again on a temporary failure: Sim Hours' `internal` ("try again"), unavailable, rate limits,
+ * timeouts and network errors. Found on contract-check attempt 15: one `internal` on practice_reset failed the order.
+ * Only calls that are safe to repeat come here (a reset, reads).
+ */
+async function callAgain(options: GateOptions, world: StageContext["world"], tool: string, args: Record<string, unknown>): Promise<unknown> {
+  const delays = options.practiceRetryDelaysMs ?? [1_000, 3_000, 9_000];
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await world.call(tool, args);
+    } catch (err) {
+      const text = errorMessage(err);
+      const temporary = /"code":"(internal|unavailable|service_unavailable|rate_limited|timeout)"|fetch failed|timed? ?out|ECONNRESET|EAI_AGAIN|\b(5\d\d|429)\b/i.test(text);
+      if (attempt >= delays.length || !temporary) throw err;
+      await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
+    }
+  }
+}
+
+/** A practice stage under the advisory gate: what did not pass is recorded, and the release goes on. */
+async function practiceStage(options: GateOptions, run: () => Promise<StageResult>): Promise<StageResult> {
+  let result: StageResult;
+  try {
+    result = await run();
+  } catch (err) {
+    result = failed(errorMessage(err));
+  }
+  if (result.outcome === "passed" || !options.advisory) return result;
+  return passed(`PRACTICE CHECK DID NOT PASS (advisory gate, not blocking: it touches only the practice copy): ${result.note}`);
 }
 
 /** The release record `mark_build_complete` sends (Factory contract v1). */
@@ -80,11 +118,13 @@ export function gateStages(options: GateOptions): Stage[] {
       return built ? builtStage(options, built) : buildStage(options);
     }),
     stoppableStage("test-decisions", "testing", async (ctx) => (builtOf(options, ctx) ? passed(BUILT_TESTS_NOTE) : decisionTests(options.desks))),
-    stoppableStage("test-practice-reset", "testing", async (ctx) => {
-      await ctx.world.call("practice_reset", {});
-      return passed("Practice services reset.");
-    }),
-    stoppableStage("test-practice-smoke", "testing", async (ctx) => practiceSmoke(options, ctx)),
+    stoppableStage("test-practice-reset", "testing", async (ctx) =>
+      practiceStage(options, async () => {
+        await callAgain(options, ctx.world, "practice_reset", {});
+        return passed("Practice services reset.");
+      }),
+    ),
+    stoppableStage("test-practice-smoke", "testing", async (ctx) => practiceStage(options, () => practiceSmoke(options, ctx))),
     stoppableStage("deploy-health", "deploying", async (ctx) => startAndCheckHealth(options, ctx)),
     stoppableStage("deploy-release", "deploying", async (ctx) => release(options, ctx)),
   ];
@@ -143,7 +183,7 @@ export interface BuiltProduct {
   commit: string;
   tests_passed: boolean;
   checked_commit?: string;
-  checks?: { cases: number; passed: boolean; repair_rounds: number; planted_caught: number; planted_tried: number };
+  checks?: { cases: number; passed: boolean; repair_rounds: number; planted_caught?: number; planted_tried?: number; advisory?: boolean; passing?: number; reason?: string };
   dir: string;
 }
 
@@ -173,6 +213,9 @@ export async function builtStage(options: GateOptions, built: BuiltProduct): Pro
   }
   if (transport === "https" && !publicUrl.startsWith("https://")) {
     return failed("Refusing to release: the harness has no public https address (set HARNESS_PUBLIC_URL), so the release record could not name a webhook URL or health endpoint Sim Hours can reach.");
+  }
+  if (built.checks?.advisory) {
+    return passed(`The built product ${built.repo_url} at ${built.commit.slice(0, 7)} passed its own tests; the examiner's checks did NOT all pass (advisory gate: ${built.checks.passing ?? 0} of ${built.checks.cases} pass; ${built.checks.reason ?? ""}). It will run from that commit.`);
   }
   return passed(`The built product ${built.repo_url} at ${built.commit.slice(0, 7)} passed its tests and its checks; it will run from that commit.`);
 }
@@ -220,16 +263,17 @@ async function practiceSmoke(options: GateOptions, ctx: StageContext): Promise<S
     // Not every world has policy pages (the contract-check world has none).
     const offered = new Set((await world.listTools()).map((t) => t.name));
     if (offered.has("policy_list")) {
-      answers.policy_list = await world.call("policy_list", {});
+      answers.policy_list = await callAgain(options, world, "policy_list", {});
       read.push("the policy pages");
     }
 
-    if (options.smokeQuery) {
-      const found = await world.call("payments_find_orders", { query: options.smokeQuery });
+    // The practice customer and payments_find_orders are Halden Trail's; another world may offer neither.
+    if (options.smokeQuery && offered.has("payments_find_orders") && offered.has("payments_get_order")) {
+      const found = await callAgain(options, world, "payments_find_orders", { query: options.smokeQuery });
       answers.payments_find_orders = found;
       const orderId = firstOrderId(found);
       if (!orderId) return failed(`The practice copy's payments_find_orders named no order: ${JSON.stringify(found).slice(0, 200)}`);
-      const practiceOrder = await world.call("payments_get_order", { order_id: orderId });
+      const practiceOrder = await callAgain(options, world, "payments_get_order", { order_id: orderId });
       answers.payments_get_order = practiceOrder;
       if (!practiceOrder || typeof practiceOrder !== "object") return failed(`payments_get_order answered no order for ${orderId}.`);
       read.push(`order ${orderId}`);
@@ -253,6 +297,7 @@ async function practiceSmoke(options: GateOptions, ctx: StageContext): Promise<S
     if (repeat.verdict === "twice") return failed(`Practice smoke test: a repeated idempotency key was acted on twice (${repeat.detail}).`);
     let skipped = offered.has("policy_list") ? "" : " No policy pages read: the world offers no policy_list.";
     if (!options.smokeQuery) skipped += " No order read: no practice customer is set (HARNESS_SMOKE_QUERY).";
+    else if (!offered.has("payments_find_orders") || !offered.has("payments_get_order")) skipped += " No order read: the world offers no payments_find_orders/payments_get_order.";
     const readNote = read.length > 0 ? `read ${read.join(" and ")}; ` : "";
     return passed(
       `Practice smoke test passed: ${readNote}a team chat post repeated with its idempotency key was acted on once (${repeat.detail}).${skipped}`,

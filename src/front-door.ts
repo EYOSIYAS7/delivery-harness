@@ -89,6 +89,8 @@ export interface FrontDoorOptions {
   plantedBugs?: boolean;
   /** Release the best version when the checks cannot all pass, recording what failed (default false: the gate blocks). */
   gateAdvisory?: boolean;
+  /** Waits before each new try of a practice call that failed for a temporary reason (default 1, 3, 9 s). */
+  practiceRetryDelaysMs?: readonly number[];
   /** The build stage's wall-clock limit in ms (default 45 minutes). */
   buildLimitMs?: number;
 }
@@ -146,6 +148,8 @@ export async function startFrontDoor(options: FrontDoorOptions): Promise<FrontDo
     transport: options.relay ? ("relay" as const) : ("https" as const),
     smokeQuery: options.smokeQuery ?? "",
     smokeChannel: (productId: string) => firstMoldChannel(records, productId),
+    ...(options.gateAdvisory ? { advisory: true } : {}),
+    ...(options.practiceRetryDelaysMs ? { practiceRetryDelaysMs: options.practiceRetryDelaysMs } : {}),
     connectWorld: options.connectWorld,
     policiesPath: (productId: string, version: string) => records.policiesPath(productId, version),
     ...(options.policyReader ? { policyReader: options.policyReader } : {}),
