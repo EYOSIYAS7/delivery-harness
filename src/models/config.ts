@@ -73,7 +73,11 @@ export function modelRouterFromEnv(
       const price = OPENROUTER_PRICES[model];
       return chatRoute({
         name: `openrouter/${model}`, account: "openrouter", baseUrl: OPENROUTER_URL, apiKey: env.OPENROUTER_API_KEY, model,
-        costKind: "billed", extraBody: { usage: { include: true } }, ...(price ? { pricing: price } : {}),
+        costKind: "billed",
+        // Haiku 5.5 on OpenRouter reasons adaptively on hard prompts and the reasoning counts against max_tokens: on
+        // Larkspur attempt 3 the mold reply was 0 chars after 6000 tokens out (attempt 2: cut at 3388 chars). Off, a
+        // probe answered in 1626 visible tokens what took 3000 (1079 reasoning, cut off) with it on.
+        extraBody: { usage: { include: true }, reasoning: { enabled: false } }, ...(price ? { pricing: price } : {}),
       });
     }
     if (account === "nvidia" && env.NVIDIA_API_KEY) {

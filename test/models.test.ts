@@ -1,7 +1,7 @@
 // Model routes (issue 02): every model call runs on a named route, is capped by its account's budget,
 // falls back along its stage's chain, and reports tokens, cost and what kind of cost it is.
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { RouteBudget, spendFromLedger } from "../src/models/budget.js";
 import { chatRoute } from "../src/models/chat-route.js";
 import { claudeCodeRoute, type RunProcess } from "../src/models/claude-code-route.js";
@@ -394,6 +394,22 @@ describe("routes from the environment", () => {
       implement: ["openrouter/claude-code:anthropic/claude-haiku-5.5", "subscription/claude-code:haiku", "subscription/claude-code:sonnet"],
       change_edit: ["openrouter/claude-code:anthropic/claude-haiku-5.5", "subscription/claude-code:haiku"],
     });
+  });
+
+  it("turns Haiku's adaptive reasoning off on every OpenRouter chat stage (Larkspur attempt 3: the mold reply was 0 chars after 6000 tokens out)", async () => {
+    const sent: Array<Record<string, unknown>> = [];
+    vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
+      sent.push(JSON.parse(init.body) as Record<string, unknown>);
+      return new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }], usage: { prompt_tokens: 1, completion_tokens: 1, cost: 0 } }), { status: 200 });
+    });
+    try {
+      const { router } = modelRouterFromEnv({ OPENROUTER_API_KEY: "or" });
+      for (const stage of ["discovery", "examiner", "reader"]) await router.chat(stage, { messages: [{ role: "user", content: "hi" }] });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(sent).toHaveLength(3);
+    for (const body of sent) expect(body).toMatchObject({ reasoning: { enabled: false }, usage: { include: true } });
   });
 
   it("leaves out routes whose key is missing", () => {

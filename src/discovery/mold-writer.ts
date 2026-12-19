@@ -51,7 +51,7 @@ export async function writeMoldBody(options: {
           content: attempt === 0 ? user : `${user}\n\nYour previous mold was refused:\n${problems.map((p) => `- ${p}`).join("\n")}\n\nThe previous mold:\n${previous}\n\nReply with the corrected JSON object.`,
         },
       ],
-      maxTokens: 6000,
+      maxTokens: 12_000,
       temperature: 0.1,
     });
     usage.add(reply);
