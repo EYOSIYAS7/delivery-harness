@@ -11,6 +11,7 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "hono": "^5.0.3",
     "standardwebhooks": "^1.4.2",
+    "undici": "^7.30.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -1,5 +1,8 @@
 import { frontDoorOptionsFromEnv } from "./config.js";
 import { startFrontDoor } from "./front-door.js";
+import { patientConnections } from "./network.js";
+
+patientConnections(Number(process.env.HARNESS_CONNECT_TIMEOUT_MS ?? 30_000));
 
 const options = frontDoorOptionsFromEnv(process.env);
 if (!options.identity.repo_url) console.warn("warning: HARNESS_REPO_URL is not set; describe will report an empty repo_url");
