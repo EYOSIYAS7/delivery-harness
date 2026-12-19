@@ -1,3 +1,4 @@
+import { withContractKinds } from "./contract-kinds.js";
 import { z } from "zod";
 
 /**
@@ -130,6 +131,7 @@ export function finishMold(body: MoldBody, facts: Omit<Mold, keyof MoldBody | "c
   const all = body.rules;
   return {
     ...body,
+    delivery_kinds: withContractKinds(body.delivery_kinds),
     ...facts,
     counts: { rules: all.length, defaults: all.filter((r) => r.source.kind === "default").length, contradictions: all.filter((r) => r.contradiction).length },
   };

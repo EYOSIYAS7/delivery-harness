@@ -131,6 +131,21 @@ describe("the examiner's cases", () => {
     expect(out.refused.join("\n")).toMatch(/M1-small: id used twice/);
   });
 
+  it("refuses a delivery of a kind the mold lacks, or with payload fields the kind does not carry (attempt 10)", async () => {
+    const harnessTool = { ...CASES[0], id: "y1", steps: [{ deliver: { kind: "deliver", payload: { order_id: "O-T-1" }, virtual_now: at } }] };
+    const amountInPayload = { ...CASES[0], id: "y2", steps: [{ deliver: { kind: "ticket.created", payload: { ticket_id: "T-1", order_id: "O-T-1", requested_refund_minor: 2000 }, virtual_now: at } }] };
+    const { out } = await run({ examiner: () => ({ ...exampleExaminer(), cases: [...CASES, harnessTool, amountInPayload] }) });
+    expect(out.cases).toHaveLength(7);
+    expect(out.refused.join("\n")).toMatch(/y1: step 0 delivers kind deliver, which is not in the mold's delivery kinds \(ticket.created, schedule.<job>\)/);
+    expect(out.refused.join("\n")).toMatch(/y2: step 0's ticket.created payload has requested_refund_minor/);
+  });
+
+  it("tells the examiner the payload carries ids only and the facts go in the read tools' fixtures", async () => {
+    const { m } = await run({ examiner: exampleExaminer });
+    const prompt = String(m.requests.find((r) => r.kind === "examiner")!.request.messages[0]!.content);
+    expect(prompt).toMatch(/payload carries only that kind's payload_fields: ids, never amounts or text/);
+  });
+
   it("asks once more for the rules and contract checks still missing, and gets them", async () => {
     const { out, m } = await run({ examiner: (_m, call) => (call === 0 ? { cases: CASES.slice(0, 3), untestable: [], not_applicable: [] } : { cases: CASES.slice(3), untestable: [], not_applicable: NOT_APPLICABLE }) });
     expect(out.cases).toHaveLength(7);
@@ -359,9 +374,14 @@ describe("the gate stage", () => {
 
   it("fails the order, naming the checks, when they still fail after two repair rounds", async () => {
     const broken = (t: string) => t.replace("amount > APPROVAL_LIMIT_CENTS", "amount >= APPROVAL_LIMIT_CENTS");
-    const { result, models } = await gate({ script: { build: { write: (cwd, call) => (call === 0 ? writeExample(cwd, 0, broken) : defaultProduct(cwd, call)) } } });
+    const { result, models, records } = await gate({ script: { build: { write: (cwd, call) => (call === 0 ? writeExample(cwd, 0, broken) : defaultProduct(cwd, call)) } } });
     expect(result.outcome).toBe("failed");
     expect(result.note).toMatch(/still fail after 2 repair rounds: Exactly the limit is refunded without asking \(rule M1\)/);
+    // Each check's reasons are kept in the report (attempt 10 had to rerun a case by hand to learn why all failed).
+    const report = JSON.parse(readFileSync(join(records.runsDir, "checks", "larkspur-pantry-12345678", "v1", "checks-report.json"), "utf8")) as { checks: Array<{ id: string; passed: boolean; failures: string[]; answers: unknown[] }> };
+    const boundary = report.checks.find((c) => c.id === "M1-boundary")!;
+    expect(boundary.passed).toBe(false);
+    expect(boundary.failures.join("\n")).toMatch(/payments_refund/);
     expect(models.sessions.filter((s) => /failing checks/.test(s.prompt) || /ran its checks/.test(s.prompt))).toHaveLength(2);
   }, 240_000);
 

@@ -322,7 +322,7 @@ function writeReport(a: {
     product_id: order.productId,
     run_id: order.runId,
     mold_version: a.mold.version,
-    checks: a.cases.map((c) => ({ id: c.id, title: c.title, rule: c.rule, contract: c.contract ?? null, money: c.money, passed: a.results.get(c.id)?.run.passed ?? false, round: a.results.get(c.id)?.round ?? null })),
+    checks: a.cases.map((c) => ({ id: c.id, title: c.title, rule: c.rule, contract: c.contract ?? null, money: c.money, passed: a.results.get(c.id)?.run.passed ?? false, round: a.results.get(c.id)?.round ?? null, failures: a.results.get(c.id)?.run.failures ?? [], answers: a.results.get(c.id)?.run.answers ?? [] })),
     coverage: a.mold.rules.map((r) => ({ rule: r.id, checks: a.cases.filter((c) => c.rule === r.id).map((c) => c.id), untestable: a.out.untestable.find((u) => u.rule === r.id)?.reason ?? null })),
     contract_not_applicable: a.out.notApplicable,
     refused_by_format: a.out.refused,
