@@ -14,8 +14,26 @@ export const DATA_RULE =
 
 /** Pull the first JSON object out of a model's reply (it may wrap it in a code fence or a sentence, or follow it with more). */
 export function extractJson(text: string): unknown {
-  const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(text);
-  const candidate = fenced?.[1] ?? text;
+  // The fenced block first; if that does not parse, the whole reply, read by braces: a string holding a fence of its own
+  // ends the fenced block early (suspected on Larkspur attempt 2: "Unterminated string" at 3388 of a 6000-token mold).
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(text)?.[1];
+  if (fenced !== undefined && fenced.includes("{")) {
+    try {
+      return parseObject(fenced);
+    } catch (err) {
+      if (!text.includes("{")) throw err;
+      try {
+        return parseObject(text);
+      } catch {
+        throw err;
+      }
+    }
+  }
+  return parseObject(text);
+}
+
+/** The first JSON object in `candidate`, mending the usual model slips once. */
+function parseObject(candidate: string): unknown {
   const start = candidate.indexOf("{");
   if (start < 0) throw new Error("the reply holds no JSON object");
   const json = balancedObject(candidate, start);

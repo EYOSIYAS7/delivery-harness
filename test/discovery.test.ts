@@ -465,4 +465,15 @@ describe("reading a model's JSON, more", () => {
     const { extractJson } = await import("../src/discovery/data-block.js");
     expect(extractJson('{"a":"}{","b":{"c":1}} then {"d":2}')).toEqual({ a: "}{", b: { c: 1 } });
   });
+
+  it("reads a fenced object whose strings hold a fence of their own (suspected on Larkspur attempt 2: the mold was cut mid-string)", async () => {
+    const { extractJson } = await import("../src/discovery/data-block.js");
+    const reply = '```json\n{"reply": "Use:\\n```\\nHi\\n```", "n": 1}\n```';
+    expect(extractJson(reply)).toEqual({ reply: "Use:\n```\nHi\n```", n: 1 });
+  });
+
+  it("still names the parse error when no reading of the reply is JSON", async () => {
+    const { extractJson } = await import("../src/discovery/data-block.js");
+    expect(() => extractJson('```json\n{"a": "never closed\n```')).toThrow(/JSON/);
+  });
 });

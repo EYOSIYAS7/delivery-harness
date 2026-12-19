@@ -65,7 +65,9 @@ export async function writeMoldBody(options: {
       problems = moldProblems(parsed.data, exchanges, pageIds);
       if (problems.length === 0) return parsed.data;
     } catch (err) {
-      problems = [err instanceof Error ? err.message : String(err)];
+      // The reply's size and fences tell a cut-off reply from a misread one (Larkspur attempt 2 kept neither).
+      const fences = (reply.text.match(/```/g) ?? []).length;
+      problems = [`${err instanceof Error ? err.message : String(err)} (reply ${reply.text.length} chars, ${reply.tokensOut ?? "?"} tokens out, ${fences} fence marks)`];
     }
   }
   throw new Error(`the mold is invalid after one repair: ${problems.slice(0, 5).join("; ")}`);
