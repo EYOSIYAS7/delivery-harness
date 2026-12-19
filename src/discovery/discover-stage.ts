@@ -22,6 +22,8 @@ export interface DiscoverOptions {
   models: DiscoveryModels | undefined;
   questionBudget?: number;
   retryDelayMs?: number;
+  /** Waits before each new try of `view` (default 1, 3, 9 s). */
+  viewRetryDelaysMs?: readonly number[];
 }
 
 /**
@@ -46,6 +48,7 @@ export function discoverStage(options: DiscoverOptions): Stage {
         world,
         records,
         runId: order.runId,
+        ...(options.viewRetryDelaysMs ? { viewRetryDelaysMs: options.viewRetryDelaysMs } : {}),
         connectApp: () => ctx.connectWorld({ url: order.world.mcp_url, token: order.world.app_token }),
         chooseSamples: ({ tools, pages, brief }) =>
           chooseSamples({
@@ -56,6 +59,11 @@ export function discoverStage(options: DiscoverOptions): Stage {
             usage,
           }),
       });
+
+      // Questions go only to people the view names; with nobody to ask, discovery stops here and says why.
+      if (opening.people.length === 0) {
+        return failedResult(`Discovery found nobody to ask (the view named no people).${opening.gaps.length ? ` Not read: ${opening.gaps.join("; ")}.` : ""}`, usage);
+      }
 
       const lines = records.readConversation(order.runId, order.orderId);
       let attempts = lines.filter((l) => l.type === "question").length;

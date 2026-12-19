@@ -44,17 +44,29 @@ export async function readOpening(options: {
   runId: string;
   /** Picks the sample reads once the tools and policy pages are known (a model call). */
   chooseSamples?: (known: { brief: string; tools: WorldTool[]; pages: Opening["policyPages"] }) => Promise<Array<{ tool: string; args: Record<string, unknown> }>>;
+  /** Waits before each new try of `view` (default 1, 3, 9 s). */
+  viewRetryDelaysMs?: readonly number[];
 }): Promise<Opening> {
   const { world, records, runId } = options;
   const gaps: string[] = [];
   const keep = (name: string, data: unknown) => records.writeWorld(runId, name, data);
 
+  // The brief and the people come only from view, so it is tried again: it is a read and changes nothing. Found on
+  // contract-check attempt 11: one failed view left discovery with no brief and nobody to ask.
   let view: unknown = null;
-  try {
-    view = await world.call("view", {});
-    keep("view", view);
-  } catch (err) {
-    gaps.push(`view failed (${errorMessage(err)})`);
+  const delays = options.viewRetryDelaysMs ?? [1_000, 3_000, 9_000];
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      view = await world.call("view", {});
+      keep("view", view);
+      break;
+    } catch (err) {
+      if (attempt >= delays.length) {
+        gaps.push(`view failed (${errorMessage(err)})`);
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
+    }
   }
   const factoryTools = await world.listTools();
   let appTools: WorldTool[] = [];

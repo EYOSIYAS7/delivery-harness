@@ -115,6 +115,40 @@ describe("the opening reads", () => {
   });
 });
 
+describe("a view that fails (contract-check attempt 11)", () => {
+  /** The factory client, with `view` failing the first `n` times (Infinity: always). */
+  const flakyView = async (world: LarkspurWorld, n: number) => {
+    const factory = await world.connect({ url: LARKSPUR_WORLD_URL, token: LARKSPUR_FACTORY_TOKEN });
+    let left = n;
+    const call = factory.call.bind(factory);
+    factory.call = async (tool: string, args: Record<string, unknown>) => {
+      if (tool === "view" && left-- > 0) throw new Error("fetch failed (UND_ERR_SOCKET: other side closed)");
+      return call(tool, args);
+    };
+    return factory;
+  };
+
+  it("is read again after a failure, and the brief and people come through", async () => {
+    const world = createLarkspurWorld();
+    const dir = mkdtempSync(join(tmpdir(), "discovery-"));
+    dirs.push(dir);
+    const opening = await readOpening({ world: await flakyView(world, 2), connectApp: () => world.connect({ url: LARKSPUR_WORLD_URL, token: LARKSPUR_APP_TOKEN }), records: new Records(dir), runId: "r", viewRetryDelaysMs: [1, 1, 1] });
+    expect(opening.people.map((p) => p.id)).toEqual(["roisin", "declan", "aoife", "tomas"]);
+    expect(opening.gaps).toEqual([]);
+  });
+
+  it("fails discovery with the reason when nobody can be read, and asks no one", async () => {
+    const world = createLarkspurWorld();
+    const dir = mkdtempSync(join(tmpdir(), "discovery-"));
+    dirs.push(dir);
+    const stage = discoverStage({ models: scriptedModels().router, retryDelayMs: 1, viewRetryDelaysMs: [1, 1, 1] });
+    const result = await stage.run({ order: order(), world: await flakyView(world, Infinity), connectWorld: world.connect, records: new Records(dir), stopping: () => false });
+    expect(result.outcome).toBe("failed");
+    expect(result.note).toMatch(/Discovery found nobody to ask .*view failed \(fetch failed \(UND_ERR_SOCKET: other side closed\)\)/);
+    expect(world.questions()).toEqual([]);
+  });
+});
+
 describe("the questions", () => {
   it("asks each question of the person the planner names, with the factory token, and logs number, person, topic and the model call", async () => {
     const { result, records, world } = await run({ script: { questions: 4 } });
