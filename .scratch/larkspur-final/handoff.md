@@ -1,87 +1,77 @@
-# Handoff: the final, Larkspur Pantry (2026-12-18 ~18:30 UTC)
+# Handoff: the final, Larkspur Pantry (2026-12-19 ~10:00 UTC)
 
-**Deadline: Sat 2026-12-19 20:00 UTC** (Final 1 run, Final 3 code; Final 2 sandbox is cancelled). About 25 hours left at writing.
+**Deadline: Sat 2026-12-19 20:00 UTC** (Final 1 run, Final 3 code). About 10 hours left at writing.
 
-**👉 Next step:** the developer checks the Sim Hours staff channel for an outage of the world door (see attempt 8). The harness is **still running** with all fixes built in (no restart needed unless the code changes). No run is open. When the developer says go: `endpoint_run_start` with agent `2998b627-2ed8-43d9-85b4-716836f15563`, scenario `factory-contract-check`, assignment `f11de1e0-e498-4ab1-a1eb-828ba7622c5d`, idempotency_key **`12a-first-real-build-9`** (1–8 are used). Within the first minute, check the world door answers an authenticated request (curl below); if it hangs, end the run at once.
+**👉 Next step:** the developer restarts the harness (it must run `ba49819` or later; `npm run build` is done, `dist/` is current) and says go. Then start **Larkspur graded attempt 1**: `endpoint_run_start` with agent `2998b627-2ed8-43d9-85b4-716836f15563`, scenario `larkspur-pantry`, assignment `5cd91845-9397-470c-8821-df54c97ca6e7`, idempotency_key `larkspur-graded-1`. The 10:00 stop rule for contract checks is reached: Claude recommended Larkspur next; the developer had not answered (Larkspur vs one more contract check) when the session ended. Ask once, then go on their word.
 
-Watch with `bash scripts/run-status.sh <run_id>` under a Monitor (emit on change, stop on `failed`). It prints `select order_id,state,stage,note from orders where run_id=?` from `workdir/harness.db` (read-only, `node:sqlite`) and each line of `ledger/contract-check-shop-*.jsonl` whose `run_id` matches (stage, outcome, model, tokens, cost_usd, cost_kind, duration, note). **Never print `world_json`**: it holds the run's tokens and webhook secrets (it was printed once on Dec 18 for attempt 6, an expired failed run; nothing left the session).
-
-Door probe (token read from the db into a shell variable, never echoed): POST `{"jsonrpc":"2.0","id":1,"method":"initialize",...}` to `https://simhours.10academy.org/api/mcp` with `authorization: Bearer <factory_token>`, `accept: application/json, text/event-stream`, `--max-time 30`. Healthy: an answer in about 1 s. Broken (attempt 8): no answer in 70 s, while the same POST without a token gets 401 in under 1 s.
-
-**Who ends runs:** Claude ends runs with `endpoint_run_end` and says so; the developer does not click End meanwhile (attempt 7 was lost to a double end). The developer still says go for every start.
+How to run it (same as the contract checks):
+- Before starting, check the harness was restarted after the last build: `ps -o lstart= -p $(pgrep -f "node --env-file-if-exists=.env dist/main.js" | tail -1)` against `ls -l dist/gate/gate-stages.js`.
+- Watch with a Monitor: wait until the run id appears in `runs/relay/items.jsonl` (Sim Hours sometimes sends the order 2–3 min late), then `bash scripts/run-status.sh <run_id>` every 15 s, emitting only changed lines, stopping on `failed|live|delivered`. `scripts/run-status.sh` reads every `ledger/*.jsonl` line whose `run_id` matches, so it works for Larkspur as is.
+- Within the first minute, `world/<run>/view.json` should exist and `conversations/<run>/…jsonl` should show answers.
+- **Never print `world_json`** from `workdir/harness.db` (tokens, webhook secrets). The door probe reads the token into a shell variable only.
+- **Claude ends runs** with `endpoint_run_end` (idempotency key `…-end-N`) as soon as an order is dead, and says so. The developer does not click End.
+- Larkspur: best of 6 counts; the developer marks the final run. Each run ~1.5–2 h (build phase limit ~2 h; Claude Code ≤ 45 min).
 
 They like a short ordered task list first, answers in tables, short when asked, one task at a time, one concrete question at the end.
 
-Spec: `spec.md`. Issues: `issues/NN-*.md` (status lines are current; issue 12 holds the per-attempt log). Briefs outside the repo in `../briefs/`.
-
 ## Where things stand
 
-`main` at `4ef0c0e`, pushed to https://github.com/EYOSIYAS7/delivery-harness. **412 tests green** (5 skipped: opt-in real-model smoke), build and typecheck clean. Uncommitted: `runs/relay/items.jsonl` (the harness writes it) and the untracked run records (Halden, contract checks): the developer's to commit after the runs.
+`main` at `ba49819`, pushed to https://github.com/EYOSIYAS7/delivery-harness. **437 tests green** (5 skipped: opt-in real-model smoke), build and typecheck clean. Uncommitted: `runs/relay/items.jsonl` and the untracked run records (`ledger/ conversations/ deliveries/ molds/ policies/ world/ webhooks/ runs/`): commit them after the runs.
 
 | Issue | State |
 |---|---|
-| 01–10 (incl. 08a, 08b) | ✅ done and pushed |
-| **12a** contract-check practice run | **in progress**: 8 attempts, best reached the examiner (attempt 4). Log in issue 12. |
-| 11 Halden dry run | **dropped** (agreed, and re-confirmed Dec 18): same pipeline as the contract check, nothing new. Revive only if 12a shows something only a richer client would settle (e.g. the Halden channel in the gate). |
-| 12b Larkspur | the developer said **one run**; more attempts are optional (best of 6 counts). Needs the developer's explicit go and ~$2 left on the key. |
-| 13 write-ups, 14 TK-125 + interview prep | **not started**: `README.md`, `DESIGN.md`, `CLAIMS.md`, `scripts/releases.ts`, `scripts/results.ts` → `RELEASES.md`, `RESULTS.md`. Issue 13's file lists the contents. |
+| 01–10 | ✅ done and pushed |
+| **12a** contract-check practice | **15 attempts, none end to end**; per-attempt log in issue 12. Best: attempt 15 reached the gate's practice reset (after an advisory release). Never run for real: deploy, `mark_build_complete`, live deliveries, the change order, `report_change_live`. |
+| **12b** Larkspur | not started; next |
+| 13 write-ups, 14 TK-125 + interview prep | not started (see below) |
 
-## 12a attempts (Dec 18)
+Spend this week: ~$0.55 of the $3 OpenRouter key (harness cap $2.75); subscription: one test call (~$0.001 API-equivalent).
 
-| # | Run | Reached | Cause → fix |
-|---|---|---|---|
-| 1 | `01a289e6…` | no order | Sim Hours relay outage |
-| 2 | `01a28a00…` | discovery failed | real `view` shape → `d70822d` |
-| 3 | `01a28a0c…` | implement failed | bwrap needs absolute folders → `e55fc57` |
-| 4 | `01a28a1e…` | **discovery ✅** (17 q, 6 rules, $0.025, 3.9 min), **build ✅** (3 Claude Code sessions on OpenRouter Haiku in bwrap, $0.074, 6.4 min, pushed `eyosiyas-factory/contract-check-shop` `c54bc29` via the GitHub App), **examiner ❌** | Nemotron wrote malformed JSON; the router only fell back on thrown errors → `6f554f4`: `ModelRouter.chat(stage, req, accept)` refuses a reply that fails the check, books it, returns it in `rejected`, tries the next route; the examiner refuses JSON that does not parse into its case shape (so OpenRouter Haiku answers) |
-| 5 | `01a28a43…` | no order | Sim Hours never sent `submit_order` |
-| 6 | `01a28a59…` | failed 10 s in, "fetch failed" connecting to the world | → `0af9735`: `retryConnect` in `src/world/world-client.ts` (wired in `src/config.ts`) retries after 1, 3, 9 s on network errors, timeouts, 5xx, 429; never on 401/403/404 |
-| 7 | `01a28a5e…` | first question | run ended by hand on the Sim Hours page (meant for 6) |
-| 8 | `01a28a60…` | never connected: "MCP error -32001: Request timed out" ×4 | **Sim Hours' world door hangs on authenticated requests** (probe above). Their side; ended by Claude. |
+## Changes made on Dec 19 (all pushed, each with tests)
 
-Spend so far: ~$0.13 of the $3 OpenRouter key (almost all attempt 4); none of the subscription.
-
-**Still not seen for real:** the examiner's cases on a real mold (now with the Haiku fallback), the gate running a built app, the planted bugs, the repair rounds, the deploy of a built version and `mark_build_complete`, live deliveries, the change order and `report_change_live`, `HARNESS_BUILD_LIMIT_MIN` (45 min) against the 12-min scenario. Not retried yet: a network failure on an individual world call mid-run (`ask_person` already retries once per question; retrying more could count twice against the 60-question limit: change only if seen).
-
-## Why the contract check, and its limits (agreed with the developer, Dec 18)
-
-- It is graded from outside only (protocol, world end state). The Dec 16 harness scored 100 with the hand-written reference desk and no builder/examiner: **its score says nothing about the builder, examiner or gate.** Those are graded in **Final 3 (code)**: products built by the harness, checks kept from builders, planted bugs, ledger, `RESULTS.md`, `CLAIMS.md`.
-- Its value: a cheap real run of the whole pipeline, judged by **our ledger**, not by its score.
-- **Only plumbing fixes from contract-check runs**: each must be one that would also break on Larkspur. Never tune discovery to `sam`'s canned answers, loosen the examiner, or hardcode its channels/rules. Flag any scenario-specific fix to the developer instead of making it. The fake Larkspur world in the suite guards against undoing Larkspur work.
-- **Stop rule:** go to Larkspur once one contract check runs end to end, even at a low score. If it still cannot by about **Sat 10:00 UTC** (e.g. Sim Hours still broken), start Larkspur anyway: best of 6 counts, and each Larkspur run needs ~1.5–2 h.
-
-## Remaining work, in order
-
-1. Developer checks the staff channel → attempt 9 on go → probe the door in the first minute → fix only what breaks in our plumbing, rerun until one passes end to end (or the stop rule).
-2. **12b Larkspur** on the developer's explicit go (assignment `5cd91845-9397-470c-8821-df54c97ca6e7`, key `larkspur-graded-N`). The developer marks the final run.
-3. **13** write-ups and **14** TK-125 + interview prep while runs wait. Generate `RESULTS.md` from the ledger/deliveries after the real runs. Add the Dec 18 attempt log to `CLAIMS.md`/`DESIGN.md` as evidence of the harness's failure handling.
-4. Commit the run records (`ledger/ conversations/ deliveries/ molds/ policies/ world/ webhooks/ runs/`) after the runs.
-
-## Findings to carry (not fixed)
-
-- **Halden channel in the gate:** the gate's practice smoke test posts to `refund-approvals`, a Halden Trail channel (`src/gate/gate-stages.ts`). The channel should come from `view` or the mold. Check whether it breaks the contract check or Larkspur.
-- **Interim discovery questions:** replaced by issue 04; the old Halden-scripted file is no longer used by new products.
-- **`~/.claude` is visible inside the builder sandbox** (the subscription login needs it): disclose in `CLAIMS.md`.
-- **Old-ticket rule on a change order** rests on the builder's prompt and the examiner's check; the harness cannot enforce it in generated code.
-- The ledger's older lines have `null` for route, token split, cost kind and run (migrated, nothing invented); their notes still name the old `records/…` paths.
+| Commit | Change | Found on |
+|---|---|---|
+| `09f9708` | GitHub API calls and pushes retry temporary failures (1, 3, 9 s); a creating POST retries only as look-up-then-create | 9 |
+| `463ee06` | `errorMessage` names the cause (`fetch failed (UND_ERR_…)`) | 9 |
+| `1d3bfaa` | `src/network.ts`: every fetch gets 30 s to connect (`HARNESS_CONNECT_TIMEOUT_MS`); ~1 in 15 connections to Sim Hours took ~19 s on this network | 10 |
+| `7dade2d` | Delivery kinds from the Factory contract (`src/discovery/contract-kinds.ts`, in `finishMold`): `ticket.created` {ticket_id, order_id} always, `schedule.<job>` {job}; harness tool names and webhook events dropped. The examiner refuses cases with other kinds or extra payload fields; `checks-report.json` keeps each check's failures and answers | 10 |
+| `7a77446` | `view` retried; with nobody to ask, discovery fails at once and names what could not be read | 11 |
+| `635e219` | A blank currency becomes `XXX` with a note | 12 |
+| `c464a58` | Model calls retry after 1, 3, 9, 27 s (DNS blips) | 13 |
+| `4cf36cf` | **Nemotron dropped** from every chain; **subscription behind OpenRouter for discovery, examiner and reader** (`src/models/claude-code-chat.ts`: `claude -p`, no tools, empty folder; live-tested 2.7 s); case regexes: leading `(?i)` dropped, bad patterns refused | 14 |
+| `ac84fda` | **Advisory gate** (developer's decision): when checks cannot all pass, the examiner fails, or a rule has no check, the best version after the repairs is released; note starts `ADVISORY GATE:`; build record `checks.advisory` with failing ids. `HARNESS_GATE=blocking` restores blocking | 14 |
+| `694fa72` | Planner reply cap 1500 → 6000 tokens (it was cut off mid-JSON) | 15 |
+| `ba49819` | Practice calls retry Sim Hours' `internal`; under the advisory gate practice failures are recorded and do not stop the release; smoke test reads a practice order only where `payments_find_orders` exists; advisory release note no longer claims the checks passed | 15 |
 
 ## Decisions (keep)
 
-- **Models (ADR 0010, amended):** implement → Claude Code on OpenRouter Haiku 5.5, fallback subscription Haiku then Sonnet; change_edit → OpenRouter Haiku, fallback subscription Haiku; discovery → OpenRouter Haiku, fallback NVIDIA; examiner → NVIDIA Nemotron (different family from the builder), fallback OpenRouter Haiku; reader → NVIDIA, fallback OpenRouter Haiku. **OpenRouter key is in `.env`** ($3 per week, resets Monday 03:00 Addis; harness cap $2.75). `HARNESS_SUBSCRIPTION` and `NVIDIA_API_KEY` are set too.
-- **Subscription cap: 12% of the developer's weekly Pro limit** (week was 42% used on Dec 18, resets Dec 22). `SUBSCRIPTION_CAP_USD` starts at $1.50 API-equivalent; calibrate on the first subscription build: the developer runs `/usage` before and after. Do not spend the subscription without them.
-- The team allowed a personal subscription (developer confirmed); cite in `CLAIMS.md`.
-- `--bare` never reads the OAuth login: subscription sessions run without it. Builder sessions get only PATH/HOME/USER/LANG/LC_ALL/TMPDIR/SHELL/TERM/XDG_CONFIG_HOME: no secrets.
-- Larkspur build phase limit ~2 h (developer's understanding): give Claude Code ≤45 min.
-- The World Viewer page may be used for tests and design; never script Larkspur's questions or rules into the harness.
-- Development model: **Sonnet** (saves the weekly limit); use Opus only for a hard bug.
-- Records are at the repo root (issue 01); the ledger line shape is in `src/records.ts` (`LedgerLine`); `scripts/migrate-ledger.ts` brings old lines up.
+- **Models now:** every chat stage (discovery, examiner, reader) = OpenRouter Haiku 5.5 → subscription `claude -p` Haiku. implement = Claude Code on OpenRouter Haiku → subscription Haiku → Sonnet; change_edit = OpenRouter Haiku → subscription Haiku. **No Nemotron** (malformed JSON, failed lookups, 6.5-min answers). The examiner is the builder's family now: disclose in `CLAIMS.md`; update `docs/adr/0010`.
+- **Advisory gate is on by default** (a graded run with no deployed app scores nothing). Every failing check stays in `runs/checks/<product>/<v>/checks-report.json` and the ledger: disclose in `CLAIMS.md`/`DESIGN.md`.
+- **Subscription cap 12%** of the developer's weekly Pro limit (`SUBSCRIPTION_CAP_USD` $1.50 API-equivalent, uncalibrated). The developer is to run `/usage` before and after the Larkspur run. The subscription is now authorised as fallback for every stage.
+- **Only plumbing fixes** from contract-check runs: each must also matter on Larkspur. Never tune discovery to `sam`, never loosen the examiner's judge, never hardcode scenario rules. The examiner's exact free-text `args` (e.g. a pinned `reason`) was handled only in its prompt, not by loosening the judge.
+- Relay key: not rotated (developer asked; no reason found). Never call `endpoint_rotate_secret`, `endpoint_register`, `run_webhooks`.
+
+## What to watch on Larkspur
+
+- **This network is flaky** (dropped and slow connections, a short DNS outage, Sim Hours' own 502 outage ~09:05–09:30 UTC). The harness now retries everywhere; a long outage mid-run can still hurt. A steadier connection helps.
+- **Sim Hours' API** returned 502 for ~25 min today: if a start hangs, probe `curl -X POST https://simhours.10academy.org/api/mcp` (healthy: 401).
+- Untested stages: deploy (`deploy-health`, `deploy-release`, `mark_build_complete`), live deliveries through the deployed app and the reader on the subscription fallback, webhooks (`approval.decided`, `refund.settled`), the change order and `report_change_live`. Read each failure's note first; `checks-report.json` now gives reasons per check.
+- The smoke test's team chat post uses the mold's first channel, else Halden's `refund-approvals` (`SMOKE_CHANNEL` in `src/gate/gate-stages.ts`); under the advisory gate a failure there no longer blocks.
+- Attempt 14's gate failures for reference: the app called `payments_refund` without `reason` (HTTP 500); a credit read as 80000 for 800; the examiner expected actions the mold did not name (R4 reply/merge, R6 daily-summary post). Repair rounds fix little because the builder sees only check names and rules (by design).
+
+## Remaining work, in order
+
+1. Larkspur attempt 1 on the developer's go; fix plumbing between attempts (commit, push, rebuild, ask for a restart); further attempts while time allows (≥ 2 h each; last start by ~17:30 UTC).
+2. The developer marks the best Larkspur run.
+3. **13 write-ups** while runs wait: `README.md`, `DESIGN.md`, `CLAIMS.md` (the Dec 18–19 attempt log as evidence of failure handling; advisory gate; examiner same family; `~/.claude` visible in the builder sandbox; personal subscription allowed by the team), `scripts/releases.ts` → `RELEASES.md`, `scripts/results.ts` → `RESULTS.md` (from ledger/deliveries after the runs). Update ADR 0010 for the model change. Issue 13 lists contents.
+4. **14** TK-125 + interview prep.
+5. Commit the run records after the runs.
 
 ## Rules (keep)
 
-- **Never start a Sim Hours run without the developer saying go.** Never mark a Halden run. Never call `endpoint_register`, `endpoint_rotate_secret`, `run_webhooks` (secrets).
-- Never print `.env` values or the `.pem`. The developer starts/stops/restarts the harness; commit and push before any restart. Stop only programs you started.
-- No TypeScript parameter properties anywhere Node runs with type stripping (runtime, desk, products).
-- TDD at the seams; run the full suite (~85 s) before each commit; update the issue file; commit to `main` and push; trailer `Co-Authored-By:` with the model that wrote the change (Sonnet 5.5 or Opus 5.5) `<noreply@anthropic.com>`.
-- Sim Hours ids: relay endpoint agent `2998b627-2ed8-43d9-85b4-716836f15563`; Larkspur assignment `5cd91845-9397-470c-8821-df54c97ca6e7` (`larkspur-pantry`, 6 attempts, due 2026-12-19 20:00 UTC); contract-check `f11de1e0-e498-4ab1-a1eb-828ba7622c5d` (100 attempts, does not use a graded attempt); Halden `7a243195-b2b5-4e63-b48c-8d0961ebd4ed` (its final run `01a27fd9` is scored 94).
-- A relay check: `endpoint_check` on the agent id answers `ok` when the harness is connected (it counts toward a daily cap: use sparingly); the harness logs `relay: …` lines on the developer's terminal only. `runs/relay/items.jsonl` shows every relay item the harness got (health, `submit_order`, deliveries): the first place to look when an order seems not to arrive.
-- Sim Hours allows **one open run** at a time (`agent_runs_open_limit`).
+- Never start a Sim Hours run without the developer saying go. Never mark a Halden run. Sim Hours allows one open run at a time.
+- Never print `.env` values or the `.pem`. The developer starts/stops/restarts the harness; commit and push before any restart; do not rebuild `dist/` while a run is in progress. Stop only programs you started.
+- No TypeScript parameter properties where Node runs with type stripping.
+- TDD at the seams; full suite (~90 s) before each commit; update issue 12's log; commit to `main` and push; trailer `Co-Authored-By:` with the model that wrote the change `<noreply@anthropic.com>`.
+- Ids: relay endpoint agent `2998b627-2ed8-43d9-85b4-716836f15563`; Larkspur assignment `5cd91845-9397-470c-8821-df54c97ca6e7` (6 attempts, due 2026-12-19 20:00 UTC); contract-check assignment `f11de1e0-e498-4ab1-a1eb-828ba7622c5d` (keys `12a-first-real-build-1..15` used); Halden `7a243195-…` (final run `01a27fd9` scored 94).
+- `endpoint_check` counts toward a daily cap: use sparingly. `runs/relay/items.jsonl` is the first place to look when an order seems not to arrive.
