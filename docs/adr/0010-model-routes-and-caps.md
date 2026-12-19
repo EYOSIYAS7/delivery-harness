@@ -34,3 +34,21 @@ The developer's week stood at 42% used with the reset after the deadline, and mo
 | reader | NVIDIA Nemotron | OpenRouter Haiku 5.5 |
 
 Until the course's OpenRouter key arrives, builds run on the subscription's Haiku and discovery on NVIDIA. The subscription cap starts at $1.50 API-equivalent and is set to 12% of the week after the first subscription build is measured against `/usage` before and after.
+
+## Amended 2026-12-19: Nemotron dropped; the subscription behind OpenRouter everywhere; reasoning off
+
+Contract-check attempts 13–14 showed Nemotron writing malformed JSON, failing lookups and taking up to 6.5 min per
+answer, so the developer dropped it from every chain and authorised the subscription (still within 12%) as the
+fallback for every stage. Larkspur attempts 2–3 then showed Haiku 5.5 on OpenRouter reasoning adaptively on hard
+prompts, with the reasoning counted against `max_tokens` (the mold reply came back cut off, then empty); every
+OpenRouter chat route now sends `reasoning: {enabled: false}`.
+
+| Stage | First route | Fallback |
+|---|---|---|
+| discovery, examiner, reader | OpenRouter Haiku 5.5, reasoning off | subscription Claude Code chat (`claude -p`, no tools, empty folder), Haiku |
+| implement | Claude Code on OpenRouter, Haiku 5.5 | subscription Haiku, then subscription Sonnet |
+| change_edit | Claude Code on OpenRouter, Haiku 5.5 | subscription Haiku |
+
+**Consequence:** the examiner is now the builder's model family. The separation that remains is of inputs (the examiner
+sees the mold, never the code; the builder sees failing check names, never the checks); `CLAIMS.md` (G3) discloses it.
+The subscription cap was never calibrated against `/usage` (no subscription build ran).
