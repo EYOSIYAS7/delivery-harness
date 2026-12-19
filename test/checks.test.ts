@@ -170,6 +170,15 @@ describe("the examiner's cases", () => {
   });
 });
 
+describe("patterns in a case (contract-check attempt 14)", () => {
+  it("drop Python's leading inline flag, and refuse a pattern JavaScript cannot read", () => {
+    const c = parseCheckCase({ ...CASES[0], expect: { answers: [{ step: 0, summaryMatch: "(?i)refund" }], writes: [{ tool: "helpdesk_reply", argsMatch: { text: "(?i)cancel" } }] } });
+    expect(c.expect.answers![0]!.summaryMatch).toBe("refund");
+    expect(c.expect.writes![0]!.argsMatch!.text).toBe("cancel");
+    expect(() => parseCheckCase({ ...CASES[0], id: "bad", expect: { answers: [{ step: 0, summaryMatch: "refund(" }] } })).toThrow(/bad answers\[0\].summaryMatch/);
+  });
+});
+
 describe("derived variants", () => {
   const cases = CASES.map((c) => parseCheckCase(c));
   const variants = withVariants(cases);

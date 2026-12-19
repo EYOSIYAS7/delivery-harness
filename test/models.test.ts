@@ -356,24 +356,51 @@ describe("the router", () => {
   });
 });
 
+describe("a chat call on the subscription (claude -p, no tools)", () => {
+  it("sends the system and user text to claude with no tool allowed, in an empty folder, and answers its text as api_equivalent", async () => {
+    const { agentAsChat } = await import("../src/models/claude-code-chat.js");
+    const calls: Array<Parameters<RunProcess>> = [];
+    const run: RunProcess = async (...args) => {
+      calls.push(args);
+      return { code: 0, stdout: JSON.stringify({ type: "result", subtype: "success", result: '{"ok":true}', num_turns: 1, total_cost_usd: 0.002, usage: { input_tokens: 40, output_tokens: 8 } }), stderr: "", timedOut: false };
+    };
+    const agent = claudeCodeRoute({ name: "subscription/claude-code-chat:haiku", account: "subscription", model: "haiku", auth: { kind: "subscription" }, run });
+    const route = agentAsChat(agent);
+    const out = await route.chat({ messages: [{ role: "system", content: "You write JSON." }, { role: "user", content: "Say ok." }] });
+    expect(out).toMatchObject({ text: '{"ok":true}', account: "subscription", costKind: "api_equivalent", tokensIn: 40, tokensOut: 8, costUsd: 0.002 });
+    const [, args, options] = calls[0]!;
+    expect(args[args.indexOf("--allowedTools") + 1]).toBe("");
+    expect(args[args.indexOf("--append-system-prompt") + 1]).toBe("You write JSON.");
+    expect(options.input).toContain("Say ok.");
+    expect(options.cwd).toMatch(/claude-chat-/);
+  });
+
+  it("refuses an answer that is not a finished session, so the router can say so", async () => {
+    const { agentAsChat } = await import("../src/models/claude-code-chat.js");
+    const run: RunProcess = async () => ({ code: 0, stdout: JSON.stringify({ type: "result", subtype: "error_max_turns", is_error: false, result: "", num_turns: 2 }), stderr: "", timedOut: false });
+    const route = agentAsChat(claudeCodeRoute({ name: "s", account: "subscription", model: "haiku", auth: { kind: "subscription" }, run }));
+    await expect(route.chat({ messages: [{ role: "user", content: "x" }] })).rejects.toThrow(/did not finish \(error_max_turns\)/);
+  });
+});
+
 describe("routes from the environment", () => {
-  it("builds each stage's chain from the keys that are set", () => {
+  it("builds each stage's chain from the keys that are set: OpenRouter Haiku first, the subscription behind it, no Nemotron", () => {
     const { router, describeRoutes } = modelRouterFromEnv({ OPENROUTER_API_KEY: "or", NVIDIA_API_KEY: "nv", HARNESS_SUBSCRIPTION: "claude-code" });
     expect(router).toBeInstanceOf(ModelRouter);
     expect(describeRoutes()).toEqual({
-      discovery: ["openrouter/anthropic/claude-haiku-5.5", "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b"],
-      examiner: ["nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b", "openrouter/anthropic/claude-haiku-5.5"],
-      reader: ["nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b", "openrouter/anthropic/claude-haiku-5.5"],
+      discovery: ["openrouter/anthropic/claude-haiku-5.5", "subscription/claude-code-chat:haiku"],
+      examiner: ["openrouter/anthropic/claude-haiku-5.5", "subscription/claude-code-chat:haiku"],
+      reader: ["openrouter/anthropic/claude-haiku-5.5", "subscription/claude-code-chat:haiku"],
       implement: ["openrouter/claude-code:anthropic/claude-haiku-5.5", "subscription/claude-code:haiku", "subscription/claude-code:sonnet"],
       change_edit: ["openrouter/claude-code:anthropic/claude-haiku-5.5", "subscription/claude-code:haiku"],
     });
   });
 
   it("leaves out routes whose key is missing", () => {
-    const { describeRoutes } = modelRouterFromEnv({ NVIDIA_API_KEY: "nv" });
-    expect(describeRoutes()).toMatchObject({ discovery: ["nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b"], implement: [] });
-    // Before the OpenRouter key arrives, builds fall to the subscription, Haiku first.
-    expect(modelRouterFromEnv({ NVIDIA_API_KEY: "nv", HARNESS_SUBSCRIPTION: "claude-code" }).describeRoutes().implement).toEqual(["subscription/claude-code:haiku", "subscription/claude-code:sonnet"]);
+    const { describeRoutes } = modelRouterFromEnv({ OPENROUTER_API_KEY: "or" });
+    expect(describeRoutes()).toMatchObject({ discovery: ["openrouter/anthropic/claude-haiku-5.5"], implement: ["openrouter/claude-code:anthropic/claude-haiku-5.5"] });
+    // Without the OpenRouter key, every stage falls to the subscription.
+    expect(modelRouterFromEnv({ HARNESS_SUBSCRIPTION: "claude-code" }).describeRoutes()).toMatchObject({ reader: ["subscription/claude-code-chat:haiku"], implement: ["subscription/claude-code:haiku", "subscription/claude-code:sonnet"] });
   });
 
   it("lets a stage's chain be set in configuration", () => {

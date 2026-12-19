@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { RouteBudget } from "./budget.js";
 import { chatRoute } from "./chat-route.js";
 import { claudeCodeRoute } from "./claude-code-route.js";
+import { agentAsChat } from "./claude-code-chat.js";
 import { ModelRouter } from "./router.js";
 import { bwrapArgs, bwrapAvailable, secretFolders } from "./sandbox.js";
 import { fileURLToPath } from "node:url";
@@ -24,10 +25,12 @@ export const AGENT_STAGES = ["implement", "change_edit"] as const;
 
 /** Each stage's routes, first choice first (spec "Model routing"); `MODEL_ROUTES_<STAGE>` replaces a chain. */
 const DEFAULT_CHAINS: Record<(typeof CHAT_STAGES)[number] | (typeof AGENT_STAGES)[number], string> = {
-  discovery: "openrouter:anthropic/claude-haiku-5.5, nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b",
-  // A different model family from the builder's, so the checks are not written by the builder's model.
-  examiner: "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b, openrouter:anthropic/claude-haiku-5.5",
-  reader: "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b, openrouter:anthropic/claude-haiku-5.5",
+  // Nemotron was dropped on Dec 19 (malformed JSON, failed lookups, 6.5-minute answers on real runs). The examiner is now
+  // the builder's family (Haiku); its checks are still kept from the builder (CLAIMS.md). The subscription stands behind
+  // OpenRouter for every stage, so a spent key does not stop a run.
+  discovery: "openrouter:anthropic/claude-haiku-5.5, claude-code-subscription:haiku",
+  examiner: "openrouter:anthropic/claude-haiku-5.5, claude-code-subscription:haiku",
+  reader: "openrouter:anthropic/claude-haiku-5.5, claude-code-subscription:haiku",
   implement: "claude-code-openrouter:anthropic/claude-haiku-5.5, claude-code-subscription:haiku, claude-code-subscription:sonnet",
   change_edit: "claude-code-openrouter:anthropic/claude-haiku-5.5, claude-code-subscription:haiku",
 };
@@ -78,6 +81,9 @@ export function modelRouterFromEnv(
         name: `nvidia/${model}`, account: "nvidia", baseUrl: NVIDIA_URL, apiKey: env.NVIDIA_API_KEY, model,
         costKind: "free", extraBody: { chat_template_kwargs: { enable_thinking: false } },
       });
+    }
+    if (account === "claude-code-subscription") {
+      return subscription ? agentAsChat(claudeCodeRoute({ name: `subscription/claude-code-chat:${model}`, account: "subscription", model, auth: { kind: "subscription" }, version: claudeVersion(), ...(sandbox ? { sandbox } : {}) })) : undefined;
     }
     if (account !== "openrouter" && account !== "nvidia") throw new Error(`unknown chat route account "${account}" in "${spec}"`);
     return undefined;

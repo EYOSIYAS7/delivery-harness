@@ -79,7 +79,23 @@ export function parseCheckCase(input: unknown): CheckCase {
   if (!parsed.success) throw new Error(`invalid check case: ${parsed.error.issues.map((i) => `${i.path.join(".") || "case"}: ${i.message}`).join("; ")}`);
   const c = parsed.data;
   const e = c.expect;
+  // Patterns are JavaScript regular expressions matched without case. A model often writes Python's inline flag
+  // (`(?i)cancel`, contract-check attempt 14), which JavaScript refuses: it is dropped; any other bad pattern refuses the case.
+  for (const a of e.answers ?? []) if (a.summaryMatch !== undefined) a.summaryMatch = pattern(a.summaryMatch, `${c.id} answers[${a.step}].summaryMatch`);
+  for (const w of [...(e.writes ?? []), ...(e.forbidden ?? [])]) {
+    for (const k of Object.keys(w.argsMatch ?? {})) w.argsMatch![k] = pattern(w.argsMatch![k]!, `${c.id} ${w.tool}.argsMatch.${k}`);
+  }
   if (!e.answers?.length && !e.writes?.length && !e.forbidden?.length && !e.noWrites) throw new Error(`invalid check case ${c.id}: it expects nothing`);
   const money = [...(e.writes ?? []), ...(e.forbidden ?? [])].some((w) => MONEY_TOOL.test(w.tool));
   return { ...c, money };
+}
+
+function pattern(text: string, where: string): string {
+  const cleaned = text.replace(/^\(\?[a-z]+\)/, "");
+  try {
+    new RegExp(cleaned, "i");
+  } catch (err) {
+    throw new Error(`invalid check case: ${where}: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  return cleaned;
 }
