@@ -420,6 +420,28 @@ describe("a saved conversation", () => {
   });
 });
 
+describe("a currency nobody named (contract-check attempt 12)", () => {
+  it("is written as XXX (ISO 4217: no currency) with a note, instead of failing the mold", async () => {
+    const exchanges = [{ number: 1, person: "sam", topic: "t1", question: "Which currency?", answer: "The test shop gets a handful of orders a day." }];
+    const models = scriptedModels({
+      mold: (data) => {
+        const m = defaultMold(data) as { approval: Record<string, unknown>; money: Record<string, unknown> };
+        return { ...m, approval: { ...m.approval, currency: "" }, money: { ...m.money, currency: "" } };
+      },
+    });
+    const body = await writeMoldBody({
+      models: models.router,
+      opening: { view: null, brief: "A test shop", people: [], factoryTools: [], appTools: [], policyPages: [], samples: [], gaps: [] },
+      exchanges,
+      usage: new Usage(),
+    });
+    expect(body.money.currency).toBe("XXX");
+    expect(body.approval.currency).toBe("XXX");
+    expect(body.money.note).toMatch(/No one named the currency/);
+    expect(models.requests.filter((r) => r.kind === "mold")).toHaveLength(1);
+  });
+});
+
 describe("reading a model's JSON", () => {
   it("mends a trailing comma, a comment line and curly quotes, and refuses text with no object", async () => {
     const { extractJson } = await import("../src/discovery/data-block.js");

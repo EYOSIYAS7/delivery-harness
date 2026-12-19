@@ -3,6 +3,7 @@ import { DATA_RULE, dataBlock, extractJson } from "../discovery/data-block.js";
 import { exchangesOf, answerText } from "../discovery/discover-stage.js";
 import { DISCOVERY_STAGE, Usage, type DiscoveryModels } from "../discovery/model-calls.js";
 import { finishMold, moldProblems, moldSchema, nextMoldVersion, renderMold, type Exchange, type Mold, type MoldBody } from "../discovery/mold-schema.js";
+import { withUnnamedCurrency } from "../discovery/mold-writer.js";
 import { conversationBlock } from "../discovery/planner.js";
 import { errorMessage } from "../errors.js";
 import { StoppedError, type Stage, type StageContext, type StageResult } from "../orders/order-pipeline.js";
@@ -152,7 +153,7 @@ export function changeMoldStage(options: ChangeMoldOptions): Stage {
           });
           usage.add(reply);
           previous = reply.text;
-          const parsed = moldSchema.safeParse(extractJson(reply.text));
+          const parsed = moldSchema.safeParse(withUnnamedCurrency(extractJson(reply.text)));
           if (!parsed.success) {
             problems = parsed.error.issues.map((i) => `${i.path.join(".") || "mold"}: ${i.message}`);
             continue;
