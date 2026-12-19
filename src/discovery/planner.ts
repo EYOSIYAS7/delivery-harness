@@ -81,7 +81,9 @@ export async function planNext(options: {
         { role: "system", content: SYSTEM },
         { role: "user", content: problem ? `${user}\n\nYour last reply was refused: ${problem}\nReply again with the JSON object.` : user },
       ],
-      maxTokens: 1500,
+      // The reply restates every topic, so it grows with the conversation: 1500 tokens cut it off mid-JSON on
+      // contract-check attempt 15 (16 questions in), and every retry hit the same cap.
+      maxTokens: PLANNER_MAX_TOKENS,
       temperature: attempt === 0 ? 0.2 : 0.6,
     });
     usage.add(reply);
@@ -101,6 +103,8 @@ export async function planNext(options: {
   }
   throw new Error(`the planner gave no usable next question (${problem})`);
 }
+
+export const PLANNER_MAX_TOKENS = 6000;
 
 /** A question may be tried this many times when the planner's reply is refused. */
 const ATTEMPTS = 3;

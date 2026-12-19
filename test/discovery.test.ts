@@ -149,6 +149,15 @@ describe("a view that fails (contract-check attempt 11)", () => {
   });
 });
 
+describe("the planner's room to answer (contract-check attempt 15)", () => {
+  it("asks for up to 6000 tokens, since its reply restates every topic and grows with the conversation", async () => {
+    const { models } = await run({ script: { questions: 3 } });
+    const plans = models.requests.filter((r) => r.kind === "plan");
+    expect(plans.length).toBeGreaterThan(0);
+    expect(plans.every((r) => r.request.maxTokens === 6000)).toBe(true);
+  });
+});
+
 describe("the questions", () => {
   it("asks each question of the person the planner names, with the factory token, and logs number, person, topic and the model call", async () => {
     const { result, records, world } = await run({ script: { questions: 4 } });
