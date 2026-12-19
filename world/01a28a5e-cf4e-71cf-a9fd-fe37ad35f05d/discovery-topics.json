@@ -1,0 +1,50 @@
+[
+  {
+    "id": "t1",
+    "title": "Refund and credit limits and who approves them",
+    "status": "open",
+    "note": "Which amounts Sam can issue alone, which need a second approver, and who that approver is. Not in brief or policy pages."
+  },
+  {
+    "id": "t2",
+    "title": "What goes to a person versus what the app does alone",
+    "status": "open",
+    "note": "Which order events, requests and exceptions must be handed to a human, and through which channel."
+  },
+  {
+    "id": "t3",
+    "title": "Time zone and daily cutoffs for deliveries and orders",
+    "status": "open",
+    "note": "Local time zone, cutoff hours, and what happens to requests after cutoff. Not stated anywhere yet."
+  },
+  {
+    "id": "t4",
+    "title": "Money units and rounding",
+    "status": "open",
+    "note": "Currency, minor-unit handling and rounding for refunds, credits and partial amounts."
+  },
+  {
+    "id": "t5",
+    "title": "Behaviour of each request type",
+    "status": "open",
+    "note": "What submit_order, order_status, a normal deliver, a change order and a scheduled job each do, and what they must not do."
+  },
+  {
+    "id": "t6",
+    "title": "Duplicate requests and idempotency",
+    "status": "open",
+    "note": "What the shop expects when the same request arrives twice (same request id), and what counts as a duplicate."
+  },
+  {
+    "id": "t7",
+    "title": "Delivery after a change order",
+    "status": "open",
+    "note": "How a delivery that follows a change order must be handled, and which version of the order it uses."
+  },
+  {
+    "id": "t8",
+    "title": "Exceptions and conflicting sources",
+    "status": "open",
+    "note": "Who decides when the helpdesk, payments and teamchat disagree, and which exceptions Sam wants flagged."
+  }
+]

@@ -1,0 +1,80 @@
+[
+  {
+    "id": "t1",
+    "title": "Approval thresholds for refunds and credits (amounts, approver, channel)",
+    "status": "defaulted",
+    "note": "No figure, approver or channel was given after repeated asks. Default: every refund and credit goes through teamchat_request_approval to Aoife before it is sent, with the amount in EUR. Flag to Róisín that no threshold was given."
+  },
+  {
+    "id": "t2",
+    "title": "Refund versus credit rules for missing or spoiled items",
+    "status": "answered",
+    "note": "Missing items are refunded to the card at the meal's price. Spoiled items get store credit for the meal, only with a photo. Without a photo, ask for one and move no money."
+  },
+  {
+    "id": "t3",
+    "title": "Change cutoffs and time zone (kitchen cutoffs versus the 48-hour policy)",
+    "status": "answered",
+    "note": "Packing cutoffs in Irish time: Tue boxes Sun 18:00, Thu boxes Tue 18:00, Sat boxes Thu 18:00. A change after the cutoff applies to the following week. The 48-hour line on the changes page is out of date."
+  },
+  {
+    "id": "t4",
+    "title": "Skip, pause and cancel rules (pause length, after-cutoff handling, cancel confirmation)",
+    "status": "defaulted",
+    "note": "No pause limit was given by Declan after several asks, and Róisín gave no cancel rule. Defaults: pause requests go to a person (Declan) to set the length, and the desk does not apply a pause until a limit is confirmed. Cancels are confirmed by reply before cancelling, since cancelling cannot be undone easily. Skips follow the cutoff rule from t3."
+  },
+  {
+    "id": "t5",
+    "title": "Address change rules (allowed window, approval, effect on packing)",
+    "status": "defaulted",
+    "note": "Not confirmed for addresses. Default: an address change before the box's packing cutoff applies to that box; after the cutoff it applies from the following week, matching the t3 rule for changes. Flag to Róisín and Declan for confirmation."
+  },
+  {
+    "id": "t6",
+    "title": "Meal swap rules (limits, stock, allergen check)",
+    "status": "defaulted",
+    "note": "Declan gave the allergen refusal rule: never swap into a meal containing a declared allergen; if the only swap would, refuse and tell the customer. No swap count or out-of-stock rule was given. Defaults: one swap per box, and if the replacement is out of stock the desk offers the customer the original meal rather than another meal. Flag both for confirmation."
+  },
+  {
+    "id": "t7",
+    "title": "Allergen handling in swaps and complaints",
+    "status": "defaulted",
+    "note": "Policy says allergens are never packed. Default: any complaint mentioning an allergen goes to Róisín for handling and is not settled by the desk. Verification owner not named; flag to Declan and Róisín."
+  },
+  {
+    "id": "t8",
+    "title": "Complaint evidence and handling (photos, 7-day window, when to escalate)",
+    "status": "defaulted",
+    "note": "Photo requirement and 7-day window are set (t2 and the changes page). No escalation trigger was given. Default: allergen complaints and any second missing-item claim on the same order go to Róisín; all other complaints are settled by the desk within the rules above."
+  },
+  {
+    "id": "t9",
+    "title": "Routing: which teamchat channel and person handles which request type",
+    "status": "defaulted",
+    "note": "No channel names were given. Róisín's answers were off-topic. Default: refund and credit approvals go to Aoife; complaints and allergen cases go to Róisín; kitchen questions go to Declan. Channel names are to be confirmed from the teamchat setup before go-live. Flag to Róisín."
+  },
+  {
+    "id": "t10",
+    "title": "Packing report format, week definition and due time (Mon 09:00)",
+    "status": "defaulted",
+    "note": "Declan gave no fields or week definition. Default: the report covers the Tuesday, Thursday and Saturday boxes packed in the coming delivery week (Mon to Sun), is due Mon 09:00 Irish time, and lists boxes per delivery day, skips, pauses, swaps, address changes and open complaints. Flag to Declan."
+  },
+  {
+    "id": "t11",
+    "title": "Money units and amount format (cents or euros, currency)",
+    "status": "defaulted",
+    "note": "Aoife and Tomás gave no answer on units after four asks. Default: use the amount convention of the payments and teamchat tools, verified against a payments_get result on the practice copy before any live amount is sent. Currency EUR."
+  },
+  {
+    "id": "t12",
+    "title": "Ticket merge rules (duplicates, same-order requests)",
+    "status": "defaulted",
+    "note": "Róisín described a habit, not a rule. Default: merge a second ticket into the first only when both concern the same order and the same customer; act once on the older ticket. Flag to Róisín for confirmation."
+  },
+  {
+    "id": "t13",
+    "title": "Conflicts between policy pages and staff figures (which wins, who decides)",
+    "status": "defaulted",
+    "note": "Róisín did not choose. Declan said the changes page is out of date, so for operational cutoffs the staff figure from the kitchen wins over the policy page. Default for any other conflict: stop and ask Róisín before acting."
+  }
+]

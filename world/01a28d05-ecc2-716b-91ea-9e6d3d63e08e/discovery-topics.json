@@ -1,0 +1,56 @@
+[
+  {
+    "id": "t1",
+    "title": "Order intake and status lookups",
+    "status": "defaulted",
+    "note": "Sam never named the required order details. Default: an order needs customer name, delivery address and items with quantities before the app accepts it. Status lookups use the order id only. Sam has not confirmed this."
+  },
+  {
+    "id": "t2",
+    "title": "Deliveries, time zone and cutoffs",
+    "status": "defaulted",
+    "note": "Sam never gave a time zone or same-day cutoff. Default: UTC, no same-day cutoff, and deliveries use the requested date as entered. Sam has not confirmed this."
+  },
+  {
+    "id": "t3",
+    "title": "Duplicate requests",
+    "status": "defaulted",
+    "note": "Sam never answered. Default: a repeated request with the same idempotency key returns the first result and does nothing new. Any other duplicate is sent to a person through teamchat_request_approval."
+  },
+  {
+    "id": "t4",
+    "title": "Change orders after delivery",
+    "status": "defaulted",
+    "note": "Sam never answered. Default: no change to a delivered order is made by the app. Each change request goes to a person through teamchat_request_approval and waits for approval."
+  },
+  {
+    "id": "t5",
+    "title": "Refund and credit limits and approvals",
+    "status": "defaulted",
+    "note": "Sam said refunds go up to the amount paid and gave no approval threshold. Default: the app may refund or credit up to the amount the customer paid, with no separate approval amount. Anything unclear goes to a person via teamchat_request_approval. Sam did not confirm the default when asked."
+  },
+  {
+    "id": "t6",
+    "title": "Money units",
+    "status": "defaulted",
+    "note": "Sam never gave the currency or unit after several asks. Default: amounts are whole minor units (1250 means 12.50) and the currency is not set, so the app passes amounts through unchanged. Sam has not confirmed this."
+  },
+  {
+    "id": "t7",
+    "title": "Channel use",
+    "status": "defaulted",
+    "note": "Sam never gave channel names. Default: new orders and approvals go through the tools with no channel name set, and the app does not post to channels by name. Sam has not confirmed this."
+  },
+  {
+    "id": "t8",
+    "title": "Scheduled jobs",
+    "status": "defaulted",
+    "note": "Sam never answered. Default: the scheduled job must not change any order that has already been delivered and must not change orders it does not own. Sam has not confirmed this."
+  },
+  {
+    "id": "t9",
+    "title": "Disagreements and escalation",
+    "status": "defaulted",
+    "note": "Sam never answered. Default: when the order record and the payment record disagree, the app stops, changes nothing and sends the case to a person through teamchat_request_approval. Sam has not confirmed this."
+  }
+]

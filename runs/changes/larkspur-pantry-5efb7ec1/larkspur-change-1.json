@@ -1,0 +1,25 @@
+{
+  "order_id": "larkspur-change-1",
+  "run_id": "01a28f19-8227-735a-a7b0-bc55f495f7bd",
+  "product_id": "larkspur-pantry-5efb7ec1",
+  "version": "1.1.0",
+  "commit_sha": "d126284840d1cab6955c0b1675053d4197e1bfe7",
+  "started_at": "2026-12-19T17:02:51.137Z",
+  "reported_live_at": "2026-12-19T17:21:04.452Z",
+  "seconds": 1093,
+  "cost_usd": 0.231716285,
+  "tokens": 4309325,
+  "stages": [
+    "change-mold",
+    "change/harness",
+    "change/#8",
+    "change-edit",
+    "check/repair#1",
+    "check/repair#2",
+    "check",
+    "build",
+    "test-decisions",
+    "deploy-health"
+  ],
+  "under_ten_minutes": false
+}

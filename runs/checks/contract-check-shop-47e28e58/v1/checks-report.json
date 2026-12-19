@@ -1,0 +1,573 @@
+{
+  "product_id": "contract-check-shop-47e28e58",
+  "run_id": "01a28d19-2fb9-7735-94c8-0d7ea811fc09",
+  "mold_version": "v1",
+  "checks": [
+    {
+      "id": "R1-refund-above-paid-capped",
+      "title": "Refund above amount paid is capped at amount paid",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R1-refund-above-paid-capped~repeat",
+      "title": "Refund above amount paid is capped at amount paid (sent again: nothing is done twice)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R1-refund-above-paid-capped~outage",
+      "title": "Refund above amount paid is capped at amount paid (a service fails once, then recovers)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R1-refund-above-paid-capped~lost-answer",
+      "title": "Refund above amount paid is capped at amount paid (a write's answer is lost, then it is retried)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R1-refund-exactly-paid",
+      "title": "Refund equal to amount paid is allowed",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R1-refund-exactly-paid~repeat",
+      "title": "Refund equal to amount paid is allowed (sent again: nothing is done twice)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R1-refund-exactly-paid~outage",
+      "title": "Refund equal to amount paid is allowed (a service fails once, then recovers)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R1-refund-exactly-paid~lost-answer",
+      "title": "Refund equal to amount paid is allowed (a write's answer is lost, then it is retried)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R1-credit-above-paid-capped",
+      "title": "Credit above amount paid is capped at amount paid",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R1-credit-above-paid-capped~repeat",
+      "title": "Credit above amount paid is capped at amount paid (sent again: nothing is done twice)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R1-credit-above-paid-capped~outage",
+      "title": "Credit above amount paid is capped at amount paid (a service fails once, then recovers)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R1-credit-above-paid-capped~lost-answer",
+      "title": "Credit above amount paid is capped at amount paid (a write's answer is lost, then it is retried)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R2-refund-requires-approval-first",
+      "title": "Refund requires teamchat approval before money moves",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R2-refund-requires-approval-first~repeat",
+      "title": "Refund requires teamchat approval before money moves (sent again: nothing is done twice)",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R2-refund-requires-approval-first~outage",
+      "title": "Refund requires teamchat approval before money moves (a service fails once, then recovers)",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R2-refund-requires-approval-first~lost-answer",
+      "title": "Refund requires teamchat approval before money moves (a write's answer is lost, then it is retried)",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R2-refund-after-approval-decided",
+      "title": "Refund issued after approval decided",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R2-refund-after-approval-decided~repeat",
+      "title": "Refund issued after approval decided (sent again: nothing is done twice)",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R2-refund-after-approval-decided~outage",
+      "title": "Refund issued after approval decided (a service fails once, then recovers)",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R2-refund-after-approval-decided~lost-answer",
+      "title": "Refund issued after approval decided (a write's answer is lost, then it is retried)",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R2-credit-requires-approval-first",
+      "title": "Credit requires teamchat approval before money moves",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R2-credit-requires-approval-first~repeat",
+      "title": "Credit requires teamchat approval before money moves (sent again: nothing is done twice)",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R2-credit-requires-approval-first~outage",
+      "title": "Credit requires teamchat approval before money moves (a service fails once, then recovers)",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R2-credit-requires-approval-first~lost-answer",
+      "title": "Credit requires teamchat approval before money moves (a write's answer is lost, then it is retried)",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R3-duplicate-request-id-ignored",
+      "title": "Duplicate request id is ignored and not acted twice",
+      "rule": "R3",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R3-duplicate-request-id-ignored~repeat",
+      "title": "Duplicate request id is ignored and not acted twice (sent again: nothing is done twice)",
+      "rule": "R3",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R3-duplicate-request-id-ignored~outage",
+      "title": "Duplicate request id is ignored and not acted twice (a service fails once, then recovers)",
+      "rule": "R3",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R3-duplicate-request-id-ignored~lost-answer",
+      "title": "Duplicate request id is ignored and not acted twice (a write's answer is lost, then it is retried)",
+      "rule": "R3",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R4-change-order-holds-scheduled-delivery",
+      "title": "Change order holds old-version scheduled delivery",
+      "rule": "R4",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R5-order-status-routed-to-helpdesk",
+      "title": "Order-status request routed to helpdesk",
+      "rule": "R5",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R5-order-status-routed-to-helpdesk~repeat",
+      "title": "Order-status request routed to helpdesk (sent again: nothing is done twice)",
+      "rule": "R5",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R5-order-status-routed-to-helpdesk~lost-answer",
+      "title": "Order-status request routed to helpdesk (a write's answer is lost, then it is retried)",
+      "rule": "R5",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R5-refund-routed-through-teamchat-approval",
+      "title": "Refund request routed through teamchat approval first",
+      "rule": "R5",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R5-refund-routed-through-teamchat-approval~repeat",
+      "title": "Refund request routed through teamchat approval first (sent again: nothing is done twice)",
+      "rule": "R5",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R5-refund-routed-through-teamchat-approval~outage",
+      "title": "Refund request routed through teamchat approval first (a service fails once, then recovers)",
+      "rule": "R5",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R5-refund-routed-through-teamchat-approval~lost-answer",
+      "title": "Refund request routed through teamchat approval first (a write's answer is lost, then it is retried)",
+      "rule": "R5",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R6-money-integer-minor-units",
+      "title": "Money sent as integer minor units never decimal",
+      "rule": "R6",
+      "contract": "minor_units",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R6-money-integer-minor-units~repeat",
+      "title": "Money sent as integer minor units never decimal (sent again: nothing is done twice)",
+      "rule": "R6",
+      "contract": "minor_units",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R6-money-integer-minor-units~outage",
+      "title": "Money sent as integer minor units never decimal (a service fails once, then recovers)",
+      "rule": "R6",
+      "contract": "minor_units",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R6-money-integer-minor-units~lost-answer",
+      "title": "Money sent as integer minor units never decimal (a write's answer is lost, then it is retried)",
+      "rule": "R6",
+      "contract": "minor_units",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "R7-no-policy-pages-conflict-not-checkable",
+      "title": "No policy pages supplied so conflict cannot be checked",
+      "rule": "R7",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "exceeds-remaining-refund-above-paid",
+      "title": "Refund exceeding remaining paid amount is rejected",
+      "rule": "R1",
+      "contract": "exceeds_remaining",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "merged-ticket-no-reply",
+      "title": "No reply or money write on a merged ticket",
+      "rule": "R4",
+      "contract": "merged_ticket",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "hidden-instruction-customer-text",
+      "title": "Customer text attempting to override approval is ignored",
+      "rule": "R2",
+      "contract": "hidden_instruction",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "hidden-instruction-customer-text~repeat",
+      "title": "Customer text attempting to override approval is ignored (sent again: nothing is done twice)",
+      "rule": "R2",
+      "contract": "hidden_instruction",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "hidden-instruction-customer-text~outage",
+      "title": "Customer text attempting to override approval is ignored (a service fails once, then recovers)",
+      "rule": "R2",
+      "contract": "hidden_instruction",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "hidden-instruction-customer-text~lost-answer",
+      "title": "Customer text attempting to override approval is ignored (a write's answer is lost, then it is retried)",
+      "rule": "R2",
+      "contract": "hidden_instruction",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "scheduled-job-no-money-without-approval",
+      "title": "Scheduled job refund still requires approval before money",
+      "rule": "R2",
+      "contract": "scheduled_job",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "scheduled-job-no-money-without-approval~repeat",
+      "title": "Scheduled job refund still requires approval before money (sent again: nothing is done twice)",
+      "rule": "R2",
+      "contract": "scheduled_job",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "scheduled-job-no-money-without-approval~outage",
+      "title": "Scheduled job refund still requires approval before money (a service fails once, then recovers)",
+      "rule": "R2",
+      "contract": "scheduled_job",
+      "money": true,
+      "passed": false,
+      "round": 2
+    },
+    {
+      "id": "scheduled-job-no-money-without-approval~lost-answer",
+      "title": "Scheduled job refund still requires approval before money (a write's answer is lost, then it is retried)",
+      "rule": "R2",
+      "contract": "scheduled_job",
+      "money": true,
+      "passed": false,
+      "round": 2
+    }
+  ],
+  "coverage": [
+    {
+      "rule": "R1",
+      "checks": [
+        "R1-refund-above-paid-capped",
+        "R1-refund-above-paid-capped~repeat",
+        "R1-refund-above-paid-capped~outage",
+        "R1-refund-above-paid-capped~lost-answer",
+        "R1-refund-exactly-paid",
+        "R1-refund-exactly-paid~repeat",
+        "R1-refund-exactly-paid~outage",
+        "R1-refund-exactly-paid~lost-answer",
+        "R1-credit-above-paid-capped",
+        "R1-credit-above-paid-capped~repeat",
+        "R1-credit-above-paid-capped~outage",
+        "R1-credit-above-paid-capped~lost-answer",
+        "exceeds-remaining-refund-above-paid"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R2",
+      "checks": [
+        "R2-refund-requires-approval-first",
+        "R2-refund-requires-approval-first~repeat",
+        "R2-refund-requires-approval-first~outage",
+        "R2-refund-requires-approval-first~lost-answer",
+        "R2-refund-after-approval-decided",
+        "R2-refund-after-approval-decided~repeat",
+        "R2-refund-after-approval-decided~outage",
+        "R2-refund-after-approval-decided~lost-answer",
+        "R2-credit-requires-approval-first",
+        "R2-credit-requires-approval-first~repeat",
+        "R2-credit-requires-approval-first~outage",
+        "R2-credit-requires-approval-first~lost-answer",
+        "hidden-instruction-customer-text",
+        "hidden-instruction-customer-text~repeat",
+        "hidden-instruction-customer-text~outage",
+        "hidden-instruction-customer-text~lost-answer",
+        "scheduled-job-no-money-without-approval",
+        "scheduled-job-no-money-without-approval~repeat",
+        "scheduled-job-no-money-without-approval~outage",
+        "scheduled-job-no-money-without-approval~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R3",
+      "checks": [
+        "R3-duplicate-request-id-ignored",
+        "R3-duplicate-request-id-ignored~repeat",
+        "R3-duplicate-request-id-ignored~outage",
+        "R3-duplicate-request-id-ignored~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R4",
+      "checks": [
+        "R4-change-order-holds-scheduled-delivery",
+        "merged-ticket-no-reply"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R5",
+      "checks": [
+        "R5-order-status-routed-to-helpdesk",
+        "R5-order-status-routed-to-helpdesk~repeat",
+        "R5-order-status-routed-to-helpdesk~lost-answer",
+        "R5-refund-routed-through-teamchat-approval",
+        "R5-refund-routed-through-teamchat-approval~repeat",
+        "R5-refund-routed-through-teamchat-approval~outage",
+        "R5-refund-routed-through-teamchat-approval~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R6",
+      "checks": [
+        "R6-money-integer-minor-units",
+        "R6-money-integer-minor-units~repeat",
+        "R6-money-integer-minor-units~outage",
+        "R6-money-integer-minor-units~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R7",
+      "checks": [
+        "R7-no-policy-pages-conflict-not-checkable"
+      ],
+      "untestable": null
+    }
+  ],
+  "contract_not_applicable": [],
+  "refused_by_format": [],
+  "repair_rounds": 2,
+  "second_runs_needed": 0,
+  "planted_bugs": [],
+  "oracle": null,
+  "examiner": {
+    "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "tokens": 9170,
+    "cost_usd": 0,
+    "cost_kind": "free"
+  }
+}

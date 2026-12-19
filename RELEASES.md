@@ -17,5 +17,7 @@ A release on the interim reference desk ran harness code, not a built product (s
 | 2026-12-16 16:32:22 | halden-trail-b75cd7bf | 1.1.0 | change (1.0.0 → 1.1.0) | reference desk, harness 35755fb | `01a27fac-0c1f-7313-bb3b-ebfb11e9e209` | ledger/halden-trail-b75cd7bf.jsonl |
 | 2026-12-16 17:18:44 | halden-trail-145bfd75 | 1.0.0 | first release | reference desk, harness 07ea1f4 | `01a27fd9-9e8f-73e7-a699-7058de365773` | ledger/halden-trail-145bfd75.jsonl |
 | 2026-12-16 17:22:55 | halden-trail-145bfd75 | 1.1.0 | change (1.0.0 → 1.1.0) | reference desk, harness 07ea1f4 | `01a27fd9-9e8f-73e7-a699-7058de365773` | ledger/halden-trail-145bfd75.jsonl |
+| 2026-12-19 16:44:18 | larkspur-pantry-5efb7ec1 | 1.0.0 | first release | product 4b47479 | `01a28f19-8227-735a-a7b0-bc55f495f7bd` | ledger/larkspur-pantry-5efb7ec1.jsonl |
+| 2026-12-19 17:21:04 | larkspur-pantry-5efb7ec1 | 1.1.0 | change (1.0.0 → 1.1.0) | product d126284 | `01a28f19-8227-735a-a7b0-bc55f495f7bd` | ledger/larkspur-pantry-5efb7ec1.jsonl |
 
-12 releases across 9 products.
+14 releases across 10 products.

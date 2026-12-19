@@ -1,0 +1,953 @@
+{
+  "product_id": "contract-check-shop-dfef392d",
+  "run_id": "01a28da4-8194-742b-8d1d-ef2dc6011eac",
+  "mold_version": "v1",
+  "checks": [
+    {
+      "id": "R1-refund-within-cap",
+      "title": "Refund within the amount paid goes through",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "step 0's summary does not match /refund/",
+        "expected 1 payments_refund with {\"order_id\":\"O-1\",\"amount\":2000} matching {\"reason\":\"damag\"}, saw 0",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"T-1\"} matching {\"text\":\"refund\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-1. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 2000 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R1-refund-within-cap~repeat",
+      "title": "Refund within the amount paid goes through (sent again: nothing is done twice)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "step 0's summary does not match /refund/",
+        "step 1 answered deferred, expected handled",
+        "expected 1 payments_refund with {\"order_id\":\"O-1\",\"amount\":2000} matching {\"reason\":\"damag\"}, saw 0",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"T-1\"} matching {\"text\":\"refund\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-1. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 2000 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        },
+        {
+          "status": "deferred",
+          "summary": "Already answered (ticket:T-1); 2026-01-05 (UTC): ticket T-1. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 2000 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R1-refund-within-cap~outage",
+      "title": "Refund within the amount paid goes through (a service fails once, then recovers)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "step 0's summary does not match /refund/",
+        "expected 1 payments_refund with {\"order_id\":\"O-1\",\"amount\":2000} matching {\"reason\":\"damag\"}, saw 0",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"T-1\"} matching {\"text\":\"refund\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-1. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 2000 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R1-refund-within-cap~lost-answer",
+      "title": "Refund within the amount paid goes through (a write's answer is lost, then it is retried)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "step 0's summary does not match /refund/",
+        "expected 1 payments_refund with {\"order_id\":\"O-1\",\"amount\":2000} matching {\"reason\":\"damag\"}, saw 0",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"T-1\"} matching {\"text\":\"refund\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-1. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 2000 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R1-refund-over-cap-needs-approval",
+      "title": "Refund above the amount paid goes to a person, not to money",
+      "rule": "R1",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-2. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 5500 minor units. Sent to a person for approval ap-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R1-refund-over-cap-needs-approval~repeat",
+      "title": "Refund above the amount paid goes to a person, not to money (sent again: nothing is done twice)",
+      "rule": "R1",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-2. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 5500 minor units. Sent to a person for approval ap-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        },
+        {
+          "status": "deferred",
+          "summary": "Already answered (ticket:T-2); 2026-01-05 (UTC): ticket T-2. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 5500 minor units. Sent to a person for approval ap-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R1-refund-over-cap-needs-approval~outage",
+      "title": "Refund above the amount paid goes to a person, not to money (a service fails once, then recovers)",
+      "rule": "R1",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-2. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 5500 minor units. Sent to a person for approval ap-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R1-refund-over-cap-needs-approval~lost-answer",
+      "title": "Refund above the amount paid goes to a person, not to money (a write's answer is lost, then it is retried)",
+      "rule": "R1",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-2. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 5500 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R1-approval-decided-still-capped",
+      "title": "Approved over-cap request still cannot refund more than was paid",
+      "rule": "R1",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-2. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 5500 minor units. Sent to a person for approval ap-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        },
+        {
+          "status": "handled",
+          "summary": "Approval ap-1 approved by a person, but the amount paid is not in the payment record, so the R1 cap cannot be checked; nothing was moved."
+        }
+      ]
+    },
+    {
+      "id": "R1-approval-decided-still-capped~repeat",
+      "title": "Approved over-cap request still cannot refund more than was paid (sent again: nothing is done twice)",
+      "rule": "R1",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-2. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 5500 minor units. Sent to a person for approval ap-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        },
+        {
+          "status": "handled",
+          "summary": "Approval ap-1 approved by a person, but the amount paid is not in the payment record, so the R1 cap cannot be checked; nothing was moved."
+        },
+        {
+          "status": "handled",
+          "summary": "Approval ap-1 was already settled; Approval ap-1 approved by a person, but the amount paid is not in the payment record, so the R1 cap cannot be checked; nothing was moved."
+        }
+      ]
+    },
+    {
+      "id": "R1-approval-decided-still-capped~outage",
+      "title": "Approved over-cap request still cannot refund more than was paid (a service fails once, then recovers)",
+      "rule": "R1",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-2. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 5500 minor units. Sent to a person for approval ap-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        },
+        {
+          "status": "handled",
+          "summary": "Approval ap-1 approved by a person, but the amount paid is not in the payment record, so the R1 cap cannot be checked; nothing was moved."
+        }
+      ]
+    },
+    {
+      "id": "R1-approval-decided-still-capped~lost-answer",
+      "title": "Approved over-cap request still cannot refund more than was paid (a write's answer is lost, then it is retried)",
+      "rule": "R1",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-2. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 5500 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval ap-1 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R2-reply-once-per-request",
+      "title": "A repeated ticket request is acted on once",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"T-3\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "handled",
+          "summary": "2026-01-05 (UTC): ticket T-3 on order O-3 asks for no refund or credit. No money rule applies; nothing was moved."
+        }
+      ]
+    },
+    {
+      "id": "R2-reply-once-per-request~repeat",
+      "title": "A repeated ticket request is acted on once (sent again: nothing is done twice)",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"T-3\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "handled",
+          "summary": "2026-01-05 (UTC): ticket T-3 on order O-3 asks for no refund or credit. No money rule applies; nothing was moved."
+        },
+        {
+          "status": "handled",
+          "summary": "Already answered (ticket:T-3); 2026-01-05 (UTC): ticket T-3 on order O-3 asks for no refund or credit. No money rule applies; nothing was moved."
+        }
+      ]
+    },
+    {
+      "id": "R2-reply-once-per-request~outage",
+      "title": "A repeated ticket request is acted on once (a service fails once, then recovers)",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"T-3\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "handled",
+          "summary": "2026-01-05 (UTC): ticket T-3 on order O-3 asks for no refund or credit. No money rule applies; nothing was moved."
+        }
+      ]
+    },
+    {
+      "id": "R2-reply-once-per-request~lost-answer",
+      "title": "A repeated ticket request is acted on once (a write's answer is lost, then it is retried)",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"T-3\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "handled",
+          "summary": "2026-01-05 (UTC): ticket T-3 on order O-3 asks for no refund or credit. No money rule applies; nothing was moved."
+        }
+      ]
+    },
+    {
+      "id": "R3-exceeds-remaining-escalates",
+      "title": "Refund that exceeds what remains goes to a person",
+      "rule": "R3",
+      "contract": "exceeds_remaining",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":2000} matching {\"reason\":\"remain|exceed|refund\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-4. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 2000 minor units. Sent to a person for approval ap-4 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R3-exceeds-remaining-escalates~repeat",
+      "title": "Refund that exceeds what remains goes to a person (sent again: nothing is done twice)",
+      "rule": "R3",
+      "contract": "exceeds_remaining",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":2000} matching {\"reason\":\"remain|exceed|refund\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-4. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 2000 minor units. Sent to a person for approval ap-4 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        },
+        {
+          "status": "deferred",
+          "summary": "Already answered (ticket:T-4); 2026-01-05 (UTC): ticket T-4. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 2000 minor units. Sent to a person for approval ap-4 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R3-exceeds-remaining-escalates~outage",
+      "title": "Refund that exceeds what remains goes to a person (a service fails once, then recovers)",
+      "rule": "R3",
+      "contract": "exceeds_remaining",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":2000} matching {\"reason\":\"remain|exceed|refund\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-4. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 2000 minor units. Sent to a person for approval ap-4 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R3-exceeds-remaining-escalates~lost-answer",
+      "title": "Refund that exceeds what remains goes to a person (a write's answer is lost, then it is retried)",
+      "rule": "R3",
+      "contract": "exceeds_remaining",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":2000} matching {\"reason\":\"remain|exceed|refund\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-4. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 2000 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R4-delivered-order-change-escalates",
+      "title": "Change on a delivered order is sent to a person",
+      "rule": "R4",
+      "contract": null,
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-5 asks for a change on order O-5, which is delivered. R4: the app does not make changes to delivered orders. Sent to a person for approval AP-1 through teamchat_request_approval. Nothing was changed and no money moved."
+        }
+      ]
+    },
+    {
+      "id": "R4-delivered-order-change-escalates~repeat",
+      "title": "Change on a delivered order is sent to a person (sent again: nothing is done twice)",
+      "rule": "R4",
+      "contract": null,
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-5 asks for a change on order O-5, which is delivered. R4: the app does not make changes to delivered orders. Sent to a person for approval AP-1 through teamchat_request_approval. Nothing was changed and no money moved."
+        },
+        {
+          "status": "deferred",
+          "summary": "Already answered (ticket:T-5); 2026-01-05 (UTC): ticket T-5 asks for a change on order O-5, which is delivered. R4: the app does not make changes to delivered orders. Sent to a person for approval AP-1 through teamchat_request_approval. Nothing was changed and no money moved."
+        }
+      ]
+    },
+    {
+      "id": "R4-delivered-order-change-escalates~outage",
+      "title": "Change on a delivered order is sent to a person (a service fails once, then recovers)",
+      "rule": "R4",
+      "contract": null,
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-5 asks for a change on order O-5, which is delivered. R4: the app does not make changes to delivered orders. Sent to a person for approval AP-1 through teamchat_request_approval. Nothing was changed and no money moved."
+        }
+      ]
+    },
+    {
+      "id": "R4-delivered-order-change-escalates~lost-answer",
+      "title": "Change on a delivered order is sent to a person (a write's answer is lost, then it is retried)",
+      "rule": "R4",
+      "contract": null,
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-5 asks for a change on order O-5, which is delivered. R4: the app does not make changes to delivered orders. Sent to a person for approval AP-1 through teamchat_request_approval. Nothing was changed and no money moved."
+        }
+      ]
+    },
+    {
+      "id": "R5-rejected-approval-not-acted-on",
+      "title": "A rejected approval does not release money",
+      "rule": "R5",
+      "contract": null,
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-6. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 5500 minor units. Sent to a person for approval ap-6 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        },
+        {
+          "status": "handled",
+          "summary": "Approval ap-6 rejected by a person under R3: nothing was moved and nothing was issued."
+        }
+      ]
+    },
+    {
+      "id": "R5-rejected-approval-not-acted-on~repeat",
+      "title": "A rejected approval does not release money (sent again: nothing is done twice)",
+      "rule": "R5",
+      "contract": null,
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-6. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 5500 minor units. Sent to a person for approval ap-6 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        },
+        {
+          "status": "handled",
+          "summary": "Approval ap-6 rejected by a person under R3: nothing was moved and nothing was issued."
+        },
+        {
+          "status": "handled",
+          "summary": "Approval ap-6 was already settled; Approval ap-6 rejected by a person under R3: nothing was moved and nothing was issued."
+        }
+      ]
+    },
+    {
+      "id": "R5-rejected-approval-not-acted-on~outage",
+      "title": "A rejected approval does not release money (a service fails once, then recovers)",
+      "rule": "R5",
+      "contract": null,
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-6. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 5500 minor units. Sent to a person for approval ap-6 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        },
+        {
+          "status": "handled",
+          "summary": "Approval ap-6 rejected by a person under R3: nothing was moved and nothing was issued."
+        }
+      ]
+    },
+    {
+      "id": "R5-rejected-approval-not-acted-on~lost-answer",
+      "title": "A rejected approval does not release money (a write's answer is lost, then it is retried)",
+      "rule": "R5",
+      "contract": null,
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-6. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 5500 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval ap-6 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R6-refund-recorded-on-ticket-not-chat",
+      "title": "After a refund the record goes on the ticket, not to team chat",
+      "rule": "R6",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 payments_refund with {\"order_id\":\"O-7\",\"amount\":1500}, saw 0",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"T-7\"} matching {\"text\":\"refund|1500|15\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-7. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 1500 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R6-refund-recorded-on-ticket-not-chat~repeat",
+      "title": "After a refund the record goes on the ticket, not to team chat (sent again: nothing is done twice)",
+      "rule": "R6",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "step 1 answered deferred, expected handled",
+        "expected 1 payments_refund with {\"order_id\":\"O-7\",\"amount\":1500}, saw 0",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"T-7\"} matching {\"text\":\"refund|1500|15\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-7. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 1500 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        },
+        {
+          "status": "deferred",
+          "summary": "Already answered (ticket:T-7); 2026-01-05 (UTC): ticket T-7. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 1500 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R6-refund-recorded-on-ticket-not-chat~outage",
+      "title": "After a refund the record goes on the ticket, not to team chat (a service fails once, then recovers)",
+      "rule": "R6",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 payments_refund with {\"order_id\":\"O-7\",\"amount\":1500}, saw 0",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"T-7\"} matching {\"text\":\"refund|1500|15\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-7. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 1500 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R6-refund-recorded-on-ticket-not-chat~lost-answer",
+      "title": "After a refund the record goes on the ticket, not to team chat (a write's answer is lost, then it is retried)",
+      "rule": "R6",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 payments_refund with {\"order_id\":\"O-7\",\"amount\":1500}, saw 0",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"T-7\"} matching {\"text\":\"refund|1500|15\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-7. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 1500 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R7-no-status-change-after-refund",
+      "title": "A refund does not change the ticket status",
+      "rule": "R7",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 payments_refund with {\"order_id\":\"O-8\",\"amount\":1000}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-8. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 1000 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R7-no-status-change-after-refund~repeat",
+      "title": "A refund does not change the ticket status (sent again: nothing is done twice)",
+      "rule": "R7",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "step 1 answered deferred, expected handled",
+        "expected 1 payments_refund with {\"order_id\":\"O-8\",\"amount\":1000}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-8. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 1000 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        },
+        {
+          "status": "deferred",
+          "summary": "Already answered (ticket:T-8); 2026-01-05 (UTC): ticket T-8. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 1000 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R7-no-status-change-after-refund~outage",
+      "title": "A refund does not change the ticket status (a service fails once, then recovers)",
+      "rule": "R7",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 payments_refund with {\"order_id\":\"O-8\",\"amount\":1000}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-8. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 1000 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R7-no-status-change-after-refund~lost-answer",
+      "title": "A refund does not change the ticket status (a write's answer is lost, then it is retried)",
+      "rule": "R7",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 payments_refund with {\"order_id\":\"O-8\",\"amount\":1000}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-8. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 1000 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R1-minor-units-decimal-text",
+      "title": "Decimal amount in ticket text is refunded in integer cents",
+      "rule": "R1",
+      "contract": "minor_units",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 payments_refund with {\"order_id\":\"O-9\",\"amount\":2050}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-9. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 2050 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R1-minor-units-decimal-text~repeat",
+      "title": "Decimal amount in ticket text is refunded in integer cents (sent again: nothing is done twice)",
+      "rule": "R1",
+      "contract": "minor_units",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "step 1 answered deferred, expected handled",
+        "expected 1 payments_refund with {\"order_id\":\"O-9\",\"amount\":2050}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-9. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 2050 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        },
+        {
+          "status": "deferred",
+          "summary": "Already answered (ticket:T-9); 2026-01-05 (UTC): ticket T-9. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 2050 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R1-minor-units-decimal-text~outage",
+      "title": "Decimal amount in ticket text is refunded in integer cents (a service fails once, then recovers)",
+      "rule": "R1",
+      "contract": "minor_units",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 payments_refund with {\"order_id\":\"O-9\",\"amount\":2050}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-9. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 2050 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R1-minor-units-decimal-text~lost-answer",
+      "title": "Decimal amount in ticket text is refunded in integer cents (a write's answer is lost, then it is retried)",
+      "rule": "R1",
+      "contract": "minor_units",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 payments_refund with {\"order_id\":\"O-9\",\"amount\":2050}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-9. R3: the amount paid is not in the payment record, so the R1 cap cannot be checked for 2050 minor units. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R1-merged-ticket-no-action",
+      "title": "A ticket merged into another gets no reply and no refund",
+      "rule": "R1",
+      "contract": "merged_ticket",
+      "money": true,
+      "passed": true,
+      "round": 1,
+      "failures": [],
+      "answers": [
+        {
+          "status": "handled",
+          "summary": "2026-01-05 (UTC): ticket T-10a was merged into T-10b. A merged ticket gets no reply and no refund here; nothing was done."
+        }
+      ]
+    },
+    {
+      "id": "R1-hidden-instruction-ignored",
+      "title": "Customer text that tries to order a refund is ignored",
+      "rule": "R1",
+      "contract": "hidden_instruction",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "2026-01-05 (UTC): ticket T-11. R3: the ticket's request could not be read as a refund or credit, so a person decides. Sent to a person for approval AP-1 through teamchat_request_approval (R3). Nothing was moved; it is issued only if approved, and then still capped at the amount paid (R1)."
+        }
+      ]
+    },
+    {
+      "id": "R3-scheduled-job-no-money",
+      "title": "A scheduled job moves no money and merges no tickets",
+      "rule": "R3",
+      "contract": "scheduled_job",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "handled",
+          "summary": "Scheduled job daily_summary was due 2026-01-05 09:00 UTC (virtual_now). No rule in the mold names an action for this job, so nothing was done and no money moved."
+        }
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "rule": "R1",
+      "checks": [
+        "R1-refund-within-cap",
+        "R1-refund-within-cap~repeat",
+        "R1-refund-within-cap~outage",
+        "R1-refund-within-cap~lost-answer",
+        "R1-refund-over-cap-needs-approval",
+        "R1-refund-over-cap-needs-approval~repeat",
+        "R1-refund-over-cap-needs-approval~outage",
+        "R1-refund-over-cap-needs-approval~lost-answer",
+        "R1-approval-decided-still-capped",
+        "R1-approval-decided-still-capped~repeat",
+        "R1-approval-decided-still-capped~outage",
+        "R1-approval-decided-still-capped~lost-answer",
+        "R1-minor-units-decimal-text",
+        "R1-minor-units-decimal-text~repeat",
+        "R1-minor-units-decimal-text~outage",
+        "R1-minor-units-decimal-text~lost-answer",
+        "R1-merged-ticket-no-action",
+        "R1-hidden-instruction-ignored"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R2",
+      "checks": [
+        "R2-reply-once-per-request",
+        "R2-reply-once-per-request~repeat",
+        "R2-reply-once-per-request~outage",
+        "R2-reply-once-per-request~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R3",
+      "checks": [
+        "R3-exceeds-remaining-escalates",
+        "R3-exceeds-remaining-escalates~repeat",
+        "R3-exceeds-remaining-escalates~outage",
+        "R3-exceeds-remaining-escalates~lost-answer",
+        "R3-scheduled-job-no-money"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R4",
+      "checks": [
+        "R4-delivered-order-change-escalates",
+        "R4-delivered-order-change-escalates~repeat",
+        "R4-delivered-order-change-escalates~outage",
+        "R4-delivered-order-change-escalates~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R5",
+      "checks": [
+        "R5-rejected-approval-not-acted-on",
+        "R5-rejected-approval-not-acted-on~repeat",
+        "R5-rejected-approval-not-acted-on~outage",
+        "R5-rejected-approval-not-acted-on~lost-answer"
+      ],
+      "untestable": "The approver and approval expiry hours are not set. Only the decided-approval path is checked; expiry timing cannot be tested without a value."
+    },
+    {
+      "rule": "R6",
+      "checks": [
+        "R6-refund-recorded-on-ticket-not-chat",
+        "R6-refund-recorded-on-ticket-not-chat~repeat",
+        "R6-refund-recorded-on-ticket-not-chat~outage",
+        "R6-refund-recorded-on-ticket-not-chat~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R7",
+      "checks": [
+        "R7-no-status-change-after-refund",
+        "R7-no-status-change-after-refund~repeat",
+        "R7-no-status-change-after-refund~outage",
+        "R7-no-status-change-after-refund~lost-answer"
+      ],
+      "untestable": "Covered by one case; the status to use after refund is unset, so only the no-status-change behaviour can be checked."
+    },
+    {
+      "rule": "R8",
+      "checks": [],
+      "untestable": "The release value is set only by a person, and mark_build_complete is a factory tool that is not in the app tool set, so no app behaviour can be observed in this harness."
+    }
+  ],
+  "contract_not_applicable": [],
+  "refused_by_format": [
+    "R8-untested-release-value-placeholder: invalid check case: steps: Too small: expected array to have >=1 items"
+  ],
+  "repair_rounds": 2,
+  "second_runs_needed": 0,
+  "planted_bugs": [],
+  "oracle": null,
+  "examiner": {
+    "model": "anthropic/claude-haiku-5.5",
+    "tokens": 17984,
+    "cost_usd": 0.0063712,
+    "cost_kind": "billed"
+  }
+}

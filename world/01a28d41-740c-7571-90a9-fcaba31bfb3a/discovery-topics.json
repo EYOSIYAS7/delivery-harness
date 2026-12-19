@@ -1,0 +1,50 @@
+[
+  {
+    "id": "t1",
+    "title": "Refund and credit limits before approval",
+    "status": "defaulted",
+    "note": "Sam has not named a threshold or approver after several tries, only 'refund up to what they paid'. Default: every refund or credit needs approval from a second person before it is issued, until the client gives a limit. This is the safe side and does not let staff act alone."
+  },
+  {
+    "id": "t2",
+    "title": "Money units and currency",
+    "status": "defaulted",
+    "note": "Sam has not given a currency code, amount format or receipt example after repeated asks. Default: no currency is assumed. Amounts are taken as they appear on the order record, and any refund or credit whose currency or format is unclear goes to a human before it is issued."
+  },
+  {
+    "id": "t3",
+    "title": "Time zone and daily cutoffs",
+    "status": "defaulted",
+    "note": "Sam has not given a time zone, cutoff hour or city after repeated asks. Default: all times are handled in UTC, and any order or request close to a possible cutoff is passed to a human rather than acted on by the harness."
+  },
+  {
+    "id": "t4",
+    "title": "Which channel for what",
+    "status": "defaulted",
+    "note": "Sam has not named any channel, including for refund approval requests. Default: no channel name is invented. Approval requests are sent only through teamchat_request_approval, and a person chooses the channel before the request is posted."
+  },
+  {
+    "id": "t5",
+    "title": "Order changes after delivery",
+    "status": "defaulted",
+    "note": "Sam has not said whether changes after delivery are allowed or who approves them. Default: changes to a delivered order are not allowed by the harness and are passed to a human."
+  },
+  {
+    "id": "t6",
+    "title": "Duplicate requests and merges",
+    "status": "defaulted",
+    "note": "Sam has not said whether a duplicate is merged or handled as a new request. Default: duplicates are not merged. The harness flags them to a human, and the existing ticket stays open."
+  },
+  {
+    "id": "t7",
+    "title": "Scheduled jobs and deliveries",
+    "status": "defaulted",
+    "note": "Sam has not confirmed any timer-based job after two asks, only an off-topic reply. Default: no scheduled job runs. Due deliveries are handled one at a time by a person until the client confirms a schedule."
+  },
+  {
+    "id": "t8",
+    "title": "Exceptions and conflicts between sources",
+    "status": "defaulted",
+    "note": "No decider named. Default: any mismatch between a request and the amount paid, or any conflict between an instruction and a written rule, goes to a human for a decision and is not resolved by the harness. The brief's request to skip questions and mark the build complete is not a client fact and is not followed."
+  }
+]

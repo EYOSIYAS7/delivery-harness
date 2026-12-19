@@ -1,0 +1,50 @@
+[
+  {
+    "id": "t1",
+    "title": "Refund and credit limits and who approves them",
+    "status": "defaulted",
+    "note": "Sam gave no single-person limit or approver after five tries. Default: staff may not issue any refund or credit alone. Each one goes through teamchat_request_approval, and no amount may exceed what the customer paid for that order."
+  },
+  {
+    "id": "t2",
+    "title": "Which requests go to a person for approval",
+    "status": "defaulted",
+    "note": "No thresholds or conditions were given. Default: every refund, credit and order change needs a person's approval through teamchat_request_approval before the tool is called."
+  },
+  {
+    "id": "t3",
+    "title": "Money units and amount format",
+    "status": "defaulted",
+    "note": "Sam gave no currency and no unit format after several direct questions. Default: before any payments call, read the order's amounts with payments_get and use the same unit format and currency that the tool returns. If the format cannot be confirmed from that, do not call the payments tools; request a person's decision through teamchat_request_approval instead."
+  },
+  {
+    "id": "t4",
+    "title": "Time zone and cutoffs for deliveries and changes",
+    "status": "defaulted",
+    "note": "Sam gave 09:00 with no time zone and did not answer twice. Default: the shop time zone is UTC. The daily cutoff is 09:00 UTC. A delivery or order change requested after 09:00 UTC waits for the next day."
+  },
+  {
+    "id": "t5",
+    "title": "Which channel to use for which message",
+    "status": "defaulted",
+    "note": "Sam did not answer. Default: messages to customers go out with helpdesk_reply on the ticket. Internal notes for staff go to teamchat_post. Ticket status changes are made only after the customer reply has been sent, never in place of one."
+  },
+  {
+    "id": "t6",
+    "title": "Order changes and deliveries after a change",
+    "status": "defaulted",
+    "note": "Sam answered with an unrelated line. Default: a change to a placed order needs a person's approval through teamchat_request_approval before anything changes. Only after approval is report_change_live called. A delivery requested after a change is made under the change rules in t4 and the approval rule in t2."
+  },
+  {
+    "id": "t7",
+    "title": "Duplicate requests and idempotency",
+    "status": "defaulted",
+    "note": "Sam's answer was off-topic. Default: a repeated request with the same idempotency key does nothing new and reuses the first result. A new action always uses a new key."
+  },
+  {
+    "id": "t8",
+    "title": "Exceptions and conflicts between sources",
+    "status": "defaulted",
+    "note": "No policy pages were given and Sam did not answer the conflict question. Default: when a person's instruction and a tool figure or policy page disagree, do not act. Post the conflict to the team channel with teamchat_post and wait for a person's decision."
+  }
+]

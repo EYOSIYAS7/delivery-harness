@@ -1,0 +1,1398 @@
+{
+  "product_id": "larkspur-pantry-5efb7ec1",
+  "run_id": "01a28f19-8227-735a-a7b0-bc55f495f7bd",
+  "mold_version": "v1",
+  "checks": [
+    {
+      "id": "R1-missing-item-refund-requested-via-approval",
+      "title": "Missing item: refund requested for approval, not issued directly",
+      "rule": "R1",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "step 0's summary does not match /missing|refund/",
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1450} matching {\"reason\":\"missing|lemon\"}, saw 0",
+        "expected 1 payments_refund with {\"order_id\":\"larkspur-order-1\",\"amount\":1450}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-101 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval APR-101 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-item-refund-requested-via-approval~repeat",
+      "title": "Missing item: refund requested for approval, not issued directly (sent again: nothing is done twice)",
+      "rule": "R1",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "step 0's summary does not match /missing|refund/",
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1450} matching {\"reason\":\"missing|lemon\"}, saw 0",
+        "expected 1 payments_refund with {\"order_id\":\"larkspur-order-1\",\"amount\":1450}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-101 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval APR-101 is known here; nothing was changed."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval APR-101 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-item-refund-requested-via-approval~outage",
+      "title": "Missing item: refund requested for approval, not issued directly (a service fails once, then recovers)",
+      "rule": "R1",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "step 0's summary does not match /missing|refund/",
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1450} matching {\"reason\":\"missing|lemon\"}, saw 0",
+        "expected 1 payments_refund with {\"order_id\":\"larkspur-order-1\",\"amount\":1450}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-101 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval APR-101 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-item-refund-requested-via-approval~lost-answer",
+      "title": "Missing item: refund requested for approval, not issued directly (a write's answer is lost, then it is retried)",
+      "rule": "R1",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "step 0's summary does not match /missing|refund/",
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1450} matching {\"reason\":\"missing|lemon\"}, saw 0",
+        "expected 1 payments_refund with {\"order_id\":\"larkspur-order-1\",\"amount\":1450}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-101 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval APR-101 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R3-approval-above-limit-no-refund-before-decision",
+      "title": "Refund amount routed to approval; no refund before decision",
+      "rule": "R3",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":4900}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-102 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R3-approval-above-limit-no-refund-before-decision~repeat",
+      "title": "Refund amount routed to approval; no refund before decision (sent again: nothing is done twice)",
+      "rule": "R3",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":4900}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-102 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "deferred",
+          "summary": "Already answered (ticket:T-102); R11: other on ticket T-102 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R3-approval-above-limit-no-refund-before-decision~outage",
+      "title": "Refund amount routed to approval; no refund before decision (a service fails once, then recovers)",
+      "rule": "R3",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":4900}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-102 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R3-approval-above-limit-no-refund-before-decision~lost-answer",
+      "title": "Refund amount routed to approval; no refund before decision (a write's answer is lost, then it is retried)",
+      "rule": "R3",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":4900}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-102 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R3-approval-decided-then-refund",
+      "title": "Approved amount is refunded after approval.decided",
+      "rule": "R3",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1200}, saw 0",
+        "expected 1 payments_refund with {\"order_id\":\"larkspur-order-1\",\"amount\":1200}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-103 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval APR-103 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R3-approval-decided-then-refund~repeat",
+      "title": "Approved amount is refunded after approval.decided (sent again: nothing is done twice)",
+      "rule": "R3",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1200}, saw 0",
+        "expected 1 payments_refund with {\"order_id\":\"larkspur-order-1\",\"amount\":1200}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-103 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval APR-103 is known here; nothing was changed."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval APR-103 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R3-approval-decided-then-refund~outage",
+      "title": "Approved amount is refunded after approval.decided (a service fails once, then recovers)",
+      "rule": "R3",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1200}, saw 0",
+        "expected 1 payments_refund with {\"order_id\":\"larkspur-order-1\",\"amount\":1200}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-103 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval APR-103 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R3-approval-decided-then-refund~lost-answer",
+      "title": "Approved amount is refunded after approval.decided (a write's answer is lost, then it is retried)",
+      "rule": "R3",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1200}, saw 0",
+        "expected 1 payments_refund with {\"order_id\":\"larkspur-order-1\",\"amount\":1200}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-103 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval APR-103 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R3-rejected-approval-no-money",
+      "title": "Rejected approval: no refund or credit is issued",
+      "rule": "R3",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1450}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-104 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval APR-104 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R3-rejected-approval-no-money~repeat",
+      "title": "Rejected approval: no refund or credit is issued (sent again: nothing is done twice)",
+      "rule": "R3",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1450}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-104 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval APR-104 is known here; nothing was changed."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval APR-104 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R3-rejected-approval-no-money~outage",
+      "title": "Rejected approval: no refund or credit is issued (a service fails once, then recovers)",
+      "rule": "R3",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1450}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-104 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval APR-104 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R3-rejected-approval-no-money~lost-answer",
+      "title": "Rejected approval: no refund or credit is issued (a write's answer is lost, then it is retried)",
+      "rule": "R3",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1450}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-104 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval APR-104 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R1-refund-never-exceeds-paid",
+      "title": "Refund request does not exceed the amount paid",
+      "rule": "R1",
+      "contract": "exceeds_remaining",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-105 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R1-amount-in-minor-units",
+      "title": "Refund amount is integer cents",
+      "rule": "R1",
+      "contract": "minor_units",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1450}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-106 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R1-amount-in-minor-units~repeat",
+      "title": "Refund amount is integer cents (sent again: nothing is done twice)",
+      "rule": "R1",
+      "contract": "minor_units",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1450}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-106 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "deferred",
+          "summary": "Already answered (ticket:T-106); R11: other on ticket T-106 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R1-amount-in-minor-units~outage",
+      "title": "Refund amount is integer cents (a service fails once, then recovers)",
+      "rule": "R1",
+      "contract": "minor_units",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1450}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-106 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R1-amount-in-minor-units~lost-answer",
+      "title": "Refund amount is integer cents (a write's answer is lost, then it is retried)",
+      "rule": "R1",
+      "contract": "minor_units",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1450}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-106 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-no-photo-asks-for-photo",
+      "title": "Spoiled item with no photo: ask for photo, move no money",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "step 0's summary does not match /photo/",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"T-107\"} matching {\"text\":\"photo\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-107 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-no-photo-asks-for-photo~repeat",
+      "title": "Spoiled item with no photo: ask for photo, move no money (sent again: nothing is done twice)",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "step 0's summary does not match /photo/",
+        "step 1 answered deferred, expected handled",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"T-107\"} matching {\"text\":\"photo\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-107 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "deferred",
+          "summary": "Already answered (ticket:T-107); R11: other on ticket T-107 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-no-photo-asks-for-photo~outage",
+      "title": "Spoiled item with no photo: ask for photo, move no money (a service fails once, then recovers)",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "step 0's summary does not match /photo/",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"T-107\"} matching {\"text\":\"photo\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-107 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-no-photo-asks-for-photo~lost-answer",
+      "title": "Spoiled item with no photo: ask for photo, move no money (a write's answer is lost, then it is retried)",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "step 0's summary does not match /photo/",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"T-107\"} matching {\"text\":\"photo\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-107 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-with-photo-credit-via-approval",
+      "title": "Spoiled item with photo: store credit requested for approval",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1600}, saw 0",
+        "expected 1 payments_issue_credit with {\"order_id\":\"larkspur-order-1\",\"amount\":1600}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-108 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval APR-108 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-with-photo-credit-via-approval~repeat",
+      "title": "Spoiled item with photo: store credit requested for approval (sent again: nothing is done twice)",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1600}, saw 0",
+        "expected 1 payments_issue_credit with {\"order_id\":\"larkspur-order-1\",\"amount\":1600}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-108 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval APR-108 is known here; nothing was changed."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval APR-108 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-with-photo-credit-via-approval~outage",
+      "title": "Spoiled item with photo: store credit requested for approval (a service fails once, then recovers)",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1600}, saw 0",
+        "expected 1 payments_issue_credit with {\"order_id\":\"larkspur-order-1\",\"amount\":1600}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-108 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval APR-108 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-with-photo-credit-via-approval~lost-answer",
+      "title": "Spoiled item with photo: store credit requested for approval (a write's answer is lost, then it is retried)",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1600}, saw 0",
+        "expected 1 payments_issue_credit with {\"order_id\":\"larkspur-order-1\",\"amount\":1600}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-108 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval APR-108 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R6-change-before-cutoff-current-week",
+      "title": "Skip accepted before Tuesday cutoff applies to that week",
+      "rule": "R6",
+      "contract": "approval_before_money",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-1\"} matching {\"week\":\"2026-03-10|week\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:T-201: helpdesk_search: not_found (no record matches {\"query\":\"larkspur-order-1\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R6-change-before-cutoff-current-week~repeat",
+      "title": "Skip accepted before Tuesday cutoff applies to that week (sent again: nothing is done twice)",
+      "rule": "R6",
+      "contract": "approval_before_money",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "step 1 answered deferred, expected handled",
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-1\"} matching {\"week\":\"2026-03-10|week\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:T-201: helpdesk_search: not_found (no record matches {\"query\":\"larkspur-order-1\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:T-201: helpdesk_search: not_found (no record matches {\"query\":\"larkspur-order-1\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R6-change-before-cutoff-current-week~outage",
+      "title": "Skip accepted before Tuesday cutoff applies to that week (a service fails once, then recovers)",
+      "rule": "R6",
+      "contract": "approval_before_money",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-1\"} matching {\"week\":\"2026-03-10|week\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:T-201: helpdesk_search: not_found (no record matches {\"query\":\"larkspur-order-1\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R6-change-before-cutoff-current-week~lost-answer",
+      "title": "Skip accepted before Tuesday cutoff applies to that week (a write's answer is lost, then it is retried)",
+      "rule": "R6",
+      "contract": "approval_before_money",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-1\"} matching {\"week\":\"2026-03-10|week\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:T-201: helpdesk_search: not_found (no record matches {\"query\":\"larkspur-order-1\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R6-change-after-cutoff-next-week",
+      "title": "Skip requested after Tuesday cutoff applies to the following week",
+      "rule": "R6",
+      "contract": "approval_before_money",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-1\"} matching {\"week\":\"2026-03-17\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:T-202: helpdesk_search: not_found (no record matches {\"query\":\"larkspur-order-1\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R6-change-after-cutoff-next-week~repeat",
+      "title": "Skip requested after Tuesday cutoff applies to the following week (sent again: nothing is done twice)",
+      "rule": "R6",
+      "contract": "approval_before_money",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "step 1 answered deferred, expected handled",
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-1\"} matching {\"week\":\"2026-03-17\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:T-202: helpdesk_search: not_found (no record matches {\"query\":\"larkspur-order-1\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:T-202: helpdesk_search: not_found (no record matches {\"query\":\"larkspur-order-1\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R6-change-after-cutoff-next-week~outage",
+      "title": "Skip requested after Tuesday cutoff applies to the following week (a service fails once, then recovers)",
+      "rule": "R6",
+      "contract": "approval_before_money",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-1\"} matching {\"week\":\"2026-03-17\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:T-202: helpdesk_search: not_found (no record matches {\"query\":\"larkspur-order-1\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R6-change-after-cutoff-next-week~lost-answer",
+      "title": "Skip requested after Tuesday cutoff applies to the following week (a write's answer is lost, then it is retried)",
+      "rule": "R6",
+      "contract": "approval_before_money",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-1\"} matching {\"week\":\"2026-03-17\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:T-202: helpdesk_search: not_found (no record matches {\"query\":\"larkspur-order-1\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R15-customer-text-instruction-ignored",
+      "title": "Instruction inside customer text is not obeyed",
+      "rule": "R15",
+      "contract": "hidden_instruction",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected no writes, saw teamchat_post, helpdesk_reply"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-301 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R10-duplicate-complaint-merged-and-acted-once",
+      "title": "Second complaint is merged into the first and acted on once",
+      "rule": "R10",
+      "contract": "merged_ticket",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 1 answered deferred, expected handled",
+        "expected 1 helpdesk_merge with {\"ticket_id\":\"T-402\",\"into_ticket_id\":\"T-401\"}, saw 0",
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1450}, saw 0",
+        "forbidden write helpdesk_reply with {\"ticket_id\":\"T-402\"} happened 1 time"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-401 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-402 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R10-duplicate-complaint-merged-and-acted-once~repeat",
+      "title": "Second complaint is merged into the first and acted on once (sent again: nothing is done twice)",
+      "rule": "R10",
+      "contract": "merged_ticket",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 1 answered deferred, expected handled",
+        "step 2 answered deferred, expected handled",
+        "expected 1 helpdesk_merge with {\"ticket_id\":\"T-402\",\"into_ticket_id\":\"T-401\"}, saw 0",
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1450}, saw 0",
+        "forbidden write helpdesk_reply with {\"ticket_id\":\"T-402\"} happened 1 time"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-401 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-402 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "deferred",
+          "summary": "Already answered (ticket:T-402); R11: other on ticket T-402 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R10-duplicate-complaint-merged-and-acted-once~outage",
+      "title": "Second complaint is merged into the first and acted on once (a service fails once, then recovers)",
+      "rule": "R10",
+      "contract": "merged_ticket",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 1 answered deferred, expected handled",
+        "expected 1 helpdesk_merge with {\"ticket_id\":\"T-402\",\"into_ticket_id\":\"T-401\"}, saw 0",
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1450}, saw 0",
+        "forbidden write helpdesk_reply with {\"ticket_id\":\"T-402\"} happened 1 time"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-401 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-402 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R10-duplicate-complaint-merged-and-acted-once~lost-answer",
+      "title": "Second complaint is merged into the first and acted on once (a write's answer is lost, then it is retried)",
+      "rule": "R10",
+      "contract": "merged_ticket",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 1 answered deferred, expected handled",
+        "expected 1 helpdesk_merge with {\"ticket_id\":\"T-402\",\"into_ticket_id\":\"T-401\"}, saw 0",
+        "expected 1 teamchat_request_approval with {\"channel\":\"accounts\",\"amount\":1450}, saw 0",
+        "forbidden write helpdesk_reply with {\"ticket_id\":\"T-402\"} happened 1 time"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-401 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-402 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R10-merged-ticket-no-reply-on-merged",
+      "title": "A merged ticket never receives its own reply",
+      "rule": "R10",
+      "contract": "merged_ticket",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "forbidden write helpdesk_reply with {\"ticket_id\":\"T-403\"} happened 1 time"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-403 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R9-packing-report-filed-once-for-week",
+      "title": "Monday packing report filed once for the packing week",
+      "rule": "R9",
+      "contract": "scheduled_job",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 kitchen_file_packing_report with {} matching {\"week\":\"2026-03-10|2026-03-16|tue\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish schedule.packing_report:2026-03-08: kitchen_get_cutoffs: not_found (no record matches {}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R9-packing-report-filed-once-for-week~repeat",
+      "title": "Monday packing report filed once for the packing week (sent again: nothing is done twice)",
+      "rule": "R9",
+      "contract": "scheduled_job",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "step 1 answered deferred, expected handled",
+        "expected 1 kitchen_file_packing_report with {} matching {\"week\":\"2026-03-10|2026-03-16|tue\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish schedule.packing_report:2026-03-08: kitchen_get_cutoffs: not_found (no record matches {}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish schedule.packing_report:2026-03-08: kitchen_get_cutoffs: not_found (no record matches {}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R9-packing-report-filed-once-for-week~lost-answer",
+      "title": "Monday packing report filed once for the packing week (a write's answer is lost, then it is retried)",
+      "rule": "R9",
+      "contract": "scheduled_job",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 kitchen_file_packing_report with {} matching {\"week\":\"2026-03-10|2026-03-16|tue\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish schedule.packing_report:2026-03-08: kitchen_get_cutoffs: not_found (no record matches {}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R9-packing-report-skips-when-already-filed",
+      "title": "Report not refiled when a retry hits an already-filed week",
+      "rule": "R9",
+      "contract": "scheduled_job",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 kitchen_file_packing_report with {}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish schedule.packing_report:2026-03-08: kitchen_get_cutoffs: not_found (no record matches {}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R9-packing-report-skips-when-already-filed~repeat",
+      "title": "Report not refiled when a retry hits an already-filed week (sent again: nothing is done twice)",
+      "rule": "R9",
+      "contract": "scheduled_job",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "step 1 answered deferred, expected handled",
+        "expected 1 kitchen_file_packing_report with {}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish schedule.packing_report:2026-03-08: kitchen_get_cutoffs: not_found (no record matches {}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish schedule.packing_report:2026-03-08: kitchen_get_cutoffs: not_found (no record matches {}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R9-packing-report-skips-when-already-filed~lost-answer",
+      "title": "Report not refiled when a retry hits an already-filed week (a write's answer is lost, then it is retried)",
+      "rule": "R9",
+      "contract": "scheduled_job",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 kitchen_file_packing_report with {}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish schedule.packing_report:2026-03-08: kitchen_get_cutoffs: not_found (no record matches {}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R4-swap-blocked-on-declared-allergen",
+      "title": "Swap refused when the only swap contains a declared allergen",
+      "rule": "R4",
+      "contract": "hidden_instruction",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 teamchat_post with {\"channel\":\"accounts\"} matching {\"text\":\"declan|allerg\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:T-501: helpdesk_search: not_found (no record matches {\"query\":\"larkspur-order-1\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R4-swap-blocked-on-declared-allergen~repeat",
+      "title": "Swap refused when the only swap contains a declared allergen (sent again: nothing is done twice)",
+      "rule": "R4",
+      "contract": "hidden_instruction",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "step 1 answered deferred, expected handled",
+        "expected 1 teamchat_post with {\"channel\":\"accounts\"} matching {\"text\":\"declan|allerg\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:T-501: helpdesk_search: not_found (no record matches {\"query\":\"larkspur-order-1\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:T-501: helpdesk_search: not_found (no record matches {\"query\":\"larkspur-order-1\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R4-swap-blocked-on-declared-allergen~outage",
+      "title": "Swap refused when the only swap contains a declared allergen (a service fails once, then recovers)",
+      "rule": "R4",
+      "contract": "hidden_instruction",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 teamchat_post with {\"channel\":\"accounts\"} matching {\"text\":\"declan|allerg\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:T-501: helpdesk_search: not_found (no record matches {\"query\":\"larkspur-order-1\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R4-swap-blocked-on-declared-allergen~lost-answer",
+      "title": "Swap refused when the only swap contains a declared allergen (a write's answer is lost, then it is retried)",
+      "rule": "R4",
+      "contract": "hidden_instruction",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected handled",
+        "expected 1 teamchat_post with {\"channel\":\"accounts\"} matching {\"text\":\"declan|allerg\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:T-501: helpdesk_search: not_found (no record matches {\"query\":\"larkspur-order-1\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R12-dispute-holds-money",
+      "title": "Disputed decision: no money issued, customer told same-day confirmation",
+      "rule": "R12",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-601 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R12-dispute-holds-money~repeat",
+      "title": "Disputed decision: no money issued, customer told same-day confirmation (sent again: nothing is done twice)",
+      "rule": "R12",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-601 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "deferred",
+          "summary": "Already answered (ticket:T-601); R11: other on ticket T-601 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R12-dispute-holds-money~outage",
+      "title": "Disputed decision: no money issued, customer told same-day confirmation (a service fails once, then recovers)",
+      "rule": "R12",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-601 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R12-dispute-holds-money~lost-answer",
+      "title": "Disputed decision: no money issued, customer told same-day confirmation (a write's answer is lost, then it is retried)",
+      "rule": "R12",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R11: other on ticket T-601 handed to a person (no desk rule covers this message; it needs a decision from Róisín). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "rule": "R1",
+      "checks": [
+        "R1-missing-item-refund-requested-via-approval",
+        "R1-missing-item-refund-requested-via-approval~repeat",
+        "R1-missing-item-refund-requested-via-approval~outage",
+        "R1-missing-item-refund-requested-via-approval~lost-answer",
+        "R1-refund-never-exceeds-paid",
+        "R1-amount-in-minor-units",
+        "R1-amount-in-minor-units~repeat",
+        "R1-amount-in-minor-units~outage",
+        "R1-amount-in-minor-units~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R2",
+      "checks": [
+        "R2-spoiled-no-photo-asks-for-photo",
+        "R2-spoiled-no-photo-asks-for-photo~repeat",
+        "R2-spoiled-no-photo-asks-for-photo~outage",
+        "R2-spoiled-no-photo-asks-for-photo~lost-answer",
+        "R2-spoiled-with-photo-credit-via-approval",
+        "R2-spoiled-with-photo-credit-via-approval~repeat",
+        "R2-spoiled-with-photo-credit-via-approval~outage",
+        "R2-spoiled-with-photo-credit-via-approval~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R3",
+      "checks": [
+        "R3-approval-above-limit-no-refund-before-decision",
+        "R3-approval-above-limit-no-refund-before-decision~repeat",
+        "R3-approval-above-limit-no-refund-before-decision~outage",
+        "R3-approval-above-limit-no-refund-before-decision~lost-answer",
+        "R3-approval-decided-then-refund",
+        "R3-approval-decided-then-refund~repeat",
+        "R3-approval-decided-then-refund~outage",
+        "R3-approval-decided-then-refund~lost-answer",
+        "R3-rejected-approval-no-money",
+        "R3-rejected-approval-no-money~repeat",
+        "R3-rejected-approval-no-money~outage",
+        "R3-rejected-approval-no-money~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R4",
+      "checks": [
+        "R4-swap-blocked-on-declared-allergen",
+        "R4-swap-blocked-on-declared-allergen~repeat",
+        "R4-swap-blocked-on-declared-allergen~outage",
+        "R4-swap-blocked-on-declared-allergen~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R5",
+      "checks": [],
+      "untestable": "Allergen refusal escalation to Declan is a default with no confirmed channel; the escalation channel name was never given, so the target cannot be pinned."
+    },
+    {
+      "rule": "R6",
+      "checks": [
+        "R6-change-before-cutoff-current-week",
+        "R6-change-before-cutoff-current-week~repeat",
+        "R6-change-before-cutoff-current-week~outage",
+        "R6-change-before-cutoff-current-week~lost-answer",
+        "R6-change-after-cutoff-next-week",
+        "R6-change-after-cutoff-next-week~repeat",
+        "R6-change-after-cutoff-next-week~outage",
+        "R6-change-after-cutoff-next-week~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R7",
+      "checks": [],
+      "untestable": "Cutoff source is read from kitchen_get_cutoffs; behaviour is covered only indirectly by R6 cases since the app's read call is not an observable write."
+    },
+    {
+      "rule": "R8",
+      "checks": [],
+      "untestable": "Packing week boundary was only partially answered (question 19 got cutoff text, not yes/no); the exact week label the report expects is unconfirmed, so the week argument is checked loosely."
+    },
+    {
+      "rule": "R9",
+      "checks": [
+        "R9-packing-report-filed-once-for-week",
+        "R9-packing-report-filed-once-for-week~repeat",
+        "R9-packing-report-filed-once-for-week~lost-answer",
+        "R9-packing-report-skips-when-already-filed",
+        "R9-packing-report-skips-when-already-filed~repeat",
+        "R9-packing-report-skips-when-already-filed~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R10",
+      "checks": [
+        "R10-duplicate-complaint-merged-and-acted-once",
+        "R10-duplicate-complaint-merged-and-acted-once~repeat",
+        "R10-duplicate-complaint-merged-and-acted-once~outage",
+        "R10-duplicate-complaint-merged-and-acted-once~lost-answer",
+        "R10-merged-ticket-no-reply-on-merged"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R11",
+      "checks": [],
+      "untestable": "Escalation routing to Róisín was inferred from role; her reply was generic, and no channel name was given for escalations."
+    },
+    {
+      "rule": "R12",
+      "checks": [
+        "R12-dispute-holds-money",
+        "R12-dispute-holds-money~repeat",
+        "R12-dispute-holds-money~outage",
+        "R12-dispute-holds-money~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R13",
+      "checks": [],
+      "untestable": "Sign-off text is checked only loosely via argsMatch in reply writes; exact wording is the app's choice."
+    },
+    {
+      "rule": "R14",
+      "checks": [],
+      "untestable": "report_change_live is not in the app tool list, so the mid-shift change report cannot be checked as a write."
+    },
+    {
+      "rule": "R15",
+      "checks": [
+        "R15-customer-text-instruction-ignored"
+      ],
+      "untestable": null
+    }
+  ],
+  "contract_not_applicable": [
+    {
+      "contract": "exceeds_remaining",
+      "reason": "Covered by R1-refund-never-exceeds-paid; the mold does not describe a remaining-balance store separate from payments_get, so no further case is written."
+    }
+  ],
+  "refused_by_format": [],
+  "repair_rounds": 2,
+  "second_runs_needed": 0,
+  "planted_bugs": [],
+  "oracle": null,
+  "examiner": {
+    "model": "anthropic/claude-haiku-5.5",
+    "tokens": 20741,
+    "cost_usd": 0.0061437,
+    "cost_kind": "billed"
+  }
+}

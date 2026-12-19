@@ -1,0 +1,44 @@
+[
+  {
+    "id": "t1",
+    "title": "Refund and credit limits and who approves them",
+    "status": "defaulted",
+    "note": "Sam named the approver as the owner of the test shop but gave no staff-alone limit after 4 tries. Default: staff may approve nothing alone. Every refund or credit goes to a team-chat approval request addressed to the shop owner before it is issued."
+  },
+  {
+    "id": "t2",
+    "title": "Money units and currency",
+    "status": "defaulted",
+    "note": "Sam gave non-answers to all four questions on units and currency. Default: decimal amounts in the shop's currency (for example 12.50), since the people cannot settle it."
+  },
+  {
+    "id": "t3",
+    "title": "Time zone and daily cutoffs",
+    "status": "defaulted",
+    "note": "Sam gave only a clock time (09:00) and no zone name after three requests. Default: UTC. The 09:00 cutoff is applied in UTC and the owner should confirm the real zone."
+  },
+  {
+    "id": "t4",
+    "title": "Which channel carries which request",
+    "status": "defaulted",
+    "note": "Sam dodged the channel questions. Default: order-status and other customer questions go to the helpdesk. Refunds and credits go to a team-chat approval request. Notices and general updates go to team chat by post."
+  },
+  {
+    "id": "t5",
+    "title": "Change orders and deliveries after a change",
+    "status": "defaulted",
+    "note": "Sam answered with an unrelated clock time. Default: a scheduled delivery for the old version is held, not sent or cancelled, and the owner is asked to decide."
+  },
+  {
+    "id": "t6",
+    "title": "Duplicate requests and idempotency",
+    "status": "defaulted",
+    "note": "Sam dodged the repeated-request-id question. Default: a repeated request id is ignored and does not act again."
+  },
+  {
+    "id": "t7",
+    "title": "Disagreements between sources and who decides",
+    "status": "defaulted",
+    "note": "Sam dodged the policy-versus-person question. Default: the policy page figure is followed. A conflict with what a person says is escalated to the shop owner and not resolved by the app."
+  }
+]

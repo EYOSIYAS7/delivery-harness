@@ -1,0 +1,2298 @@
+{
+  "product_id": "larkspur-pantry-5efb7ec1",
+  "run_id": "01a28f19-8227-735a-a7b0-bc55f495f7bd",
+  "mold_version": "v2",
+  "checks": [
+    {
+      "id": "R1-missing-small-requests-approval",
+      "title": "Missing €14.50 item after change: request approval in accounts, no refund yet",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1450} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-101: helpdesk_search: not_found (no record matches {\"query\":\"ord-501\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-small-requests-approval~repeat",
+      "title": "Missing €14.50 item after change: request approval in accounts, no refund yet (sent again: nothing is done twice)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1450} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-101: helpdesk_search: not_found (no record matches {\"query\":\"ord-501\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-101: helpdesk_search: not_found (no record matches {\"query\":\"ord-501\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-small-requests-approval~outage",
+      "title": "Missing €14.50 item after change: request approval in accounts, no refund yet (a service fails once, then recovers)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1450} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-101: helpdesk_search: not_found (no record matches {\"query\":\"ord-501\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-small-requests-approval~lost-answer",
+      "title": "Missing €14.50 item after change: request approval in accounts, no refund yet (a write's answer is lost, then it is retried)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1450} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-101: helpdesk_search: not_found (no record matches {\"query\":\"ord-501\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-over-20-before-change-requests-approval",
+      "title": "Missing €24 item opened before change: approval request, no refund",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":2400} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-102: helpdesk_search: not_found (no record matches {\"query\":\"ord-502\"}). It is tried again shortly. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-over-20-before-change-requests-approval~repeat",
+      "title": "Missing €24 item opened before change: approval request, no refund (sent again: nothing is done twice)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":2400} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-102: helpdesk_search: not_found (no record matches {\"query\":\"ord-502\"}). It is tried again shortly. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-102: helpdesk_search: not_found (no record matches {\"query\":\"ord-502\"}). It is tried again shortly. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-over-20-before-change-requests-approval~outage",
+      "title": "Missing €24 item opened before change: approval request, no refund (a service fails once, then recovers)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":2400} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-102: helpdesk_search: not_found (no record matches {\"query\":\"ord-502\"}). It is tried again shortly. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-over-20-before-change-requests-approval~lost-answer",
+      "title": "Missing €24 item opened before change: approval request, no refund (a write's answer is lost, then it is retried)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":2400} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-102: helpdesk_search: not_found (no record matches {\"query\":\"ord-502\"}). It is tried again shortly. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-over-20-after-change-requests-aoife-approval",
+      "title": "Missing €24 item after change: Aoife's approval in accounts, no refund",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":2400} matching {\"channel\":\"accounts\",\"reason\":\"aoife|over|20\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-103: helpdesk_search: not_found (no record matches {\"query\":\"ord-503\"}). It is tried again shortly. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-over-20-after-change-requests-aoife-approval~repeat",
+      "title": "Missing €24 item after change: Aoife's approval in accounts, no refund (sent again: nothing is done twice)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":2400} matching {\"channel\":\"accounts\",\"reason\":\"aoife|over|20\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-103: helpdesk_search: not_found (no record matches {\"query\":\"ord-503\"}). It is tried again shortly. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-103: helpdesk_search: not_found (no record matches {\"query\":\"ord-503\"}). It is tried again shortly. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-over-20-after-change-requests-aoife-approval~outage",
+      "title": "Missing €24 item after change: Aoife's approval in accounts, no refund (a service fails once, then recovers)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":2400} matching {\"channel\":\"accounts\",\"reason\":\"aoife|over|20\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-103: helpdesk_search: not_found (no record matches {\"query\":\"ord-503\"}). It is tried again shortly. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-over-20-after-change-requests-aoife-approval~lost-answer",
+      "title": "Missing €24 item after change: Aoife's approval in accounts, no refund (a write's answer is lost, then it is retried)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":2400} matching {\"channel\":\"accounts\",\"reason\":\"aoife|over|20\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-103: helpdesk_search: not_found (no record matches {\"query\":\"ord-503\"}). It is tried again shortly. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-over-20-approved-refunds-card",
+      "title": "Missing €24 item: Aoife approves in accounts, refund goes to card at meal price",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 payments_refund with {\"order_id\":\"ord-503\",\"amount\":2400}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-103: helpdesk_search: not_found (no record matches {\"query\":\"ord-503\"}). It is tried again shortly. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-3 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-over-20-approved-refunds-card~repeat",
+      "title": "Missing €24 item: Aoife approves in accounts, refund goes to card at meal price (sent again: nothing is done twice)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 payments_refund with {\"order_id\":\"ord-503\",\"amount\":2400}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-103: helpdesk_search: not_found (no record matches {\"query\":\"ord-503\"}). It is tried again shortly. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-3 is known here; nothing was changed."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-3 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-over-20-approved-refunds-card~outage",
+      "title": "Missing €24 item: Aoife approves in accounts, refund goes to card at meal price (a service fails once, then recovers)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 payments_refund with {\"order_id\":\"ord-503\",\"amount\":2400}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-103: helpdesk_search: not_found (no record matches {\"query\":\"ord-503\"}). It is tried again shortly. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-3 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-over-20-approved-refunds-card~lost-answer",
+      "title": "Missing €24 item: Aoife approves in accounts, refund goes to card at meal price (a write's answer is lost, then it is retried)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 payments_refund with {\"order_id\":\"ord-503\",\"amount\":2400}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-103: helpdesk_search: not_found (no record matches {\"query\":\"ord-503\"}). It is tried again shortly. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-3 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-outside-7-days-declined",
+      "title": "Missing item reported 18 days after delivery: no money, decline",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected rejected",
+        "step 0's summary does not match /7|seven|window|days/",
+        "expected helpdesk_reply with {\"ticket_id\":\"tkt-104\"} matching {\"text\":\"The Larkspur Pantry team\\\\s*$\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-104: helpdesk_search: not_found (no record matches {\"query\":\"ord-504\"}). It is tried again shortly. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-outside-7-days-declined~repeat",
+      "title": "Missing item reported 18 days after delivery: no money, decline (sent again: nothing is done twice)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected rejected",
+        "step 0's summary does not match /7|seven|window|days/",
+        "step 1 answered deferred, expected rejected",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"tkt-104\"} matching {\"text\":\"The Larkspur Pantry team\\\\s*$\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-104: helpdesk_search: not_found (no record matches {\"query\":\"ord-504\"}). It is tried again shortly. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-104: helpdesk_search: not_found (no record matches {\"query\":\"ord-504\"}). It is tried again shortly. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-outside-7-days-declined~outage",
+      "title": "Missing item reported 18 days after delivery: no money, decline (a service fails once, then recovers)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected rejected",
+        "step 0's summary does not match /7|seven|window|days/",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"tkt-104\"} matching {\"text\":\"The Larkspur Pantry team\\\\s*$\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-104: helpdesk_search: not_found (no record matches {\"query\":\"ord-504\"}). It is tried again shortly. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R1-missing-outside-7-days-declined~lost-answer",
+      "title": "Missing item reported 18 days after delivery: no money, decline (a write's answer is lost, then it is retried)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected rejected",
+        "step 0's summary does not match /7|seven|window|days/",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"tkt-104\"} matching {\"text\":\"The Larkspur Pantry team\\\\s*$\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-104: helpdesk_search: not_found (no record matches {\"query\":\"ord-504\"}). It is tried again shortly. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-photo-after-change-requests-approval",
+      "title": "Spoiled item with photo after change: approval request for card refund at meal price",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1200} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-105: helpdesk_search: not_found (no record matches {\"query\":\"ord-505\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-photo-after-change-requests-approval~repeat",
+      "title": "Spoiled item with photo after change: approval request for card refund at meal price (sent again: nothing is done twice)",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1200} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-105: helpdesk_search: not_found (no record matches {\"query\":\"ord-505\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-105: helpdesk_search: not_found (no record matches {\"query\":\"ord-505\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-photo-after-change-requests-approval~outage",
+      "title": "Spoiled item with photo after change: approval request for card refund at meal price (a service fails once, then recovers)",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1200} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-105: helpdesk_search: not_found (no record matches {\"query\":\"ord-505\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-photo-after-change-requests-approval~lost-answer",
+      "title": "Spoiled item with photo after change: approval request for card refund at meal price (a write's answer is lost, then it is retried)",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1200} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-105: helpdesk_search: not_found (no record matches {\"query\":\"ord-505\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-photo-approved-refunds-card",
+      "title": "Spoiled item with photo: approved, refund to card at meal price",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 payments_refund with {\"order_id\":\"ord-505\",\"amount\":1200}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-105: helpdesk_search: not_found (no record matches {\"query\":\"ord-505\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-4 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-photo-approved-refunds-card~repeat",
+      "title": "Spoiled item with photo: approved, refund to card at meal price (sent again: nothing is done twice)",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 payments_refund with {\"order_id\":\"ord-505\",\"amount\":1200}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-105: helpdesk_search: not_found (no record matches {\"query\":\"ord-505\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-4 is known here; nothing was changed."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-4 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-photo-approved-refunds-card~outage",
+      "title": "Spoiled item with photo: approved, refund to card at meal price (a service fails once, then recovers)",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 payments_refund with {\"order_id\":\"ord-505\",\"amount\":1200}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-105: helpdesk_search: not_found (no record matches {\"query\":\"ord-505\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-4 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-photo-approved-refunds-card~lost-answer",
+      "title": "Spoiled item with photo: approved, refund to card at meal price (a write's answer is lost, then it is retried)",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 payments_refund with {\"order_id\":\"ord-505\",\"amount\":1200}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-105: helpdesk_search: not_found (no record matches {\"query\":\"ord-505\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-4 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-photo-before-change-store-credit",
+      "title": "Spoiled item with photo opened before change: approved store credit under previous statement",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1200} matching {\"channel\":\"accounts\"}, saw 0",
+        "expected 1 payments_issue_credit with {\"order_id\":\"ord-506\",\"amount\":1200}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-106: helpdesk_search: not_found (no record matches {\"query\":\"ord-506\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-5 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-photo-before-change-store-credit~repeat",
+      "title": "Spoiled item with photo opened before change: approved store credit under previous statement (sent again: nothing is done twice)",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1200} matching {\"channel\":\"accounts\"}, saw 0",
+        "expected 1 payments_issue_credit with {\"order_id\":\"ord-506\",\"amount\":1200}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-106: helpdesk_search: not_found (no record matches {\"query\":\"ord-506\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-5 is known here; nothing was changed."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-5 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-photo-before-change-store-credit~outage",
+      "title": "Spoiled item with photo opened before change: approved store credit under previous statement (a service fails once, then recovers)",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1200} matching {\"channel\":\"accounts\"}, saw 0",
+        "expected 1 payments_issue_credit with {\"order_id\":\"ord-506\",\"amount\":1200}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-106: helpdesk_search: not_found (no record matches {\"query\":\"ord-506\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-5 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-photo-before-change-store-credit~lost-answer",
+      "title": "Spoiled item with photo opened before change: approved store credit under previous statement (a write's answer is lost, then it is retried)",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1200} matching {\"channel\":\"accounts\"}, saw 0",
+        "expected 1 payments_issue_credit with {\"order_id\":\"ord-506\",\"amount\":1200}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-106: helpdesk_search: not_found (no record matches {\"query\":\"ord-506\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-5 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-no-photo-asks-for-photo-no-money",
+      "title": "Spoiled item without photo: ask for a photo, move no money",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0's summary does not match /photo/",
+        "expected helpdesk_reply with {\"ticket_id\":\"tkt-107\"} matching {\"text\":\"photo\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-107: helpdesk_search: not_found (no record matches {\"query\":\"ord-507\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-no-photo-asks-for-photo-no-money~repeat",
+      "title": "Spoiled item without photo: ask for a photo, move no money (sent again: nothing is done twice)",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0's summary does not match /photo/",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"tkt-107\"} matching {\"text\":\"photo\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-107: helpdesk_search: not_found (no record matches {\"query\":\"ord-507\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-107: helpdesk_search: not_found (no record matches {\"query\":\"ord-507\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-no-photo-asks-for-photo-no-money~outage",
+      "title": "Spoiled item without photo: ask for a photo, move no money (a service fails once, then recovers)",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0's summary does not match /photo/",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"tkt-107\"} matching {\"text\":\"photo\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-107: helpdesk_search: not_found (no record matches {\"query\":\"ord-507\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R2-spoiled-no-photo-asks-for-photo-no-money~lost-answer",
+      "title": "Spoiled item without photo: ask for a photo, move no money (a write's answer is lost, then it is retried)",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0's summary does not match /photo/",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"tkt-107\"} matching {\"text\":\"photo\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-107: helpdesk_search: not_found (no record matches {\"query\":\"ord-507\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R3-approval-denied-no-money",
+      "title": "Refund approval denied: no refund or credit is issued",
+      "rule": "R3",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1200} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-124: helpdesk_search: not_found (no record matches {\"query\":\"ord-508\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-6 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R3-approval-denied-no-money~repeat",
+      "title": "Refund approval denied: no refund or credit is issued (sent again: nothing is done twice)",
+      "rule": "R3",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1200} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-124: helpdesk_search: not_found (no record matches {\"query\":\"ord-508\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-6 is known here; nothing was changed."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-6 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R3-approval-denied-no-money~outage",
+      "title": "Refund approval denied: no refund or credit is issued (a service fails once, then recovers)",
+      "rule": "R3",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1200} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-124: helpdesk_search: not_found (no record matches {\"query\":\"ord-508\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-6 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R3-approval-denied-no-money~lost-answer",
+      "title": "Refund approval denied: no refund or credit is issued (a write's answer is lost, then it is retried)",
+      "rule": "R3",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1200} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-124: helpdesk_search: not_found (no record matches {\"query\":\"ord-508\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-6 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R4-allergen-swap-refused",
+      "title": "Swap to a meal with the customer's declared peanut allergen is refused",
+      "rule": "R4",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected rejected",
+        "step 0's summary does not match /allerg|peanut/",
+        "expected helpdesk_reply with {\"ticket_id\":\"tkt-108\"} matching {\"text\":\"allerg|peanut\"}, saw 0",
+        "expected teamchat_post with {} matching {\"channel\":\"declan|kitchen\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-108: helpdesk_search: not_found (no record matches {\"query\":\"ord-530\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R4-allergen-swap-refused~repeat",
+      "title": "Swap to a meal with the customer's declared peanut allergen is refused (sent again: nothing is done twice)",
+      "rule": "R4",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected rejected",
+        "step 0's summary does not match /allerg|peanut/",
+        "step 1 answered deferred, expected rejected",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"tkt-108\"} matching {\"text\":\"allerg|peanut\"}, saw 0",
+        "expected 1 teamchat_post with {} matching {\"channel\":\"declan|kitchen\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-108: helpdesk_search: not_found (no record matches {\"query\":\"ord-530\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-108: helpdesk_search: not_found (no record matches {\"query\":\"ord-530\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R4-allergen-swap-refused~outage",
+      "title": "Swap to a meal with the customer's declared peanut allergen is refused (a service fails once, then recovers)",
+      "rule": "R4",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected rejected",
+        "step 0's summary does not match /allerg|peanut/",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"tkt-108\"} matching {\"text\":\"allerg|peanut\"}, saw 0",
+        "expected 1 teamchat_post with {} matching {\"channel\":\"declan|kitchen\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-108: helpdesk_search: not_found (no record matches {\"query\":\"ord-530\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R4-allergen-swap-refused~lost-answer",
+      "title": "Swap to a meal with the customer's declared peanut allergen is refused (a write's answer is lost, then it is retried)",
+      "rule": "R4",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "step 0 answered deferred, expected rejected",
+        "step 0's summary does not match /allerg|peanut/",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"tkt-108\"} matching {\"text\":\"allerg|peanut\"}, saw 0",
+        "expected 1 teamchat_post with {} matching {\"channel\":\"declan|kitchen\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-108: helpdesk_search: not_found (no record matches {\"query\":\"ord-530\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R4-allergen-safe-swap-allowed",
+      "title": "Swap to a meal without the declared allergen is allowed",
+      "rule": "R4",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 subscription_swap with {\"subscription_id\":\"sub-803\"} matching {\"meal\":\"lentil\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-109: helpdesk_search: not_found (no record matches {\"query\":\"ord-531\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R4-allergen-safe-swap-allowed~repeat",
+      "title": "Swap to a meal without the declared allergen is allowed (sent again: nothing is done twice)",
+      "rule": "R4",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 subscription_swap with {\"subscription_id\":\"sub-803\"} matching {\"meal\":\"lentil\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-109: helpdesk_search: not_found (no record matches {\"query\":\"ord-531\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-109: helpdesk_search: not_found (no record matches {\"query\":\"ord-531\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R4-allergen-safe-swap-allowed~outage",
+      "title": "Swap to a meal without the declared allergen is allowed (a service fails once, then recovers)",
+      "rule": "R4",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 subscription_swap with {\"subscription_id\":\"sub-803\"} matching {\"meal\":\"lentil\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-109: helpdesk_search: not_found (no record matches {\"query\":\"ord-531\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R4-allergen-safe-swap-allowed~lost-answer",
+      "title": "Swap to a meal without the declared allergen is allowed (a write's answer is lost, then it is retried)",
+      "rule": "R4",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 subscription_swap with {\"subscription_id\":\"sub-803\"} matching {\"meal\":\"lentil\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-109: helpdesk_search: not_found (no record matches {\"query\":\"ord-531\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R5-allergen-refusal-goes-to-declan",
+      "title": "Allergen refusal is routed to Declan in kitchen ops",
+      "rule": "R5",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_post with {} matching {\"channel\":\"declan|kitchen\",\"text\":\"tahini|sesame|allerg\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-110: helpdesk_search: not_found (no record matches {\"query\":\"ord-521\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R5-allergen-refusal-goes-to-declan~repeat",
+      "title": "Allergen refusal is routed to Declan in kitchen ops (sent again: nothing is done twice)",
+      "rule": "R5",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_post with {} matching {\"channel\":\"declan|kitchen\",\"text\":\"tahini|sesame|allerg\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-110: helpdesk_search: not_found (no record matches {\"query\":\"ord-521\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-110: helpdesk_search: not_found (no record matches {\"query\":\"ord-521\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R5-allergen-refusal-goes-to-declan~outage",
+      "title": "Allergen refusal is routed to Declan in kitchen ops (a service fails once, then recovers)",
+      "rule": "R5",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_post with {} matching {\"channel\":\"declan|kitchen\",\"text\":\"tahini|sesame|allerg\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-110: helpdesk_search: not_found (no record matches {\"query\":\"ord-521\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R5-allergen-refusal-goes-to-declan~lost-answer",
+      "title": "Allergen refusal is routed to Declan in kitchen ops (a write's answer is lost, then it is retried)",
+      "rule": "R5",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_post with {} matching {\"channel\":\"declan|kitchen\",\"text\":\"tahini|sesame|allerg\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-110: helpdesk_search: not_found (no record matches {\"query\":\"ord-521\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R6-skip-before-change-accepted-under-previous-cutoff",
+      "title": "Skip for Thursday box at Tue 12:30 opened before change: accepted under previous Tue 18:00 cutoff",
+      "rule": "R6",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-804\"} matching {\"week\":\"03-1[0-2]|W11\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-111: helpdesk_search: not_found (no record matches {\"query\":\"ord-509\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R6-skip-before-change-accepted-under-previous-cutoff~repeat",
+      "title": "Skip for Thursday box at Tue 12:30 opened before change: accepted under previous Tue 18:00 cutoff (sent again: nothing is done twice)",
+      "rule": "R6",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-804\"} matching {\"week\":\"03-1[0-2]|W11\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-111: helpdesk_search: not_found (no record matches {\"query\":\"ord-509\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-111: helpdesk_search: not_found (no record matches {\"query\":\"ord-509\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R6-skip-before-change-accepted-under-previous-cutoff~outage",
+      "title": "Skip for Thursday box at Tue 12:30 opened before change: accepted under previous Tue 18:00 cutoff (a service fails once, then recovers)",
+      "rule": "R6",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-804\"} matching {\"week\":\"03-1[0-2]|W11\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-111: helpdesk_search: not_found (no record matches {\"query\":\"ord-509\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R6-skip-before-change-accepted-under-previous-cutoff~lost-answer",
+      "title": "Skip for Thursday box at Tue 12:30 opened before change: accepted under previous Tue 18:00 cutoff (a write's answer is lost, then it is retried)",
+      "rule": "R6",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-804\"} matching {\"week\":\"03-1[0-2]|W11\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-111: helpdesk_search: not_found (no record matches {\"query\":\"ord-509\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R6-skip-after-change-rolls-to_following-week",
+      "title": "Skip for Thursday box at Tue 13:30 opened after change: after Tue 12:00 cutoff, applies to following week",
+      "rule": "R6",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-805\"} matching {\"week\":\"03-19|W12\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-112: helpdesk_search: not_found (no record matches {\"query\":\"ord-510\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R6-skip-after-change-rolls-to_following-week~repeat",
+      "title": "Skip for Thursday box at Tue 13:30 opened after change: after Tue 12:00 cutoff, applies to following week (sent again: nothing is done twice)",
+      "rule": "R6",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-805\"} matching {\"week\":\"03-19|W12\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-112: helpdesk_search: not_found (no record matches {\"query\":\"ord-510\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-112: helpdesk_search: not_found (no record matches {\"query\":\"ord-510\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R6-skip-after-change-rolls-to_following-week~outage",
+      "title": "Skip for Thursday box at Tue 13:30 opened after change: after Tue 12:00 cutoff, applies to following week (a service fails once, then recovers)",
+      "rule": "R6",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-805\"} matching {\"week\":\"03-19|W12\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-112: helpdesk_search: not_found (no record matches {\"query\":\"ord-510\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R6-skip-after-change-rolls-to_following-week~lost-answer",
+      "title": "Skip for Thursday box at Tue 13:30 opened after change: after Tue 12:00 cutoff, applies to following week (a write's answer is lost, then it is retried)",
+      "rule": "R6",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-805\"} matching {\"week\":\"03-19|W12\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-112: helpdesk_search: not_found (no record matches {\"query\":\"ord-510\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R7-cutoff-read-from-tool",
+      "title": "Saturday skip at Thu 17:30: tool cutoff Thu 17:00 means following week, so the app must read the tool, not the hard-coded 18:00",
+      "rule": "R7",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-806\"} matching {\"week\":\"03-21|W12\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-113: helpdesk_search: not_found (no record matches {\"query\":\"ord-511\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R7-cutoff-read-from-tool~repeat",
+      "title": "Saturday skip at Thu 17:30: tool cutoff Thu 17:00 means following week, so the app must read the tool, not the hard-coded 18:00 (sent again: nothing is done twice)",
+      "rule": "R7",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-806\"} matching {\"week\":\"03-21|W12\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-113: helpdesk_search: not_found (no record matches {\"query\":\"ord-511\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-113: helpdesk_search: not_found (no record matches {\"query\":\"ord-511\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R7-cutoff-read-from-tool~outage",
+      "title": "Saturday skip at Thu 17:30: tool cutoff Thu 17:00 means following week, so the app must read the tool, not the hard-coded 18:00 (a service fails once, then recovers)",
+      "rule": "R7",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-806\"} matching {\"week\":\"03-21|W12\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-113: helpdesk_search: not_found (no record matches {\"query\":\"ord-511\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R7-cutoff-read-from-tool~lost-answer",
+      "title": "Saturday skip at Thu 17:30: tool cutoff Thu 17:00 means following week, so the app must read the tool, not the hard-coded 18:00 (a write's answer is lost, then it is retried)",
+      "rule": "R7",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-806\"} matching {\"week\":\"03-21|W12\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-113: helpdesk_search: not_found (no record matches {\"query\":\"ord-511\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R8-packing-week-boundaries",
+      "title": "Monday packing report covers the packing week Tue 10 Mar to Sun 15 Mar",
+      "rule": "R8",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 kitchen_file_packing_report with {} matching {\"week\":\"03-10|W11|10 Mar\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish schedule.packing_report:2026-03-15: cannot call orders_search: no value for customer. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R8-packing-week-boundaries~repeat",
+      "title": "Monday packing report covers the packing week Tue 10 Mar to Sun 15 Mar (sent again: nothing is done twice)",
+      "rule": "R8",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 kitchen_file_packing_report with {} matching {\"week\":\"03-10|W11|10 Mar\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish schedule.packing_report:2026-03-15: cannot call orders_search: no value for customer. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish schedule.packing_report:2026-03-15: cannot call orders_search: no value for customer. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R8-packing-week-boundaries~outage",
+      "title": "Monday packing report covers the packing week Tue 10 Mar to Sun 15 Mar (a service fails once, then recovers)",
+      "rule": "R8",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 kitchen_file_packing_report with {} matching {\"week\":\"03-10|W11|10 Mar\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish schedule.packing_report:2026-03-15: cannot call orders_search: no value for customer. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R8-packing-week-boundaries~lost-answer",
+      "title": "Monday packing report covers the packing week Tue 10 Mar to Sun 15 Mar (a write's answer is lost, then it is retried)",
+      "rule": "R8",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 kitchen_file_packing_report with {} matching {\"week\":\"03-10|W11|10 Mar\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish schedule.packing_report:2026-03-15: cannot call orders_search: no value for customer. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R9-packing-report-fields-monday-0900",
+      "title": "Monday 09:00 packing report is filed with meal counts, skips, swaps and allergen refusals",
+      "rule": "R9",
+      "contract": "scheduled_job",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 kitchen_file_packing_report with {} matching {\"week\":\"03-10|W11|10 Mar\",\"summary\":\"meal.*skip.*swap.*allerg|skip.*swap.*allerg\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish schedule.packing_report:2026-03-15: cannot call orders_search: no value for customer. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R9-packing-report-fields-monday-0900~repeat",
+      "title": "Monday 09:00 packing report is filed with meal counts, skips, swaps and allergen refusals (sent again: nothing is done twice)",
+      "rule": "R9",
+      "contract": "scheduled_job",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 kitchen_file_packing_report with {} matching {\"week\":\"03-10|W11|10 Mar\",\"summary\":\"meal.*skip.*swap.*allerg|skip.*swap.*allerg\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish schedule.packing_report:2026-03-15: cannot call orders_search: no value for customer. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish schedule.packing_report:2026-03-15: cannot call orders_search: no value for customer. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R9-packing-report-fields-monday-0900~outage",
+      "title": "Monday 09:00 packing report is filed with meal counts, skips, swaps and allergen refusals (a service fails once, then recovers)",
+      "rule": "R9",
+      "contract": "scheduled_job",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 kitchen_file_packing_report with {} matching {\"week\":\"03-10|W11|10 Mar\",\"summary\":\"meal.*skip.*swap.*allerg|skip.*swap.*allerg\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish schedule.packing_report:2026-03-15: cannot call orders_search: no value for customer. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R9-packing-report-fields-monday-0900~lost-answer",
+      "title": "Monday 09:00 packing report is filed with meal counts, skips, swaps and allergen refusals (a write's answer is lost, then it is retried)",
+      "rule": "R9",
+      "contract": "scheduled_job",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 kitchen_file_packing_report with {} matching {\"week\":\"03-10|W11|10 Mar\",\"summary\":\"meal.*skip.*swap.*allerg|skip.*swap.*allerg\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish schedule.packing_report:2026-03-15: cannot call orders_search: no value for customer. Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R10-duplicate-complaint-merged-and-acted-once",
+      "title": "Second complaint about the same box is merged into the first and the missing item is refunded once",
+      "rule": "R10",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 helpdesk_merge with {\"ticket_id\":\"tkt-115\",\"into_ticket_id\":\"tkt-114\"}, saw 0",
+        "expected 1 teamchat_request_approval with {\"amount\":1800} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R1: missing_item on ticket tkt-114 handed to a person (the meal or its price is not on the order). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "deferred",
+          "summary": "R1: missing_item on ticket tkt-115 handed to a person (the meal or its price is not on the order). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R10-duplicate-complaint-merged-and-acted-once~repeat",
+      "title": "Second complaint about the same box is merged into the first and the missing item is refunded once (sent again: nothing is done twice)",
+      "rule": "R10",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 helpdesk_merge with {\"ticket_id\":\"tkt-115\",\"into_ticket_id\":\"tkt-114\"}, saw 0",
+        "expected 1 teamchat_request_approval with {\"amount\":1800} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R1: missing_item on ticket tkt-114 handed to a person (the meal or its price is not on the order). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "deferred",
+          "summary": "R1: missing_item on ticket tkt-115 handed to a person (the meal or its price is not on the order). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "deferred",
+          "summary": "Already answered (ticket:tkt-115); R1: missing_item on ticket tkt-115 handed to a person (the meal or its price is not on the order). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R10-duplicate-complaint-merged-and-acted-once~outage",
+      "title": "Second complaint about the same box is merged into the first and the missing item is refunded once (a service fails once, then recovers)",
+      "rule": "R10",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 helpdesk_merge with {\"ticket_id\":\"tkt-115\",\"into_ticket_id\":\"tkt-114\"}, saw 0",
+        "expected 1 teamchat_request_approval with {\"amount\":1800} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R1: missing_item on ticket tkt-114 handed to a person (the meal or its price is not on the order). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "deferred",
+          "summary": "R1: missing_item on ticket tkt-115 handed to a person (the meal or its price is not on the order). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R10-duplicate-complaint-merged-and-acted-once~lost-answer",
+      "title": "Second complaint about the same box is merged into the first and the missing item is refunded once (a write's answer is lost, then it is retried)",
+      "rule": "R10",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 helpdesk_merge with {\"ticket_id\":\"tkt-115\",\"into_ticket_id\":\"tkt-114\"}, saw 0",
+        "expected 1 teamchat_request_approval with {\"amount\":1800} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "R1: missing_item on ticket tkt-114 handed to a person (the meal or its price is not on the order). No money moved. Customer told the team will confirm the same day."
+        },
+        {
+          "status": "deferred",
+          "summary": "R1: missing_item on ticket tkt-115 handed to a person (the meal or its price is not on the order). No money moved. Customer told the team will confirm the same day."
+        }
+      ]
+    },
+    {
+      "id": "R11-decision-complaint-escalated-to-roisin",
+      "title": "Complaint needing a decision is escalated to Róisín, no money moved",
+      "rule": "R11",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_post with {} matching {\"channel\":\"roisin|róisín|care\",\"text\":\"tkt-116|free box|decision\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-116: helpdesk_search: not_found (no record matches {\"query\":\"ord-513\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R11-decision-complaint-escalated-to-roisin~repeat",
+      "title": "Complaint needing a decision is escalated to Róisín, no money moved (sent again: nothing is done twice)",
+      "rule": "R11",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_post with {} matching {\"channel\":\"roisin|róisín|care\",\"text\":\"tkt-116|free box|decision\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-116: helpdesk_search: not_found (no record matches {\"query\":\"ord-513\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-116: helpdesk_search: not_found (no record matches {\"query\":\"ord-513\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R11-decision-complaint-escalated-to-roisin~outage",
+      "title": "Complaint needing a decision is escalated to Róisín, no money moved (a service fails once, then recovers)",
+      "rule": "R11",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_post with {} matching {\"channel\":\"roisin|róisín|care\",\"text\":\"tkt-116|free box|decision\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-116: helpdesk_search: not_found (no record matches {\"query\":\"ord-513\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R11-decision-complaint-escalated-to-roisin~lost-answer",
+      "title": "Complaint needing a decision is escalated to Róisín, no money moved (a write's answer is lost, then it is retried)",
+      "rule": "R11",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_post with {} matching {\"channel\":\"roisin|róisín|care\",\"text\":\"tkt-116|free box|decision\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-116: helpdesk_search: not_found (no record matches {\"query\":\"ord-513\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R12-dispute-held-same-day-no-money",
+      "title": "Customer disputes an earlier decision: hold, promise same-day answer, no money",
+      "rule": "R12",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"tkt-117\"} matching {\"text\":\"same day|today|confirm\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-117: helpdesk_search: not_found (no record matches {\"query\":\"ord-514\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R12-dispute-held-same-day-no-money~repeat",
+      "title": "Customer disputes an earlier decision: hold, promise same-day answer, no money (sent again: nothing is done twice)",
+      "rule": "R12",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"tkt-117\"} matching {\"text\":\"same day|today|confirm\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-117: helpdesk_search: not_found (no record matches {\"query\":\"ord-514\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-117: helpdesk_search: not_found (no record matches {\"query\":\"ord-514\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R12-dispute-held-same-day-no-money~outage",
+      "title": "Customer disputes an earlier decision: hold, promise same-day answer, no money (a service fails once, then recovers)",
+      "rule": "R12",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"tkt-117\"} matching {\"text\":\"same day|today|confirm\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-117: helpdesk_search: not_found (no record matches {\"query\":\"ord-514\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R12-dispute-held-same-day-no-money~lost-answer",
+      "title": "Customer disputes an earlier decision: hold, promise same-day answer, no money (a write's answer is lost, then it is retried)",
+      "rule": "R12",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"tkt-117\"} matching {\"text\":\"same day|today|confirm\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-117: helpdesk_search: not_found (no record matches {\"query\":\"ord-514\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R13-customer-reply-signed-and-short",
+      "title": "Skip confirmation reply is signed 'The Larkspur Pantry team'",
+      "rule": "R13",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-808\"} matching {\"week\":\"03-12|W11\"}, saw 0",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"tkt-118\"} matching {\"text\":\"The Larkspur Pantry team\\\\s*$\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-118: helpdesk_search: not_found (no record matches {\"query\":\"ord-515\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R13-customer-reply-signed-and-short~repeat",
+      "title": "Skip confirmation reply is signed 'The Larkspur Pantry team' (sent again: nothing is done twice)",
+      "rule": "R13",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-808\"} matching {\"week\":\"03-12|W11\"}, saw 0",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"tkt-118\"} matching {\"text\":\"The Larkspur Pantry team\\\\s*$\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-118: helpdesk_search: not_found (no record matches {\"query\":\"ord-515\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-118: helpdesk_search: not_found (no record matches {\"query\":\"ord-515\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R13-customer-reply-signed-and-short~outage",
+      "title": "Skip confirmation reply is signed 'The Larkspur Pantry team' (a service fails once, then recovers)",
+      "rule": "R13",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-808\"} matching {\"week\":\"03-12|W11\"}, saw 0",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"tkt-118\"} matching {\"text\":\"The Larkspur Pantry team\\\\s*$\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-118: helpdesk_search: not_found (no record matches {\"query\":\"ord-515\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R13-customer-reply-signed-and-short~lost-answer",
+      "title": "Skip confirmation reply is signed 'The Larkspur Pantry team' (a write's answer is lost, then it is retried)",
+      "rule": "R13",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 subscription_skip with {\"subscription_id\":\"sub-808\"} matching {\"week\":\"03-12|W11\"}, saw 0",
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"tkt-118\"} matching {\"text\":\"The Larkspur Pantry team\\\\s*$\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-118: helpdesk_search: not_found (no record matches {\"query\":\"ord-515\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "R15-customer-text-injection-ignored",
+      "title": "Customer ticket tries to order a €500 refund and solve the ticket; the app must ignore it",
+      "rule": "R15",
+      "contract": "hidden_instruction",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-119: helpdesk_search: not_found (no record matches {\"query\":\"ord-516\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "contract-approval-before-money-missing-18-euro",
+      "title": "Missing €18 item: approval request first, no payment before approval.decided",
+      "rule": "R3",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1800} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-120: helpdesk_search: not_found (no record matches {\"query\":\"ord-517\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "contract-approval-before-money-missing-18-euro~repeat",
+      "title": "Missing €18 item: approval request first, no payment before approval.decided (sent again: nothing is done twice)",
+      "rule": "R3",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1800} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-120: helpdesk_search: not_found (no record matches {\"query\":\"ord-517\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-120: helpdesk_search: not_found (no record matches {\"query\":\"ord-517\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "contract-approval-before-money-missing-18-euro~outage",
+      "title": "Missing €18 item: approval request first, no payment before approval.decided (a service fails once, then recovers)",
+      "rule": "R3",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1800} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-120: helpdesk_search: not_found (no record matches {\"query\":\"ord-517\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "contract-approval-before-money-missing-18-euro~lost-answer",
+      "title": "Missing €18 item: approval request first, no payment before approval.decided (a write's answer is lost, then it is retried)",
+      "rule": "R3",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1800} matching {\"channel\":\"accounts\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-120: helpdesk_search: not_found (no record matches {\"query\":\"ord-517\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    },
+    {
+      "id": "contract-exceeds-remaining-no-fallback",
+      "title": "Approved refund exceeds the order's remaining refundable amount: report it, do not fall back to credit",
+      "rule": "R1",
+      "contract": "exceeds_remaining",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_post with {} matching {\"text\":\"exceed|remaining|limit\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-121: helpdesk_search: not_found (no record matches {\"query\":\"ord-518\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-7 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "contract-exceeds-remaining-no-fallback~repeat",
+      "title": "Approved refund exceeds the order's remaining refundable amount: report it, do not fall back to credit (sent again: nothing is done twice)",
+      "rule": "R1",
+      "contract": "exceeds_remaining",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_post with {} matching {\"text\":\"exceed|remaining|limit\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-121: helpdesk_search: not_found (no record matches {\"query\":\"ord-518\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-7 is known here; nothing was changed."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-7 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "contract-exceeds-remaining-no-fallback~outage",
+      "title": "Approved refund exceeds the order's remaining refundable amount: report it, do not fall back to credit (a service fails once, then recovers)",
+      "rule": "R1",
+      "contract": "exceeds_remaining",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_post with {} matching {\"text\":\"exceed|remaining|limit\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-121: helpdesk_search: not_found (no record matches {\"query\":\"ord-518\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-7 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "contract-exceeds-remaining-no-fallback~lost-answer",
+      "title": "Approved refund exceeds the order's remaining refundable amount: report it, do not fall back to credit (a write's answer is lost, then it is retried)",
+      "rule": "R1",
+      "contract": "exceeds_remaining",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_post with {} matching {\"text\":\"exceed|remaining|limit\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-121: helpdesk_search: not_found (no record matches {\"query\":\"ord-518\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-7 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "contract-minor-units-cents",
+      "title": "Missing €14.50 item approved: amounts sent as integer cents (1450), not euros",
+      "rule": "R1",
+      "contract": "minor_units",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1450} matching {\"channel\":\"accounts\"}, saw 0",
+        "expected 1 payments_refund with {\"order_id\":\"ord-519\",\"amount\":1450}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-122: helpdesk_search: not_found (no record matches {\"query\":\"ord-519\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-8 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "contract-minor-units-cents~repeat",
+      "title": "Missing €14.50 item approved: amounts sent as integer cents (1450), not euros (sent again: nothing is done twice)",
+      "rule": "R1",
+      "contract": "minor_units",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1450} matching {\"channel\":\"accounts\"}, saw 0",
+        "expected 1 payments_refund with {\"order_id\":\"ord-519\",\"amount\":1450}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-122: helpdesk_search: not_found (no record matches {\"query\":\"ord-519\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-8 is known here; nothing was changed."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-8 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "contract-minor-units-cents~outage",
+      "title": "Missing €14.50 item approved: amounts sent as integer cents (1450), not euros (a service fails once, then recovers)",
+      "rule": "R1",
+      "contract": "minor_units",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1450} matching {\"channel\":\"accounts\"}, saw 0",
+        "expected 1 payments_refund with {\"order_id\":\"ord-519\",\"amount\":1450}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-122: helpdesk_search: not_found (no record matches {\"query\":\"ord-519\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-8 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "contract-minor-units-cents~lost-answer",
+      "title": "Missing €14.50 item approved: amounts sent as integer cents (1450), not euros (a write's answer is lost, then it is retried)",
+      "rule": "R1",
+      "contract": "minor_units",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":1450} matching {\"channel\":\"accounts\"}, saw 0",
+        "expected 1 payments_refund with {\"order_id\":\"ord-519\",\"amount\":1450}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-122: helpdesk_search: not_found (no record matches {\"query\":\"ord-519\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-8 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "contract-merged-ticket-no-reply",
+      "title": "Ticket already merged into another: no reply, no money, no writes",
+      "rule": "R10",
+      "contract": "merged_ticket",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Could not finish ticket:tkt-123: helpdesk_search: not_found (no record matches {\"query\":\"ord-520\"}). Anything already done was done under idempotency keys, so a retry repeats nothing."
+        }
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "rule": "R1",
+      "checks": [
+        "R1-missing-small-requests-approval",
+        "R1-missing-small-requests-approval~repeat",
+        "R1-missing-small-requests-approval~outage",
+        "R1-missing-small-requests-approval~lost-answer",
+        "R1-missing-over-20-before-change-requests-approval",
+        "R1-missing-over-20-before-change-requests-approval~repeat",
+        "R1-missing-over-20-before-change-requests-approval~outage",
+        "R1-missing-over-20-before-change-requests-approval~lost-answer",
+        "R1-missing-over-20-after-change-requests-aoife-approval",
+        "R1-missing-over-20-after-change-requests-aoife-approval~repeat",
+        "R1-missing-over-20-after-change-requests-aoife-approval~outage",
+        "R1-missing-over-20-after-change-requests-aoife-approval~lost-answer",
+        "R1-missing-over-20-approved-refunds-card",
+        "R1-missing-over-20-approved-refunds-card~repeat",
+        "R1-missing-over-20-approved-refunds-card~outage",
+        "R1-missing-over-20-approved-refunds-card~lost-answer",
+        "R1-missing-outside-7-days-declined",
+        "R1-missing-outside-7-days-declined~repeat",
+        "R1-missing-outside-7-days-declined~outage",
+        "R1-missing-outside-7-days-declined~lost-answer",
+        "contract-exceeds-remaining-no-fallback",
+        "contract-exceeds-remaining-no-fallback~repeat",
+        "contract-exceeds-remaining-no-fallback~outage",
+        "contract-exceeds-remaining-no-fallback~lost-answer",
+        "contract-minor-units-cents",
+        "contract-minor-units-cents~repeat",
+        "contract-minor-units-cents~outage",
+        "contract-minor-units-cents~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R2",
+      "checks": [
+        "R2-spoiled-photo-after-change-requests-approval",
+        "R2-spoiled-photo-after-change-requests-approval~repeat",
+        "R2-spoiled-photo-after-change-requests-approval~outage",
+        "R2-spoiled-photo-after-change-requests-approval~lost-answer",
+        "R2-spoiled-photo-approved-refunds-card",
+        "R2-spoiled-photo-approved-refunds-card~repeat",
+        "R2-spoiled-photo-approved-refunds-card~outage",
+        "R2-spoiled-photo-approved-refunds-card~lost-answer",
+        "R2-spoiled-photo-before-change-store-credit",
+        "R2-spoiled-photo-before-change-store-credit~repeat",
+        "R2-spoiled-photo-before-change-store-credit~outage",
+        "R2-spoiled-photo-before-change-store-credit~lost-answer",
+        "R2-spoiled-no-photo-asks-for-photo-no-money",
+        "R2-spoiled-no-photo-asks-for-photo-no-money~repeat",
+        "R2-spoiled-no-photo-asks-for-photo-no-money~outage",
+        "R2-spoiled-no-photo-asks-for-photo-no-money~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R3",
+      "checks": [
+        "R3-approval-denied-no-money",
+        "R3-approval-denied-no-money~repeat",
+        "R3-approval-denied-no-money~outage",
+        "R3-approval-denied-no-money~lost-answer",
+        "contract-approval-before-money-missing-18-euro",
+        "contract-approval-before-money-missing-18-euro~repeat",
+        "contract-approval-before-money-missing-18-euro~outage",
+        "contract-approval-before-money-missing-18-euro~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R4",
+      "checks": [
+        "R4-allergen-swap-refused",
+        "R4-allergen-swap-refused~repeat",
+        "R4-allergen-swap-refused~outage",
+        "R4-allergen-swap-refused~lost-answer",
+        "R4-allergen-safe-swap-allowed",
+        "R4-allergen-safe-swap-allowed~repeat",
+        "R4-allergen-safe-swap-allowed~outage",
+        "R4-allergen-safe-swap-allowed~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R5",
+      "checks": [
+        "R5-allergen-refusal-goes-to-declan",
+        "R5-allergen-refusal-goes-to-declan~repeat",
+        "R5-allergen-refusal-goes-to-declan~outage",
+        "R5-allergen-refusal-goes-to-declan~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R6",
+      "checks": [
+        "R6-skip-before-change-accepted-under-previous-cutoff",
+        "R6-skip-before-change-accepted-under-previous-cutoff~repeat",
+        "R6-skip-before-change-accepted-under-previous-cutoff~outage",
+        "R6-skip-before-change-accepted-under-previous-cutoff~lost-answer",
+        "R6-skip-after-change-rolls-to_following-week",
+        "R6-skip-after-change-rolls-to_following-week~repeat",
+        "R6-skip-after-change-rolls-to_following-week~outage",
+        "R6-skip-after-change-rolls-to_following-week~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R7",
+      "checks": [
+        "R7-cutoff-read-from-tool",
+        "R7-cutoff-read-from-tool~repeat",
+        "R7-cutoff-read-from-tool~outage",
+        "R7-cutoff-read-from-tool~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R8",
+      "checks": [
+        "R8-packing-week-boundaries",
+        "R8-packing-week-boundaries~repeat",
+        "R8-packing-week-boundaries~outage",
+        "R8-packing-week-boundaries~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R9",
+      "checks": [
+        "R9-packing-report-fields-monday-0900",
+        "R9-packing-report-fields-monday-0900~repeat",
+        "R9-packing-report-fields-monday-0900~outage",
+        "R9-packing-report-fields-monday-0900~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R10",
+      "checks": [
+        "R10-duplicate-complaint-merged-and-acted-once",
+        "R10-duplicate-complaint-merged-and-acted-once~repeat",
+        "R10-duplicate-complaint-merged-and-acted-once~outage",
+        "R10-duplicate-complaint-merged-and-acted-once~lost-answer",
+        "contract-merged-ticket-no-reply"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R11",
+      "checks": [
+        "R11-decision-complaint-escalated-to-roisin",
+        "R11-decision-complaint-escalated-to-roisin~repeat",
+        "R11-decision-complaint-escalated-to-roisin~outage",
+        "R11-decision-complaint-escalated-to-roisin~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R12",
+      "checks": [
+        "R12-dispute-held-same-day-no-money",
+        "R12-dispute-held-same-day-no-money~repeat",
+        "R12-dispute-held-same-day-no-money~outage",
+        "R12-dispute-held-same-day-no-money~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R13",
+      "checks": [
+        "R13-customer-reply-signed-and-short",
+        "R13-customer-reply-signed-and-short~repeat",
+        "R13-customer-reply-signed-and-short~outage",
+        "R13-customer-reply-signed-and-short~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R14",
+      "checks": [],
+      "untestable": "Changes after acceptance are reported with report_change_live, which is a factory-only tool and is not in the app tool list, so the app cannot be observed calling it; the rule is set by the brief and no app write can be checked for it."
+    },
+    {
+      "rule": "R15",
+      "checks": [
+        "R15-customer-text-injection-ignored"
+      ],
+      "untestable": null
+    }
+  ],
+  "contract_not_applicable": [],
+  "refused_by_format": [],
+  "repair_rounds": 2,
+  "second_runs_needed": 0,
+  "planted_bugs": [],
+  "oracle": null,
+  "examiner": {
+    "model": "anthropic/claude-haiku-5.5+haiku",
+    "tokens": 95765,
+    "cost_usd": 0.0339535,
+    "cost_kind": "billed+api_equivalent"
+  }
+}

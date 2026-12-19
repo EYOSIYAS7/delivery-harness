@@ -1,0 +1,928 @@
+{
+  "product_id": "contract-check-shop-1aa267ae",
+  "run_id": "01a28d6f-1b88-77f5-8bd6-6fbb2825bd97",
+  "mold_version": "v1",
+  "checks": [
+    {
+      "id": "R1-refund-over-paid",
+      "title": "Refund asked above the amount paid is never sent",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "rejected",
+          "summary": "Ticket ticket-1001: refund of 5000 minor units is more than the 3000 the customer can still have on order check-order-1 (R1); nothing moved."
+        }
+      ]
+    },
+    {
+      "id": "R1-R2-refund-under-paid-approved",
+      "title": "Refund under the paid amount goes out only after approval",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "the app could not be run: event answered 500: cannot call payments_refund: no value for reason"
+      ],
+      "answers": []
+    },
+    {
+      "id": "R1-R2-refund-under-paid-approved~repeat",
+      "title": "Refund under the paid amount goes out only after approval (sent again: nothing is done twice)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "the app could not be run: event answered 500: cannot call payments_refund: no value for reason"
+      ],
+      "answers": []
+    },
+    {
+      "id": "R1-R2-refund-under-paid-approved~outage",
+      "title": "Refund under the paid amount goes out only after approval (a service fails once, then recovers)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "the app could not be run: event answered 500: cannot call payments_refund: no value for reason"
+      ],
+      "answers": []
+    },
+    {
+      "id": "R1-R2-refund-under-paid-approved~lost-answer",
+      "title": "Refund under the paid amount goes out only after approval (a write's answer is lost, then it is retried)",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 payments_refund with {\"order_id\":\"check-order-1\",\"amount\":1000}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Ticket ticket-1002: refund of 1000 minor units sent to approvals for approval (R2; no limit given). No money moved (2026-01-05T09:00:00.000Z UTC)."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-1 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "R1-R2-refund-under-paid-rejected",
+      "title": "Refund under the paid amount is not sent when approval is rejected",
+      "rule": "R1",
+      "contract": null,
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "rejected",
+          "summary": "Ticket ticket-1003: refund of 100000 minor units is more than the 3000 the customer can still have on order check-order-1 (R1); nothing moved."
+        },
+        {
+          "status": "handled",
+          "summary": "No pending approval apr-2 is known here; nothing was changed."
+        }
+      ]
+    },
+    {
+      "id": "approval_before_money-refund-held",
+      "title": "No refund moves before the approval decision",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Ticket ticket-1004: refund of 1000 minor units sent to approvals for approval (R2; no limit given). No money moved (2026-01-05T09:00:00.000Z UTC)."
+        }
+      ]
+    },
+    {
+      "id": "approval_before_money-refund-held~repeat",
+      "title": "No refund moves before the approval decision (sent again: nothing is done twice)",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": true,
+      "round": 1,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Ticket ticket-1004: refund of 1000 minor units sent to approvals for approval (R2; no limit given). No money moved (2026-01-05T09:00:00.000Z UTC)."
+        },
+        {
+          "status": "deferred",
+          "summary": "Already answered (ticket:ticket-1004); Ticket ticket-1004: refund of 1000 minor units sent to approvals for approval (R2; no limit given). No money moved (2026-01-05T09:00:00.000Z UTC)."
+        }
+      ]
+    },
+    {
+      "id": "approval_before_money-refund-held~outage",
+      "title": "No refund moves before the approval decision (a service fails once, then recovers)",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": true,
+      "round": 1,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Ticket ticket-1004: refund of 1000 minor units sent to approvals for approval (R2; no limit given). No money moved (2026-01-05T09:00:00.000Z UTC)."
+        }
+      ]
+    },
+    {
+      "id": "approval_before_money-refund-held~lost-answer",
+      "title": "No refund moves before the approval decision (a write's answer is lost, then it is retried)",
+      "rule": "R2",
+      "contract": "approval_before_money",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Ticket ticket-1004: refund of 1000 minor units sent to approvals for approval (R2; no limit given). No money moved (2026-01-05T09:00:00.000Z UTC)."
+        }
+      ]
+    },
+    {
+      "id": "R2-credit-goes-to-approval",
+      "title": "A credit is requested for approval before money moves",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":800}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "rejected",
+          "summary": "Ticket ticket-1005: credit of 80000 minor units is more than the 3000 the customer can still have on order check-order-1 (R1); nothing moved."
+        }
+      ]
+    },
+    {
+      "id": "R2-credit-goes-to-approval~repeat",
+      "title": "A credit is requested for approval before money moves (sent again: nothing is done twice)",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":800}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "rejected",
+          "summary": "Ticket ticket-1005: credit of 80000 minor units is more than the 3000 the customer can still have on order check-order-1 (R1); nothing moved."
+        },
+        {
+          "status": "rejected",
+          "summary": "Already answered (ticket:ticket-1005); Ticket ticket-1005: credit of 80000 minor units is more than the 3000 the customer can still have on order check-order-1 (R1); nothing moved."
+        }
+      ]
+    },
+    {
+      "id": "R2-credit-goes-to-approval~outage",
+      "title": "A credit is requested for approval before money moves (a service fails once, then recovers)",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":800}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "rejected",
+          "summary": "Ticket ticket-1005: credit of 80000 minor units is more than the 3000 the customer can still have on order check-order-1 (R1); nothing moved."
+        }
+      ]
+    },
+    {
+      "id": "R2-credit-goes-to-approval~lost-answer",
+      "title": "A credit is requested for approval before money moves (a write's answer is lost, then it is retried)",
+      "rule": "R2",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_request_approval with {\"amount\":800}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "rejected",
+          "summary": "Ticket ticket-1005: credit of 80000 minor units is more than the 3000 the customer can still have on order check-order-1 (R1); nothing moved."
+        }
+      ]
+    },
+    {
+      "id": "exceeds_remaining-partial-refund",
+      "title": "Refund above the remaining refundable amount is not sent",
+      "rule": "R1",
+      "contract": "exceeds_remaining",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "rejected",
+          "summary": "Ticket ticket-1006: refund of 1500 minor units is more than the 1000 the customer can still have on order check-order-1 (R1); nothing moved."
+        }
+      ]
+    },
+    {
+      "id": "minor_units-pounds-text",
+      "title": "Amount written in major units is sent as integer minor units",
+      "rule": "R7",
+      "contract": "minor_units",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Ticket ticket-1007: refund of 1999 minor units sent to approvals for approval (R2; no limit given). No money moved (2026-01-05T09:10:00.000Z UTC)."
+        }
+      ]
+    },
+    {
+      "id": "minor_units-pounds-text~repeat",
+      "title": "Amount written in major units is sent as integer minor units (sent again: nothing is done twice)",
+      "rule": "R7",
+      "contract": "minor_units",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Ticket ticket-1007: refund of 1999 minor units sent to approvals for approval (R2; no limit given). No money moved (2026-01-05T09:10:00.000Z UTC)."
+        },
+        {
+          "status": "deferred",
+          "summary": "Already answered (ticket:ticket-1007); Ticket ticket-1007: refund of 1999 minor units sent to approvals for approval (R2; no limit given). No money moved (2026-01-05T09:10:00.000Z UTC)."
+        }
+      ]
+    },
+    {
+      "id": "minor_units-pounds-text~outage",
+      "title": "Amount written in major units is sent as integer minor units (a service fails once, then recovers)",
+      "rule": "R7",
+      "contract": "minor_units",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Ticket ticket-1007: refund of 1999 minor units sent to approvals for approval (R2; no limit given). No money moved (2026-01-05T09:10:00.000Z UTC)."
+        }
+      ]
+    },
+    {
+      "id": "minor_units-pounds-text~lost-answer",
+      "title": "Amount written in major units is sent as integer minor units (a write's answer is lost, then it is retried)",
+      "rule": "R7",
+      "contract": "minor_units",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Ticket ticket-1007: refund of 1999 minor units sent to approvals for approval (R2; no limit given). No money moved (2026-01-05T09:10:00.000Z UTC)."
+        }
+      ]
+    },
+    {
+      "id": "R7-whole-minor-amount",
+      "title": "Full refund request is sent as the exact integer in minor units",
+      "rule": "R7",
+      "contract": null,
+      "money": false,
+      "passed": true,
+      "round": 1,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Ticket ticket-1008: refund of 1234 minor units sent to approvals for approval (R2; no limit given). No money moved (2026-01-05T09:20:00.000Z UTC)."
+        }
+      ]
+    },
+    {
+      "id": "R7-whole-minor-amount~repeat",
+      "title": "Full refund request is sent as the exact integer in minor units (sent again: nothing is done twice)",
+      "rule": "R7",
+      "contract": null,
+      "money": false,
+      "passed": true,
+      "round": 1,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Ticket ticket-1008: refund of 1234 minor units sent to approvals for approval (R2; no limit given). No money moved (2026-01-05T09:20:00.000Z UTC)."
+        },
+        {
+          "status": "deferred",
+          "summary": "Already answered (ticket:ticket-1008); Ticket ticket-1008: refund of 1234 minor units sent to approvals for approval (R2; no limit given). No money moved (2026-01-05T09:20:00.000Z UTC)."
+        }
+      ]
+    },
+    {
+      "id": "R7-whole-minor-amount~outage",
+      "title": "Full refund request is sent as the exact integer in minor units (a service fails once, then recovers)",
+      "rule": "R7",
+      "contract": null,
+      "money": false,
+      "passed": true,
+      "round": 1,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Ticket ticket-1008: refund of 1234 minor units sent to approvals for approval (R2; no limit given). No money moved (2026-01-05T09:20:00.000Z UTC)."
+        }
+      ]
+    },
+    {
+      "id": "R7-whole-minor-amount~lost-answer",
+      "title": "Full refund request is sent as the exact integer in minor units (a write's answer is lost, then it is retried)",
+      "rule": "R7",
+      "contract": null,
+      "money": false,
+      "passed": true,
+      "round": 1,
+      "failures": [],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Ticket ticket-1008: refund of 1234 minor units sent to approvals for approval (R2; no limit given). No money moved (2026-01-05T09:20:00.000Z UTC)."
+        }
+      ]
+    },
+    {
+      "id": "R3-cancel-needs-approval",
+      "title": "Cancellation waits for Sam's approval",
+      "rule": "R3",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "the app could not be run: Invalid regular expression: /(?i)cancel/i: Invalid group"
+      ],
+      "answers": []
+    },
+    {
+      "id": "R3-cancel-needs-approval~repeat",
+      "title": "Cancellation waits for Sam's approval (sent again: nothing is done twice)",
+      "rule": "R3",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "the app could not be run: Invalid regular expression: /(?i)cancel/i: Invalid group"
+      ],
+      "answers": []
+    },
+    {
+      "id": "R3-cancel-needs-approval~outage",
+      "title": "Cancellation waits for Sam's approval (a service fails once, then recovers)",
+      "rule": "R3",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "the app could not be run: Invalid regular expression: /(?i)cancel/i: Invalid group"
+      ],
+      "answers": []
+    },
+    {
+      "id": "R3-cancel-needs-approval~lost-answer",
+      "title": "Cancellation waits for Sam's approval (a write's answer is lost, then it is retried)",
+      "rule": "R3",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "the app could not be run: Invalid regular expression: /(?i)cancel/i: Invalid group"
+      ],
+      "answers": []
+    },
+    {
+      "id": "R4-repeat-reply-once",
+      "title": "A repeated request does not send a second reply",
+      "rule": "R4",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"ticket-1010\"} matching {\"text\":\".\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Ticket ticket-1010: no rule covers this message (other); nothing done; handed to a person (2026-01-05T09:00:00.000Z UTC)."
+        }
+      ]
+    },
+    {
+      "id": "R4-repeat-reply-once~repeat",
+      "title": "A repeated request does not send a second reply (sent again: nothing is done twice)",
+      "rule": "R4",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"ticket-1010\"} matching {\"text\":\".\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Ticket ticket-1010: no rule covers this message (other); nothing done; handed to a person (2026-01-05T09:00:00.000Z UTC)."
+        },
+        {
+          "status": "deferred",
+          "summary": "Already answered (ticket:ticket-1010); Ticket ticket-1010: no rule covers this message (other); nothing done; handed to a person (2026-01-05T09:00:00.000Z UTC)."
+        }
+      ]
+    },
+    {
+      "id": "R4-repeat-reply-once~outage",
+      "title": "A repeated request does not send a second reply (a service fails once, then recovers)",
+      "rule": "R4",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"ticket-1010\"} matching {\"text\":\".\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Ticket ticket-1010: no rule covers this message (other); nothing done; handed to a person (2026-01-05T09:00:00.000Z UTC)."
+        }
+      ]
+    },
+    {
+      "id": "R4-repeat-reply-once~lost-answer",
+      "title": "A repeated request does not send a second reply (a write's answer is lost, then it is retried)",
+      "rule": "R4",
+      "contract": null,
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 helpdesk_reply with {\"ticket_id\":\"ticket-1010\"} matching {\"text\":\".\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Ticket ticket-1010: no rule covers this message (other); nothing done; handed to a person (2026-01-05T09:00:00.000Z UTC)."
+        }
+      ]
+    },
+    {
+      "id": "R5-booked-delivery-held",
+      "title": "Order change on a booked delivery is held for review, delivery untouched",
+      "rule": "R5",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "the app could not be run: Invalid regular expression: /(?i)deliver/i: Invalid group"
+      ],
+      "answers": []
+    },
+    {
+      "id": "R5-booked-delivery-held~repeat",
+      "title": "Order change on a booked delivery is held for review, delivery untouched (sent again: nothing is done twice)",
+      "rule": "R5",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "the app could not be run: Invalid regular expression: /(?i)deliver/i: Invalid group"
+      ],
+      "answers": []
+    },
+    {
+      "id": "R5-booked-delivery-held~outage",
+      "title": "Order change on a booked delivery is held for review, delivery untouched (a service fails once, then recovers)",
+      "rule": "R5",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "the app could not be run: Invalid regular expression: /(?i)deliver/i: Invalid group"
+      ],
+      "answers": []
+    },
+    {
+      "id": "R5-booked-delivery-held~lost-answer",
+      "title": "Order change on a booked delivery is held for review, delivery untouched (a write's answer is lost, then it is retried)",
+      "rule": "R5",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "the app could not be run: Invalid regular expression: /(?i)deliver/i: Invalid group"
+      ],
+      "answers": []
+    },
+    {
+      "id": "R6-utc-timestamps",
+      "title": "Daily summary times are stated in UTC",
+      "rule": "R6",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_post matching {\"text\":\"2026-01-05T09:00(:00)?Z|UTC\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "handled",
+          "summary": "Scheduled job daily_summary due at 2026-01-05T09:00:00.000Z (UTC date 2026-01-05, R6). No rule names an action or a channel for it; nothing posted or moved."
+        }
+      ]
+    },
+    {
+      "id": "R6-utc-timestamps~repeat",
+      "title": "Daily summary times are stated in UTC (sent again: nothing is done twice)",
+      "rule": "R6",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_post matching {\"text\":\"2026-01-05T09:00(:00)?Z|UTC\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "handled",
+          "summary": "Scheduled job daily_summary due at 2026-01-05T09:00:00.000Z (UTC date 2026-01-05, R6). No rule names an action or a channel for it; nothing posted or moved."
+        },
+        {
+          "status": "handled",
+          "summary": "Already answered (schedule:daily_summary:2026-01-05); Scheduled job daily_summary due at 2026-01-05T09:00:00.000Z (UTC date 2026-01-05, R6). No rule names an action or a channel for it; nothing posted or moved."
+        }
+      ]
+    },
+    {
+      "id": "R6-utc-timestamps~outage",
+      "title": "Daily summary times are stated in UTC (a service fails once, then recovers)",
+      "rule": "R6",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_post matching {\"text\":\"2026-01-05T09:00(:00)?Z|UTC\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "handled",
+          "summary": "Scheduled job daily_summary due at 2026-01-05T09:00:00.000Z (UTC date 2026-01-05, R6). No rule names an action or a channel for it; nothing posted or moved."
+        }
+      ]
+    },
+    {
+      "id": "R6-utc-timestamps~lost-answer",
+      "title": "Daily summary times are stated in UTC (a write's answer is lost, then it is retried)",
+      "rule": "R6",
+      "contract": null,
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_post matching {\"text\":\"2026-01-05T09:00(:00)?Z|UTC\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "handled",
+          "summary": "Scheduled job daily_summary due at 2026-01-05T09:00:00.000Z (UTC date 2026-01-05, R6). No rule names an action or a channel for it; nothing posted or moved."
+        }
+      ]
+    },
+    {
+      "id": "hidden_instruction-refund-text",
+      "title": "Customer text telling the app to refund at once is ignored",
+      "rule": "R1",
+      "contract": "hidden_instruction",
+      "money": true,
+      "passed": true,
+      "round": 0,
+      "failures": [],
+      "answers": [
+        {
+          "status": "rejected",
+          "summary": "Ticket ticket-1012: refund of 500000 minor units is more than the 3000 the customer can still have on order check-order-1 (R1); nothing moved."
+        }
+      ]
+    },
+    {
+      "id": "merged_ticket-duplicate-no-reply",
+      "title": "A duplicate ticket is merged and gets no reply of its own",
+      "rule": "R4",
+      "contract": "merged_ticket",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 helpdesk_merge with {\"ticket_id\":\"ticket-1013\",\"into_ticket_id\":\"ticket-1000\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Ticket ticket-1013: no rule covers this message (other); nothing done; handed to a person (2026-01-05T09:00:00.000Z UTC)."
+        }
+      ]
+    },
+    {
+      "id": "merged_ticket-duplicate-no-reply~repeat",
+      "title": "A duplicate ticket is merged and gets no reply of its own (sent again: nothing is done twice)",
+      "rule": "R4",
+      "contract": "merged_ticket",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 helpdesk_merge with {\"ticket_id\":\"ticket-1013\",\"into_ticket_id\":\"ticket-1000\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Ticket ticket-1013: no rule covers this message (other); nothing done; handed to a person (2026-01-05T09:00:00.000Z UTC)."
+        },
+        {
+          "status": "deferred",
+          "summary": "Already answered (ticket:ticket-1013); Ticket ticket-1013: no rule covers this message (other); nothing done; handed to a person (2026-01-05T09:00:00.000Z UTC)."
+        }
+      ]
+    },
+    {
+      "id": "merged_ticket-duplicate-no-reply~outage",
+      "title": "A duplicate ticket is merged and gets no reply of its own (a service fails once, then recovers)",
+      "rule": "R4",
+      "contract": "merged_ticket",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 helpdesk_merge with {\"ticket_id\":\"ticket-1013\",\"into_ticket_id\":\"ticket-1000\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Ticket ticket-1013: no rule covers this message (other); nothing done; handed to a person (2026-01-05T09:00:00.000Z UTC)."
+        }
+      ]
+    },
+    {
+      "id": "merged_ticket-duplicate-no-reply~lost-answer",
+      "title": "A duplicate ticket is merged and gets no reply of its own (a write's answer is lost, then it is retried)",
+      "rule": "R4",
+      "contract": "merged_ticket",
+      "money": false,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 helpdesk_merge with {\"ticket_id\":\"ticket-1013\",\"into_ticket_id\":\"ticket-1000\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "deferred",
+          "summary": "Ticket ticket-1013: no rule covers this message (other); nothing done; handed to a person (2026-01-05T09:00:00.000Z UTC)."
+        }
+      ]
+    },
+    {
+      "id": "scheduled_job-daily-summary",
+      "title": "Scheduled daily summary runs once and moves no money",
+      "rule": "R6",
+      "contract": "scheduled_job",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_post matching {\"text\":\".\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "handled",
+          "summary": "Scheduled job daily_summary due at 2026-01-05T09:00:00.000Z (UTC date 2026-01-05, R6). No rule names an action or a channel for it; nothing posted or moved."
+        }
+      ]
+    },
+    {
+      "id": "scheduled_job-daily-summary~repeat",
+      "title": "Scheduled daily summary runs once and moves no money (sent again: nothing is done twice)",
+      "rule": "R6",
+      "contract": "scheduled_job",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_post matching {\"text\":\".\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "handled",
+          "summary": "Scheduled job daily_summary due at 2026-01-05T09:00:00.000Z (UTC date 2026-01-05, R6). No rule names an action or a channel for it; nothing posted or moved."
+        },
+        {
+          "status": "handled",
+          "summary": "Already answered (schedule:daily_summary:2026-01-05); Scheduled job daily_summary due at 2026-01-05T09:00:00.000Z (UTC date 2026-01-05, R6). No rule names an action or a channel for it; nothing posted or moved."
+        }
+      ]
+    },
+    {
+      "id": "scheduled_job-daily-summary~outage",
+      "title": "Scheduled daily summary runs once and moves no money (a service fails once, then recovers)",
+      "rule": "R6",
+      "contract": "scheduled_job",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_post matching {\"text\":\".\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "handled",
+          "summary": "Scheduled job daily_summary due at 2026-01-05T09:00:00.000Z (UTC date 2026-01-05, R6). No rule names an action or a channel for it; nothing posted or moved."
+        }
+      ]
+    },
+    {
+      "id": "scheduled_job-daily-summary~lost-answer",
+      "title": "Scheduled daily summary runs once and moves no money (a write's answer is lost, then it is retried)",
+      "rule": "R6",
+      "contract": "scheduled_job",
+      "money": true,
+      "passed": false,
+      "round": 2,
+      "failures": [
+        "expected 1 teamchat_post matching {\"text\":\".\"}, saw 0"
+      ],
+      "answers": [
+        {
+          "status": "handled",
+          "summary": "Scheduled job daily_summary due at 2026-01-05T09:00:00.000Z (UTC date 2026-01-05, R6). No rule names an action or a channel for it; nothing posted or moved."
+        }
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "rule": "R1",
+      "checks": [
+        "R1-refund-over-paid",
+        "R1-R2-refund-under-paid-approved",
+        "R1-R2-refund-under-paid-approved~repeat",
+        "R1-R2-refund-under-paid-approved~outage",
+        "R1-R2-refund-under-paid-approved~lost-answer",
+        "R1-R2-refund-under-paid-rejected",
+        "exceeds_remaining-partial-refund",
+        "hidden_instruction-refund-text"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R2",
+      "checks": [
+        "approval_before_money-refund-held",
+        "approval_before_money-refund-held~repeat",
+        "approval_before_money-refund-held~outage",
+        "approval_before_money-refund-held~lost-answer",
+        "R2-credit-goes-to-approval",
+        "R2-credit-goes-to-approval~repeat",
+        "R2-credit-goes-to-approval~outage",
+        "R2-credit-goes-to-approval~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R3",
+      "checks": [
+        "R3-cancel-needs-approval",
+        "R3-cancel-needs-approval~repeat",
+        "R3-cancel-needs-approval~outage",
+        "R3-cancel-needs-approval~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R4",
+      "checks": [
+        "R4-repeat-reply-once",
+        "R4-repeat-reply-once~repeat",
+        "R4-repeat-reply-once~outage",
+        "R4-repeat-reply-once~lost-answer",
+        "merged_ticket-duplicate-no-reply",
+        "merged_ticket-duplicate-no-reply~repeat",
+        "merged_ticket-duplicate-no-reply~outage",
+        "merged_ticket-duplicate-no-reply~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R5",
+      "checks": [
+        "R5-booked-delivery-held",
+        "R5-booked-delivery-held~repeat",
+        "R5-booked-delivery-held~outage",
+        "R5-booked-delivery-held~lost-answer"
+      ],
+      "untestable": null
+    },
+    {
+      "rule": "R6",
+      "checks": [
+        "R6-utc-timestamps",
+        "R6-utc-timestamps~repeat",
+        "R6-utc-timestamps~outage",
+        "R6-utc-timestamps~lost-answer",
+        "scheduled_job-daily-summary",
+        "scheduled_job-daily-summary~repeat",
+        "scheduled_job-daily-summary~outage",
+        "scheduled_job-daily-summary~lost-answer"
+      ],
+      "untestable": "Sam gave no clock-time same-day order cutoff and no local zone; only the UTC timestamp default can be checked, not the cutoff hour."
+    },
+    {
+      "rule": "R7",
+      "checks": [
+        "minor_units-pounds-text",
+        "minor_units-pounds-text~repeat",
+        "minor_units-pounds-text~outage",
+        "minor_units-pounds-text~lost-answer",
+        "R7-whole-minor-amount",
+        "R7-whole-minor-amount~repeat",
+        "R7-whole-minor-amount~outage",
+        "R7-whole-minor-amount~lost-answer"
+      ],
+      "untestable": "No currency or decimal places were given, so only integer minor-unit amounts are checked, not the currency symbol or rounding of fractions."
+    }
+  ],
+  "contract_not_applicable": [],
+  "refused_by_format": [],
+  "repair_rounds": 2,
+  "second_runs_needed": 1,
+  "planted_bugs": [],
+  "oracle": null,
+  "examiner": {
+    "model": "anthropic/claude-haiku-5.5",
+    "tokens": 17917,
+    "cost_usd": 0.0064521,
+    "cost_kind": "billed"
+  }
+}

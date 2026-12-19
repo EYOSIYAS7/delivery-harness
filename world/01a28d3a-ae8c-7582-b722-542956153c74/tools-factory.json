@@ -1,0 +1,504 @@
+[
+  {
+    "name": "annotate_evidence",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "evidence_id": {
+          "pattern": "^(?:[a-z0-9][a-z0-9._-]{0,99}|call:c(?:0|[1-9][0-9]{0,15})|(?:run|edit|read):(?:0|[1-9][0-9]{0,15})|commit:k[1-9][0-9]{0,15})$",
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "note": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "note"
+      ],
+      "additionalProperties": false,
+      "title": "AnnotateEvidence"
+    }
+  },
+  {
+    "name": "ask_assistant",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Question",
+          "type": "string"
+        }
+      },
+      "required": [
+        "question"
+      ],
+      "additionalProperties": false,
+      "title": "AskAssistant"
+    }
+  },
+  {
+    "name": "ask_person",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "persona_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+          "title": "Persona Id",
+          "type": "string"
+        },
+        "question": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Question",
+          "type": "string"
+        }
+      },
+      "required": [
+        "persona_id",
+        "question"
+      ],
+      "additionalProperties": false,
+      "title": "AskPerson"
+    }
+  },
+  {
+    "name": "cite",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "finding_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "evidence_id": {
+          "pattern": "^(?:[a-z0-9][a-z0-9._-]{0,99}|call:c(?:0|[1-9][0-9]{0,15})|(?:run|edit|read):(?:0|[1-9][0-9]{0,15})|commit:k[1-9][0-9]{0,15})$",
+          "title": "Evidence Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "finding_id",
+        "evidence_id"
+      ],
+      "additionalProperties": false,
+      "title": "Cite"
+    }
+  },
+  {
+    "name": "end_run",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false,
+      "title": "NoArgs"
+    }
+  },
+  {
+    "name": "escalate",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "persona_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+          "title": "Persona Id",
+          "type": "string"
+        },
+        "message": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "persona_id",
+        "message"
+      ],
+      "additionalProperties": false,
+      "title": "Escalate"
+    }
+  },
+  {
+    "name": "execute_action",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+          "title": "Action Id",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": true,
+          "title": "Params",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_id"
+      ],
+      "additionalProperties": false,
+      "title": "ActionArgs"
+    }
+  },
+  {
+    "name": "propose_action",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+          "title": "Action Id",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": true,
+          "title": "Params",
+          "type": "object"
+        }
+      },
+      "required": [
+        "action_id"
+      ],
+      "additionalProperties": false,
+      "title": "ActionArgs"
+    }
+  },
+  {
+    "name": "read_evidence",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "evidence_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+          "title": "Evidence Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "evidence_id"
+      ],
+      "additionalProperties": false,
+      "title": "ReadEvidence"
+    }
+  },
+  {
+    "name": "record_hypothesis",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "hypothesis_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+          "title": "Hypothesis Id",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "pattern": "^(?:[a-z0-9][a-z0-9._-]{0,99}|call:c(?:0|[1-9][0-9]{0,15})|(?:run|edit|read):(?:0|[1-9][0-9]{0,15})|commit:k[1-9][0-9]{0,15})$",
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "p_bp": {
+          "anyOf": [
+            {
+              "maximum": 10000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "P Bp"
+        }
+      },
+      "required": [
+        "hypothesis_id",
+        "text"
+      ],
+      "additionalProperties": false,
+      "title": "RecordHypothesis"
+    }
+  },
+  {
+    "name": "reject_hypothesis",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "hypothesis_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+          "title": "Hypothesis Id",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "hypothesis_id",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "title": "RejectHypothesis"
+    }
+  },
+  {
+    "name": "revert_action",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action_seq": {
+          "minimum": 0,
+          "title": "Action Seq",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "action_seq"
+      ],
+      "additionalProperties": false,
+      "title": "RevertAction"
+    }
+  },
+  {
+    "name": "revise_hypothesis",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "hypothesis_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+          "title": "Hypothesis Id",
+          "type": "string"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text"
+        },
+        "evidence_ids": {
+          "anyOf": [
+            {
+              "items": {
+                "pattern": "^(?:[a-z0-9][a-z0-9._-]{0,99}|call:c(?:0|[1-9][0-9]{0,15})|(?:run|edit|read):(?:0|[1-9][0-9]{0,15})|commit:k[1-9][0-9]{0,15})$",
+                "type": "string"
+              },
+              "maxItems": 100,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence Ids"
+        },
+        "p_bp": {
+          "anyOf": [
+            {
+              "maximum": 10000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "P Bp"
+        }
+      },
+      "required": [
+        "hypothesis_id"
+      ],
+      "additionalProperties": false,
+      "title": "ReviseHypothesis"
+    }
+  },
+  {
+    "name": "set_confidence",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "finding_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "p_bp": {
+          "maximum": 10000,
+          "minimum": 0,
+          "title": "P Bp",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "finding_id",
+        "p_bp"
+      ],
+      "additionalProperties": false,
+      "title": "SetConfidence"
+    }
+  },
+  {
+    "name": "submit_conclusion",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "hypothesis_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+          "title": "Hypothesis Id",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Label"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "p_bp": {
+          "anyOf": [
+            {
+              "maximum": 10000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "P Bp"
+        }
+      },
+      "required": [
+        "hypothesis_id"
+      ],
+      "$defs": {
+        "Label": {
+          "additionalProperties": false,
+          "description": "Where (a component of the diagram) and what kind of failure (a failure mode, or ``other``).",
+          "properties": {
+            "node_id": {
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+              "title": "Node Id",
+              "type": "string"
+            },
+            "mechanism": {
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+              "title": "Mechanism",
+              "type": "string"
+            }
+          },
+          "required": [
+            "node_id",
+            "mechanism"
+          ],
+          "title": "Label",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "title": "SubmitConclusion"
+    }
+  },
+  {
+    "name": "submit_finding",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "finding_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "component_id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+          "title": "Component Id",
+          "type": "string"
+        },
+        "mechanism": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+          "title": "Mechanism",
+          "type": "string"
+        },
+        "summary": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "finding_id",
+        "component_id",
+        "mechanism",
+        "summary"
+      ],
+      "additionalProperties": false,
+      "title": "SubmitFinding"
+    }
+  },
+  {
+    "name": "view",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false,
+      "title": "NoArgs"
+    }
+  },
+  {
+    "name": "wait",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ms": {
+          "maximum": 1800000,
+          "minimum": 1,
+          "title": "Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ms"
+      ],
+      "additionalProperties": false,
+      "title": "Wait"
+    }
+  }
+]

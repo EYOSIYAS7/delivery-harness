@@ -1,0 +1,62 @@
+[
+  {
+    "id": "t1",
+    "title": "Order intake: what an order is and its required fields",
+    "status": "defaulted",
+    "note": "Sam gave off-topic answers to six questions. Default: the app requires a customer name, at least one item, a total amount and a delivery address. Optional fields are none. Flag for review once Sam or another owner answers."
+  },
+  {
+    "id": "t2",
+    "title": "Delivery and order status: what each status means and who is told",
+    "status": "defaulted",
+    "note": "Sam did not answer. Default: statuses are picked up, out for delivery, delivered and failed. The customer is messaged on delivered and failed only."
+  },
+  {
+    "id": "t3",
+    "title": "Change orders after delivery: what may change and what needs a person",
+    "status": "defaulted",
+    "note": "Sam did not answer. Default: any change order after delivery goes to Sam for approval before the app applies it. The app does not apply changes on its own."
+  },
+  {
+    "id": "t4",
+    "title": "Refunds and credits: auto limits and approver above them",
+    "status": "answered",
+    "note": "Sam said the app refunds or credits up to the amount the customer paid, with no approval step. No dollar cap was given, so none is set."
+  },
+  {
+    "id": "t5",
+    "title": "Approvals in teamchat: which requests need one, who approves, timeout",
+    "status": "defaulted",
+    "note": "Sam did not answer. Default: no request is sent for approval except change orders above the refund-or-credit limit. Approver is Sam. If no answer comes, the request stays pending and nothing is applied."
+  },
+  {
+    "id": "t6",
+    "title": "Helpdesk tickets: when to reply, merge, or change status",
+    "status": "defaulted",
+    "note": "Sam did not answer. Default: the app does not reply, merge or change status on its own. It only reads tickets and reports them."
+  },
+  {
+    "id": "t7",
+    "title": "Duplicate requests: how the same request id is handled",
+    "status": "defaulted",
+    "note": "Sam said refunds follow the paid-amount rule, not yes or no. Default: a repeated request id does nothing and returns the first result, so a refund is issued only once."
+  },
+  {
+    "id": "t8",
+    "title": "Scheduled jobs, cutoffs and time zone",
+    "status": "defaulted",
+    "note": "Sam did not answer. Default: the scheduled job runs in the shop's local time zone with no daily cutoff. The owner should confirm the zone before go-live."
+  },
+  {
+    "id": "t9",
+    "title": "Money units and currency",
+    "status": "defaulted",
+    "note": "Sam's two replies did not answer. Default: amounts are US dollars with two decimal places, passed as dollars and not cents."
+  },
+  {
+    "id": "t10",
+    "title": "Build release and go-live sign-off",
+    "status": "defaulted",
+    "note": "Sam did not answer. Default: the stub release proves only that each tool responds. No real orders, refunds or customer messages are sent. Go-live needs Sam's sign-off later."
+  }
+]

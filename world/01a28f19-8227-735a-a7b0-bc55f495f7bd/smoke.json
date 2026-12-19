@@ -1,0 +1,54 @@
+{
+  "policy_list": {
+    "ok": true,
+    "data": {
+      "status": "ok",
+      "replayed": false,
+      "response": {
+        "pages": [
+          {
+            "id": "allergens",
+            "title": "Allergens",
+            "updated": "2026-02-01"
+          },
+          {
+            "id": "changes",
+            "title": "Changing your box",
+            "updated": "2025-09-14"
+          }
+        ]
+      },
+      "tool": "policy_list"
+    },
+    "error": null,
+    "grade": null
+  },
+  "teamchat_post": [
+    {
+      "ok": true,
+      "data": {
+        "status": "error",
+        "replayed": false,
+        "response": {
+          "error": "channel_unknown"
+        },
+        "tool": "teamchat_post"
+      },
+      "error": null,
+      "grade": null
+    },
+    {
+      "ok": true,
+      "data": {
+        "status": "error",
+        "replayed": true,
+        "response": {
+          "error": "channel_unknown"
+        },
+        "tool": "teamchat_post"
+      },
+      "error": null,
+      "grade": null
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+[
+  {
+    "id": "t1",
+    "title": "Refund and credit limits and who approves them",
+    "status": "answered",
+    "note": "Sam: refund what the customer asks for, up to the amount they paid. Refunds up to that amount need no separate approver. Credit limits are not covered and still need a check."
+  },
+  {
+    "id": "t2",
+    "title": "Which requests need a person's sign-off and which channel they go to",
+    "status": "defaulted",
+    "note": "Sam gave off-topic answers in three tries. Refunds up to the amount paid need no approver (from t1). Default: cancellations and order changes need sign-off in the team chat approval channel before anything happens. Credits beyond the t1 check also go to that channel. Helpdesk is used only for customer replies and status, not for approvals."
+  },
+  {
+    "id": "t3",
+    "title": "Time zone, delivery cutoffs and the five-minute delivery window",
+    "status": "defaulted",
+    "note": "Sam gave off-topic answers in two tries. Default: times are UTC. No same-day cutoff is known, so deliveries and scheduled jobs run at their booked time, and a delivery is late if it has not run within five minutes of that time. Flag any such case for a person rather than changing it."
+  },
+  {
+    "id": "t4",
+    "title": "Money units and rounding for amounts",
+    "status": "defaulted",
+    "note": "Sam gave off-topic answers in two tries. Default: amounts are in dollars with two decimal places, like 12.50. Any fraction of a cent is rounded half up to the nearest cent."
+  },
+  {
+    "id": "t5",
+    "title": "Handling of order changes and deliveries after a change",
+    "status": "defaulted",
+    "note": "Sam gave an off-topic answer. Default: a booked delivery stays as it was after a change order. It is not altered automatically, and the change is flagged for a person to decide."
+  },
+  {
+    "id": "t6",
+    "title": "Duplicate requests and idempotency expectations",
+    "status": "defaulted",
+    "note": "Sam gave an off-topic answer. Default: when the same request id arrives twice, return the first result and do not act again. The second request is not rejected as an error."
+  },
+  {
+    "id": "t7",
+    "title": "Exceptions and conflicts between sources",
+    "status": "defaulted",
+    "note": "No policy pages were supplied and Sam has not addressed conflicts. Default: when a source and a person disagree, the person's stated figure is used, and the conflict is flagged to Sam in the team chat approval channel."
+  }
+]

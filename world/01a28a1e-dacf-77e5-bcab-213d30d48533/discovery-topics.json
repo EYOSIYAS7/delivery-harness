@@ -1,0 +1,44 @@
+[
+  {
+    "id": "t1",
+    "title": "Refund and credit limits and who approves them",
+    "status": "defaulted",
+    "note": "Sam only said 'up to what they paid' and never named an approval amount. Default: refunds and credits are capped at the amount the customer paid. No amount needs a second approver unless a later source names one."
+  },
+  {
+    "id": "t2",
+    "title": "Money units and currency",
+    "status": "defaulted",
+    "note": "Sam has not answered the cents-versus-units question after six tries. Default: amounts are whole minor units (cents) in the payment tool, and the currency is taken from the payment record, not assumed."
+  },
+  {
+    "id": "t3",
+    "title": "Which requests go to a person and through which channel",
+    "status": "defaulted",
+    "note": "Sam has not named any request type that needs teamchat approval. Default: refunds and credits above the approval limit go to teamchat, and everything else is handled by staff. With no limit set, no request is routed to teamchat approval."
+  },
+  {
+    "id": "t4",
+    "title": "Order changes and delivery cutoffs, time zone",
+    "status": "defaulted",
+    "note": "Sam gave 09:00 but never confirmed it as the same-day change cutoff, and never named a time zone. Default: 09:00 is the same-day change cutoff, interpreted in UTC, until the shop states a zone."
+  },
+  {
+    "id": "t5",
+    "title": "Helpdesk ticket handling and merging rules",
+    "status": "defaulted",
+    "note": "Sam did not answer after one try. Default: merge only tickets from the same customer about the same order. Reply to any open question. Close a ticket only after its request is resolved and a reply has been sent."
+  },
+  {
+    "id": "t6",
+    "title": "Duplicate requests and scheduled jobs",
+    "status": "defaulted",
+    "note": "Sam did not answer. Default: a repeated request with the same idempotency key returns the original result and does nothing new. Scheduled jobs run once per slot and skip any slot already done."
+  },
+  {
+    "id": "t7",
+    "title": "Disagreements between sources and exceptions",
+    "status": "defaulted",
+    "note": "No policy pages were supplied and Sam did not address conflicts. Default: the brief governs. If sources still conflict, the step stops and reports the conflict rather than choosing one."
+  }
+]

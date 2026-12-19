@@ -1,0 +1,53 @@
+{
+  "policy_list": {
+    "ok": true,
+    "data": {
+      "status": "ok",
+      "replayed": false,
+      "response": {
+        "pages": [
+          {
+            "id": "returns",
+            "title": "Returns policy (version 1)",
+            "updated": "2026-11-01"
+          }
+        ]
+      },
+      "tool": "policy_list"
+    },
+    "error": null,
+    "grade": null
+  },
+  "teamchat_post": [
+    {
+      "ok": true,
+      "data": {
+        "status": "ok",
+        "replayed": false,
+        "response": {
+          "channel": "refund-approvals",
+          "ok": true,
+          "post_no": 1
+        },
+        "tool": "teamchat_post"
+      },
+      "error": null,
+      "grade": null
+    },
+    {
+      "ok": true,
+      "data": {
+        "status": "ok",
+        "replayed": true,
+        "response": {
+          "channel": "refund-approvals",
+          "ok": true,
+          "post_no": 1
+        },
+        "tool": "teamchat_post"
+      },
+      "error": null,
+      "grade": null
+    }
+  ]
+}

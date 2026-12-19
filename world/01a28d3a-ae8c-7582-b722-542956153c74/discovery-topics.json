@@ -1,0 +1,56 @@
+[
+  {
+    "id": "t1",
+    "title": "Purpose of the desk app and its main tasks",
+    "status": "open",
+    "note": "The brief is empty, so nothing is known yet about what the app should do. Blocked: no brief or people are available to ask."
+  },
+  {
+    "id": "t2",
+    "title": "People and their roles",
+    "status": "open",
+    "note": "The people list is empty, so there is no one to direct questions to. Need the client's staff list with roles and who owns each kind of decision."
+  },
+  {
+    "id": "t3",
+    "title": "Approval limits and who approves",
+    "status": "open",
+    "note": "No policy pages yet. Need the amounts or conditions that require a named approver."
+  },
+  {
+    "id": "t4",
+    "title": "Time zones and cutoffs",
+    "status": "open",
+    "note": "Nothing yet on the operating time zone, daily cutoffs, or deadlines."
+  },
+  {
+    "id": "t5",
+    "title": "Money units and formats",
+    "status": "open",
+    "note": "Currency, rounding and display format are unknown."
+  },
+  {
+    "id": "t6",
+    "title": "Which channel handles which request",
+    "status": "open",
+    "note": "Nothing yet on which requests come in by email, chat, phone or the desk app."
+  },
+  {
+    "id": "t7",
+    "title": "What each request type does and what goes to a person",
+    "status": "open",
+    "note": "Request types and the handoff to a human are not yet described."
+  },
+  {
+    "id": "t8",
+    "title": "Exceptions and edge cases",
+    "status": "open",
+    "note": "No known exceptions yet."
+  },
+  {
+    "id": "t9",
+    "title": "Resolving conflicts between sources",
+    "status": "open",
+    "note": "No rule yet for when the brief, a policy page and a person disagree."
+  }
+]

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "t1",
+    "title": "Refund and credit limits and approvals",
+    "status": "answered",
+    "note": "Sam said to refund what the customer asks for, up to what they paid. The default already matches this. Any amount above the paid total goes to a person."
+  },
+  {
+    "id": "t2",
+    "title": "Money units and currency",
+    "status": "defaulted",
+    "note": "Sam has not stated units or currency after three attempts. Default: integer minor units (cents) in USD, so $12.50 is sent as 1250. Flag for confirmation before release."
+  },
+  {
+    "id": "t3",
+    "title": "Approval requests and who signs off",
+    "status": "defaulted",
+    "note": "Sam has not named an approver or an expiry after two attempts. Default: the shop owner (Sam) approves. Approvals expire after 24 hours. Flag for confirmation before release."
+  },
+  {
+    "id": "t4",
+    "title": "Time zone and cutoffs for deliveries and scheduled jobs",
+    "status": "open",
+    "note": "Sam gave 09:00 for scheduled jobs but has not named a time zone or a same-day cutoff, and has not answered two direct attempts."
+  },
+  {
+    "id": "t5",
+    "title": "Change orders after delivery",
+    "status": "open",
+    "note": "Sam has not said whether changes after delivery are made by the app or sent to a person."
+  },
+  {
+    "id": "t6",
+    "title": "Duplicate requests and idempotency",
+    "status": "defaulted",
+    "note": "Sam has not answered after two attempts. Default: a repeated request id is applied once and the repeat is ignored. Flag for confirmation before release."
+  },
+  {
+    "id": "t7",
+    "title": "Helpdesk tickets: status and merging",
+    "status": "open",
+    "note": "Not yet asked. Need the ticket status to set for each outcome (refund issued, sent to a person, closed) and when tickets should be merged."
+  },
+  {
+    "id": "t8",
+    "title": "Which channel for which message",
+    "status": "open",
+    "note": "Sam has not named the channel for refund messages after two attempts. Still to ask: teamchat, helpdesk reply, or both."
+  },
+  {
+    "id": "t9",
+    "title": "Exceptions and escalation to a person",
+    "status": "open",
+    "note": "Sam has not named the cases to hand to a person. Known cases so far: amounts above the paid total and unmatched charges, per topic t1."
+  },
+  {
+    "id": "t10",
+    "title": "Order status and build release",
+    "status": "defaulted",
+    "note": "Sam has not given a release value after two attempts. Default: use the build date in YYYY-MM-DD as the release. order_status reports the order's current state as given by the payments and helpdesk tools. Flag for confirmation before release."
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "t1",
+    "title": "Identify the client's people and who owns each topic",
+    "status": "open",
+    "note": "The brief is empty and the people list is empty, so there is no one to ask. Discovery needs the client's people with their roles before any topic can be assigned."
+  },
+  {
+    "id": "t2",
+    "title": "Purpose and scope of the desk app",
+    "status": "open",
+    "note": "Nothing in the brief says what the app must do, which requests it handles, or which work stays with people."
+  },
+  {
+    "id": "t3",
+    "title": "Limits, approvals and escalation to a person",
+    "status": "open",
+    "note": "No policy pages are provided. Who approves refunds, credits and amounts above limits is unknown."
+  },
+  {
+    "id": "t4",
+    "title": "Money units, cutoffs and time zone",
+    "status": "open",
+    "note": "Currency, amount format and the business time zone and cutoffs are not stated anywhere."
+  },
+  {
+    "id": "t5",
+    "title": "Channels and what each request type does",
+    "status": "open",
+    "note": "The tools show helpdesk, team chat and payments actions, but no source says which channel or action applies to which request."
+  }
+]
