@@ -189,3 +189,80 @@ describe("settings from the environment", () => {
     expect(() => gitHubAppFromEnv({ GITHUB_APP_ID: "1" })).toThrow(/GITHUB_APP_INSTALLATION_ID, GITHUB_APP_PRIVATE_KEY_PATH, GITHUB_ORG/);
   });
 });
+
+// Found on contract-check attempt 9: one "fetch failed" on a GitHub call 34 s into the build ended the whole order.
+describe("temporary GitHub failures", () => {
+  const repoBody = { full_name: "eyosiyas-factory/shop", html_url: "h", clone_url: "c" };
+  const noSleep = { retryDelaysMs: [1, 1, 1], sleep: async () => {} };
+
+  /** Fails the first `n` calls that match with `fail`, then lets them through to the fake. */
+  function flaky(inner: typeof fetch, match: (method: string, path: string) => boolean, n: number, fail: () => Promise<Response>): typeof fetch {
+    let left = n;
+    return async (input, init) => {
+      const url = new URL(String(input));
+      if (left > 0 && match(init?.method ?? "GET", url.pathname)) {
+        left -= 1;
+        return fail();
+      }
+      return inner(input, init);
+    };
+  }
+  const networkError = async (): Promise<Response> => {
+    throw new TypeError("fetch failed", { cause: Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" }) });
+  };
+
+  it("are tried again on a network error, a 5xx and a 429", async () => {
+    for (const fail of [networkError, async () => new Response("{}", { status: 502 }), async () => new Response("{}", { status: 429 })]) {
+      const gh = fakeGitHub({ ...tokenRoute(), "GET /repos/eyosiyas-factory/shop": () => [200, repoBody] });
+      const app = new GitHubApp({ appId: "1", installationId: "194001", privateKey, org: "eyosiyas-factory", ...noSleep,
+        fetch: flaky(gh.fetch, (m, p) => m === "GET" && p.endsWith("/shop"), 2, fail) });
+      await expect(app.ensureRepo("shop")).resolves.toMatchObject({ fullName: "eyosiyas-factory/shop", created: false });
+    }
+  });
+
+  it("give up after the last delay, and never try a 401 again", async () => {
+    const gh = fakeGitHub({ ...tokenRoute(), "GET /repos/eyosiyas-factory/shop": () => [200, repoBody] });
+    const app = new GitHubApp({ appId: "1", installationId: "194001", privateKey, org: "eyosiyas-factory", ...noSleep,
+      fetch: flaky(gh.fetch, (m, p) => p.endsWith("/shop"), 9, networkError) });
+    await expect(app.ensureRepo("shop")).rejects.toThrow(/fetch failed/);
+
+    let calls = 0;
+    const app401 = new GitHubApp({ appId: "1", installationId: "194001", privateKey, org: "eyosiyas-factory", ...noSleep,
+      fetch: async () => (calls++, new Response(JSON.stringify({ message: "Bad credentials" }), { status: 401 })) });
+    await expect(app401.ensureRepo("shop")).rejects.toThrow(/401/);
+    expect(calls).toBe(1);
+  });
+
+  it("open no second issue when the answer to the first was lost: the retry finds it by title", async () => {
+    const issues: Array<{ number: number; title: string; html_url: string }> = [];
+    const gh = fakeGitHub({
+      ...tokenRoute(),
+      "GET /repos/eyosiyas-factory/shop/issues": () => [200, issues],
+      "POST /repos/eyosiyas-factory/shop/issues": (body) => {
+        const issue = { number: issues.length + 1, title: (body as { title: string }).title, html_url: `u${issues.length + 1}` };
+        issues.push(issue);
+        return [201, issue];
+      },
+    });
+    let lose = 1;
+    const doFetch: typeof fetch = async (input, init) => {
+      const answer = await gh.fetch(input, init);
+      if (init?.method === "POST" && String(input).endsWith("/issues") && lose-- > 0) throw new TypeError("fetch failed");
+      return answer;
+    };
+    const app = new GitHubApp({ appId: "1", installationId: "194001", privateKey, org: "eyosiyas-factory", ...noSleep, fetch: doFetch });
+    await expect(app.ensureIssue("shop", { title: "Rule 1", body: "b" })).resolves.toMatchObject({ number: 1, created: false });
+    expect(issues).toHaveLength(1);
+  });
+
+  it("try a push again when git cannot reach GitHub", async () => {
+    let runs = 0;
+    const runGit: RunGit = async () => {
+      if (++runs === 1) throw new Error("fatal: unable to access 'https://github.com/x.git/': Could not resolve host: github.com");
+      return "";
+    };
+    const { app } = makeApp({}, { runGit, ...noSleep });
+    await app.push("/tmp/x", "shop", ["+run/a"]);
+    expect(runs).toBe(2);
+  });
+});

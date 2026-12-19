@@ -31,6 +31,9 @@ export interface GitHubAppOptions {
   fetch?: typeof fetch;
   now?: () => Date;
   runGit?: RunGit;
+  /** Waits before each retry of a temporary failure (default 1, 3, 9 s). */
+  retryDelaysMs?: readonly number[];
+  sleep?: (ms: number) => Promise<void>;
 }
 
 export interface Repo {
@@ -53,6 +56,17 @@ export class GitHubError extends Error {
 /** A token is renewed when it has less than this left. */
 const RENEW_BEFORE_MS = 5 * 60_000;
 
+/**
+ * A failure worth trying again: a network error, a timeout, a 5xx or a 429; never another 4xx. Found on contract-check
+ * attempt 9: one "fetch failed" on a GitHub call 34 s into the build ended the whole order.
+ */
+function temporary(err: unknown): boolean {
+  if (err instanceof GitHubError) return err.status >= 500 || err.status === 429;
+  const code = (err as { code?: unknown; cause?: { code?: unknown } } | null)?.code ?? (err as { cause?: { code?: unknown } } | null)?.cause?.code;
+  const text = `${err instanceof Error ? err.message : String(err)} ${typeof code === "string" ? code : ""}`;
+  return /fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|UND_ERR|socket hang up|timed? ?out|aborted due to timeout|Could not resolve host|unable to access|Connection (reset|refused|timed out)|\b(50[0234])\b/i.test(text);
+}
+
 export class GitHubApp {
   readonly org: string;
   readonly #options: GitHubAppOptions;
@@ -73,8 +87,27 @@ export class GitHubApp {
     return `${this.#gitBase()}/${this.org}/${name}`;
   }
 
+  /** Repeats `fn` on a temporary failure; each caller's `fn` is safe to repeat. */
+  async #retrying<T>(fn: () => Promise<T>): Promise<T> {
+    const delays = this.#options.retryDelaysMs ?? [1_000, 3_000, 9_000];
+    const sleep = this.#options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await fn();
+      } catch (err) {
+        if (attempt >= delays.length || !temporary(err)) throw err;
+        await sleep(delays[attempt]!);
+      }
+    }
+  }
+
+  /** A creating POST is not repeated on its own (its answer may be lost after GitHub acted): the whole look-up-then-create is. */
   async ensureRepo(name: string, description = ""): Promise<Repo> {
-    const existing = await this.#api("GET", `/repos/${this.org}/${name}`, undefined, { allow404: true });
+    return this.#retrying(() => this.#ensureRepo(name, description));
+  }
+
+  async #ensureRepo(name: string, description: string): Promise<Repo> {
+    const existing = await this.#api("GET", `/repos/${this.org}/${name}`, undefined, { allow404: true, once: true });
     if (existing) return toRepo(existing, false);
     const created = await this.#api("POST", `/orgs/${this.org}/repos`, {
       name,
@@ -83,7 +116,7 @@ export class GitHubApp {
       has_issues: true,
       has_wiki: false,
       auto_init: false,
-    });
+    }, { once: true });
     return toRepo(created, true);
   }
 
@@ -93,14 +126,18 @@ export class GitHubApp {
 
   /** Opens an issue, or answers the one that already has this title, so a retried stage opens no second one. */
   async ensureIssue(repo: string, issue: { title: string; body: string; labels?: string[] }): Promise<{ number: number; url: string; created: boolean }> {
-    const list = (await this.#api("GET", `/repos/${this.org}/${repo}/issues?state=all&per_page=100`)) as Array<{ number: number; title: string; html_url: string; pull_request?: unknown }>;
+    return this.#retrying(() => this.#ensureIssue(repo, issue));
+  }
+
+  async #ensureIssue(repo: string, issue: { title: string; body: string; labels?: string[] }): Promise<{ number: number; url: string; created: boolean }> {
+    const list = (await this.#api("GET", `/repos/${this.org}/${repo}/issues?state=all&per_page=100`, undefined, { once: true })) as Array<{ number: number; title: string; html_url: string; pull_request?: unknown }>;
     const found = list.find((i) => !i.pull_request && i.title === issue.title);
     if (found) return { number: found.number, url: found.html_url, created: false };
     const created = (await this.#api("POST", `/repos/${this.org}/${repo}/issues`, {
       title: issue.title,
       body: issue.body,
       ...(issue.labels ? { labels: issue.labels } : {}),
-    })) as { number: number; html_url: string };
+    }, { once: true })) as { number: number; html_url: string };
     return { number: created.number, url: created.html_url, created: true };
   }
 
@@ -130,7 +167,8 @@ export class GitHubApp {
       GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${Buffer.from(`x-access-token:${token}`).toString("base64")}`,
     };
     try {
-      await (this.#options.runGit ?? runGit)(["push", `${this.repoUrl(repo)}.git`, ...refs], { cwd, env });
+      // Pushing the same refs again is safe.
+      await this.#retrying(() => (this.#options.runGit ?? runGit)(["push", `${this.repoUrl(repo)}.git`, ...refs], { cwd, env }));
     } catch (err) {
       throw new Error(hide(String(err instanceof Error ? err.message : err), token));
     }
@@ -151,7 +189,11 @@ export class GitHubApp {
     return answer.token;
   }
 
-  async #api(method: string, path: string, body?: unknown, options: { useJwt?: boolean; allow404?: boolean } = {}): Promise<any> {
+  async #api(method: string, path: string, body?: unknown, options: { useJwt?: boolean; allow404?: boolean; once?: boolean } = {}): Promise<any> {
+    return options.once ? this.#apiOnce(method, path, body, options) : this.#retrying(() => this.#apiOnce(method, path, body, options));
+  }
+
+  async #apiOnce(method: string, path: string, body: unknown, options: { useJwt?: boolean; allow404?: boolean }): Promise<any> {
     const bearer = options.useJwt ? appJwt(this.#options.appId, this.#options.privateKey, this.#now()) : await this.#installationToken();
     const response = await this.#fetch(`${(this.#options.apiUrl ?? "https://api.github.com").replace(/\/+$/, "")}${path}`, {
       method,
